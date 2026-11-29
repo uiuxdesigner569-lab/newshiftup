@@ -1,8 +1,7 @@
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { useI18n } from "@/i18n";
-import { CaseStudiesHero } from "@/sections/case-studies/CaseStudiesHero";
-import { SelectedWorkCircular } from "@/sections/case-studies/SelectedWorkCircular";
+import { WorkRibbonHero } from "@/sections/case-studies/WorkRibbonHero";
 import { AllProjectsEditorial } from "@/sections/case-studies/AllProjectsEditorial";
 import { CTASection } from "@/sections/CTASection";
 
@@ -13,8 +12,7 @@ export default function CaseStudies() {
     <div className="min-h-screen bg-[#050505] text-foreground">
       <Navigation />
       <main>
-        <CaseStudiesHero />
-        <SelectedWorkCircular />
+        <WorkRibbonHero />
         <AllProjectsEditorial />
         <CTASection />
       </main>
