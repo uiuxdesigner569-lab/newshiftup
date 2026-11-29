@@ -1,0 +1,542 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-sidebar: hsl(var(--card));
+  --color-sidebar-foreground: hsl(var(--card-foreground));
+  --color-sidebar-primary: hsl(var(--primary));
+  --color-sidebar-primary-foreground: hsl(var(--primary-foreground));
+  --color-sidebar-accent: hsl(var(--accent));
+  --color-sidebar-accent-foreground: hsl(var(--accent-foreground));
+  --color-sidebar-border: hsl(var(--border));
+  --color-sidebar-ring: hsl(var(--ring));
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+}
+
+:root {
+  --background: 240 17% 2%;
+  --foreground: 0 0% 100%;
+
+  --card: 246 24% 8%;
+  --card-foreground: 0 0% 100%;
+
+  --popover: 0 0% 4%;
+  --popover-foreground: 0 0% 100%;
+
+  --primary: 23 86% 55%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 0 0% 12%;
+  --secondary-foreground: 0 0% 100%;
+
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 60%;
+
+  --accent: 23 86% 55%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 250 14% 18%;
+  --input: 0 0% 15%;
+  --ring: 23 86% 55%;
+
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: 240 17% 2%;
+  --foreground: 0 0% 100%;
+  --card: 246 24% 8%;
+  --card-foreground: 0 0% 100%;
+  --popover: 0 0% 4%;
+  --popover-foreground: 0 0% 100%;
+  --primary: 23 86% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 12%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 60%;
+  --accent: 23 86% 55%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 250 14% 18%;
+  --input: 0 0% 15%;
+  --ring: 23 86% 55%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  /*
+   * Do NOT put `overflow-x: hidden` on <html>. It turns the root into a scroll
+   * container, which silently breaks every `position: sticky` descendant —
+   * including the pinned WorkSection and ShiftEngineSection on the home page.
+   * The rule on <body> below is enough to contain horizontal overflow.
+   */
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Thmanyah Sans — the Arabic brand typeface (self-hosted, woff2)
+   ───────────────────────────────────────────────────────────────────────── */
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Sans";
+  src: url("/fonts/thmanyahsans-Black.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Thmanyah Serif Display — the Arabic display/text face now in use */
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Thmanyah Serif Display";
+  src: url("/fonts/thmanyahserifdisplay-Black.woff2") format("woff2");
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Arabic typography
+   Scoped to html[lang="ar"] so the English design is byte-for-byte unchanged.
+   Swapping families here rather than per-className means no component needs
+   to know which language it is rendering in.
+   ───────────────────────────────────────────────────────────────────────── */
+html[lang="ar"] body,
+html[lang="ar"] button,
+html[lang="ar"] input,
+html[lang="ar"] textarea,
+html[lang="ar"] select {
+  font-family:
+    "Thmanyah Serif Display", "Thmanyah Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+/* Every section, heading and display element uses the same family so the
+   Arabic site is typographically consistent end to end. */
+html[lang="ar"],
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] h4,
+html[lang="ar"] h5,
+html[lang="ar"] h6,
+html[lang="ar"] .font-display,
+html[lang="ar"] .font-sans,
+html[lang="ar"] .font-mono,
+html[lang="ar"] .tabular-nums {
+  font-family:
+    "Thmanyah Serif Display", "Thmanyah Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+
+/* Latin runs inside Arabic copy — brand name, tech tags — keep the original
+   faces so "Shift Up" and "React" don't shift metrics. */
+html[lang="ar"] [lang="en"] {
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+
+/* Letter-spacing is destructive for Arabic: positive tracking visually breaks
+   cursive joins, negative tracking collides the dots. The design applies
+   tracking-[0.4em] to ~40 eyebrows and tracking-tighter to every headline. */
+html[lang="ar"] [class*="tracking-"] {
+  letter-spacing: normal !important;
+}
+
+/* `uppercase` is a no-op on Arabic but pairs with the tracking above as a
+   Latin-only device; neutralise it so the eyebrows read as intended. */
+html[lang="ar"] .uppercase,
+html[lang="ar"] .capitalize {
+  text-transform: none;
+}
+
+/* Headings here use leading-[0.82] … [0.95], which clips Arabic ascenders and
+   the dots under ي/ن/ب. Enforce a readable floor for wrapping headings. */
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3 {
+  line-height: 1.25 !important;
+}
+
+html[lang="ar"] h4,
+html[lang="ar"] h5,
+html[lang="ar"] h6 {
+  line-height: 1.4;
+}
+
+html[lang="ar"] p,
+html[lang="ar"] li {
+  line-height: 1.85;
+}
+
+/* Big display headlines set one phrase per line and never wrap, so they can run
+   much tighter than the wrapping floor above. Class beats the element rule on
+   specificity, which is what lets this override it. */
+html[lang="ar"] .ar-display-clamp,
+html[lang="ar"] .ar-display-clamp-lg {
+  line-height: 1.22 !important;
+  word-spacing: 0.02em;
+}
+
+/* The oversized display clamps are sized for short English words. Arabic sets
+   longer words, so trim the viewport term to avoid tablet-width overflow and
+   keep multi-line hero blocks inside 100dvh. */
+html[lang="ar"] .ar-display-clamp {
+  font-size: clamp(2rem, 5.2vw, 5rem) !important;
+}
+
+html[lang="ar"] .ar-display-clamp-lg {
+  font-size: clamp(2.1rem, 5.5vw, 5.5rem) !important;
+}
+
+/* `overflow-hidden` wrappers mask the GSAP slide-up reveals. Latin text sits on
+   the baseline so nothing is lost, but Arabic hangs dots and tails below it —
+   ج ح خ ي ن ق ب all get decapitated. Extend the clip box downward without
+   changing layout metrics. */
+html[lang="ar"] .ar-clip {
+  padding-bottom: 0.24em;
+  margin-bottom: -0.24em;
+  padding-top: 0.22em;
+  margin-top: -0.22em;
+}
+
+/* Arabic renders taller; give the wordmark and giant watermarks more room. */
+html[lang="ar"] .ar-wordmark {
+  font-size: 15vw;
+}
+
+/* Vertical writing modes are a Latin display device — render the Arabic
+   equivalent horizontally instead of rotating a cursive script. */
+html[lang="ar"] .ar-no-vertical {
+  writing-mode: horizontal-tb !important;
+}
+
+/* Single-accent replacements for legacy utility names. */
+@utility text-gradient {
+  color: #ff6b35;
+}
+
+.prox-gradient,
+.prox-gradient span[aria-hidden],
+.prox-gradient-cta,
+.prox-gradient-cta span[aria-hidden] {
+  color: #ff6b35;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+@utility bg-gradient-brand {
+  background: #ff6b35;
+}
+
+.glow-purple,
+.glow-orange {
+  box-shadow: none;
+}
+
+button,
+[role="button"] {
+  border-radius: 32px !important;
+}
+
+@layer utilities {
+  .cta-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid #2b184c !important;
+    border-radius: 32px !important;
+    background: linear-gradient(135deg, #2b184c 0%, #4a2f70 100%) !important;
+    color: #ffffff !important;
+    transition:
+      background 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .cta-button:hover {
+    border-color: #6b4b95 !important;
+    background: linear-gradient(135deg, #35205d 0%, #6b4b95 100%) !important;
+  }
+
+  .cta-button:focus-visible {
+    outline: 2px solid #2b184c;
+    outline-offset: 2px;
+  }
+
+  .glass {
+    background: rgba(10, 10, 10, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .glass-card {
+    background: rgba(10, 10, 10, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+}
+
+.case-stage {
+  transform-style: preserve-3d;
+  user-select: none;
+}
+
+.case-card {
+  width: clamp(15rem, 23vw, 22rem);
+  height: clamp(22rem, 34vw, 32rem);
+  transform-style: preserve-3d;
+  transition:
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
+  will-change: transform;
+}
+
+.case-card-frame {
+  box-shadow: 0 26px 80px hsl(var(--background) / 0.72);
+}
+
+.case-reflection {
+  mask-image: linear-gradient(to bottom, hsl(var(--background) / 0.55), transparent 90%);
+  -webkit-mask-image: linear-gradient(to bottom, hsl(var(--background) / 0.55), transparent 90%);
+}
+
+@media (max-width: 767px) {
+  .case-card {
+    width: min(70vw, 19rem);
+    height: min(100vw, 27rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-card,
+  .case-card img {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ─── Custom cursor ─── */
+/* Keep the native cursor available so links, buttons, and draggable project panels
+   expose their correct pointer/grab affordance. */
+
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff6b35;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.cursor-ring-line,
+.cursor-ring-grad {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.cursor-ring-line {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.cursor-ring-grad {
+  opacity: 0;
+  border: 1px solid #ff6b35;
+}
+
+.cursor-bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 82px;
+  height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  will-change: transform, opacity;
+  background: rgba(10, 10, 10, 0.94);
+  border: 1px solid rgba(255, 107, 53, 0.7);
+}
+
+.cursor-bubble-text {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}
+
+/* ─── Film grain overlay ─── */
+.film-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* ─── Magnetic button ─── */
+.magnetic-btn {
+  display: inline-flex;
+  position: relative;
+  will-change: transform;
+}
+
+.partners-marquee-track {
+  animation: partners-marquee 42s linear infinite;
+}
+
+.partners-marquee:hover .partners-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partners-marquee-track {
+    animation: none;
+  }
+}
+
+@keyframes partners-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+}
