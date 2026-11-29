@@ -43,7 +43,7 @@ const FS = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,
 void main(){
   vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
   float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
-  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
+  float px=max(fwidth(d),1e-4),a=1.-smoothstep(-px,px,d);
   if(a<.01)discard;
   vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
   vec3 c=mix(vec3(.086,.047,.141),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
@@ -311,7 +311,7 @@ export function WorkRibbonHero() {
     let raf = 0;
     const loop = () => {
       p += (target - p) * 0.09;
-      pan += (panTarget - pan) * 0.12;
+      pan = panTarget; // 1:1 with the page so it reads as plain scrolling and hands over cleanly when the stage unpins
       if (Math.abs(target - p) < 0.00005) p = target;
       render();
       raf = requestAnimationFrame(loop);
