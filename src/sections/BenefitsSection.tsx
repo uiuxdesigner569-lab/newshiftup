@@ -1,153 +1,66 @@
-import { useRef } from "react";
-import { gsap } from "@/lib/gsap";
+import { useRef, useState } from "react";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useGSAP } from "@gsap/react";
 import { Fingerprint, ShieldHalf, Handshake, Rocket } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { SectionHeading } from "@/components/SectionHeading";
-import { useDirSign } from "@/lib/rtl";
 
-/** Visual metadata only — copy is index-matched from the dictionary. */
-const BENEFIT_STYLES = [
-  { icon: Fingerprint, color: "#713DAD" },
-  { icon: ShieldHalf, color: "#4B9CD3" },
-  { icon: Handshake, color: "#E0752D" },
-  { icon: Rocket, color: "#2FBF9B" },
-];
+/** Icons only — copy is index-matched from the dictionary. */
+const BENEFIT_ICONS = [Fingerprint, ShieldHalf, Handshake, Rocket];
 
+/** The logo's own ramp: deep purple into orange and yellow. */
+const BRAND_RAMP = "linear-gradient(100deg, #713DAD 0%, #F15533 55%, #FFC11E 100%)";
+const WARM_RAMP = "linear-gradient(140deg, #F15533 0%, #FCA125 60%, #FFC11E 100%)";
+const ACTIVE_PANEL = "linear-gradient(115deg, #2B164C 0%, #3A1A53 55%, #4A1E5C 100%)";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * "Why Shift Up" as a gear selector: four reasons in a ruled list, one engaged
+ * at a time. The engaged row follows the scroll position (and the pointer on
+ * desktop), and the large gear number beside the heading shifts up with it.
+ */
 export function BenefitsSection() {
   const { t } = useI18n();
-  const dirSign = useDirSign();
-  const BENEFITS = BENEFIT_STYLES.map((style, i) => ({ ...style, ...t.benefits.items[i] }));
+  const items = t.benefits.items;
   const sectionRef = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
 
   useGSAP(
     () => {
-      const st = (trigger: Element | null, start = "top 82%") => ({
-        trigger: trigger ?? undefined,
-        start,
-      });
+      const rows = gsap.utils.toArray<HTMLElement>(".benefit-row");
 
-      // Heading reveals are owned by <SectionHeading />
-      // Cards: 3D tilt reveal
-      gsap.utils.toArray<HTMLElement>(".benefit-card").forEach((card, i) => {
-        gsap.from(card, {
-          y: 70,
-          opacity: 0,
-          rotateX: -14,
-          scale: 0.96,
-          duration: 1,
-          ease: "expo.out",
-          delay: (i % 2) * 0.08,
-          scrollTrigger: st(card, "top 88%"),
-        });
-
-        // Ambient float, unique per card
-        gsap.to(card.querySelector(".benefit-orb"), {
-          yPercent: 12,
-          xPercent: 8 * dirSign,
-          duration: 5 + i,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
-        });
-
-        // Icon pop-in
-        gsap.from(card.querySelector(".benefit-icon"), {
-          scale: 0.4,
-          rotate: -35,
-          opacity: 0,
-          duration: 0.9,
-          ease: "back.out(2)",
-          delay: 0.15,
-          scrollTrigger: st(card, "top 88%"),
-        });
-
-        // Repeating shine sweep across the icon, along the reading direction
-        gsap.to(card.querySelector(".benefit-icon-shine"), {
-          x: 90 * dirSign,
-          duration: 1.1,
-          ease: "power2.inOut",
-          repeat: -1,
-          repeatDelay: 3 + i * 0.6,
-          delay: i * 0.4,
-        });
-
-        // Magnetic hover
-        const icon = card.querySelector(".benefit-icon");
-        const onEnter = () => {
-          gsap.to(card, { y: -8, duration: 0.4, ease: "power3.out" });
-          gsap.to(icon, {
-            scale: 1.12,
-            rotate: 6,
-            duration: 0.5,
-            ease: "back.out(2.5)",
-          });
-        };
-        const onLeave = () => {
-          gsap.to(card, { y: 0, rotateY: 0, rotateX: 0, duration: 0.6, ease: "power3.out" });
-          gsap.to(icon, { scale: 1, rotate: 0, x: 0, y: 0, duration: 0.5, ease: "power3.out" });
-        };
-        const onMove = (e: MouseEvent) => {
-          const r = card.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width - 0.5;
-          const py = (e.clientY - r.top) / r.height - 0.5;
-          gsap.to(card, {
-            rotateY: px * 7,
-            rotateX: -py * 7,
-            duration: 0.5,
-            ease: "power2.out",
-          });
-          gsap.to(icon, {
-            x: px * 10,
-            y: py * 10,
-            duration: 0.6,
-            ease: "power2.out",
-          });
-        };
-        card.addEventListener("mouseenter", onEnter);
-        card.addEventListener("mouseleave", onLeave);
-        card.addEventListener("mousemove", onMove);
-      });
-
-      // Scrub parallax: cards drift at slightly different speeds while scrolling
-      gsap.utils.toArray<HTMLElement>(".benefit-card").forEach((card, i) => {
-        gsap.to(card, {
-          yPercent: i % 2 === 0 ? -6 : -12,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
+      // Engage whichever row is crossing the middle band of the viewport.
+      rows.forEach((row, i) => {
+        ScrollTrigger.create({
+          trigger: row,
+          start: "top 58%",
+          end: "bottom 42%",
+          onToggle: (self) => {
+            if (self.isActive) setActive(i);
           },
         });
       });
 
-      // Background orbs react to scroll
-      gsap.to(".benefit-bg-orb", {
-        yPercent: 18,
-        ease: "none",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      // Counter numbers count up
-      gsap.utils.toArray<HTMLElement>(".benefit-index").forEach((el) => {
-        const target = Number(el.dataset.value);
-        const obj = { v: 0 };
-        gsap.to(obj, {
-          v: target,
-          duration: 1.1,
-          ease: "power2.out",
-          scrollTrigger: st(el, "top 90%"),
-          onUpdate: () => {
-            el.textContent = String(Math.round(obj.v)).padStart(2, "0");
-          },
-        });
+      gsap.from(rows, {
+        y: 36,
+        opacity: 0,
+        duration: 0.7,
+        ease: "power3.out",
+        stagger: 0.09,
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: sectionRef.current, start: "top 72%", once: true },
+      });
+      gsap.from(".benefit-gear", {
+        y: 24,
+        opacity: 0,
+        duration: 0.8,
+        ease: "power3.out",
+        delay: 0.15,
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: sectionRef.current, start: "top 72%", once: true },
       });
     },
     { scope: sectionRef },
@@ -156,21 +69,12 @@ export function BenefitsSection() {
   return (
     <section
       ref={sectionRef}
-      className="py-28 md:py-36 bg-[#050505] border-y border-white/5 relative overflow-hidden"
+      className="relative border-y border-white/5 bg-[#050505] py-24 md:py-32"
       data-testid="section-benefits"
     >
-      <div
-        className="benefit-bg-orb absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full blur-[200px] opacity-[0.10] pointer-events-none"
-        style={{ background: "radial-gradient(circle, #713DAD, transparent)" }}
-      />
-      <div
-        className="benefit-bg-orb absolute -bottom-52 -right-40 w-[560px] h-[560px] rounded-full blur-[220px] opacity-[0.08] pointer-events-none"
-        style={{ background: "radial-gradient(circle, #713DAD, transparent)" }}
-      />
-
-      <div className="container mx-auto px-6 lg:px-20 md:px-12 relative z-10">
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-16">
-          {/* Sticky editorial column */}
+      <div className="container relative z-10 mx-auto px-6 md:px-12 lg:px-20">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* Heading + gear indicator */}
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-28">
               <SectionHeading
@@ -179,68 +83,92 @@ export function BenefitsSection() {
                 accent={t.headings.benefits.accent}
                 supporting={t.headings.benefits.supporting}
               />
-            </div>
-          </div>
 
-          {/* Card mosaic */}
-          <div
-            className="lg:col-span-7 grid sm:grid-cols-2 gap-5"
-            style={{ perspective: "1200px" }}
-          >
-            {BENEFITS.map((b, i) => (
-              <article
-                key={b.title}
-                className={`benefit-card group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] p-7 will-change-transform ${
-                  i % 3 === 0 ? "sm:mt-0" : ""
-                } ${i === 1 ? "sm:mt-10" : ""} ${i === 3 ? "sm:mt-10" : ""}`}
-              >
-                <div
-                  className="benefit-orb absolute -top-16 -right-16 w-44 h-44 rounded-full blur-[70px] opacity-30 pointer-events-none"
-                  style={{ background: b.color }}
-                />
-                <div
-                  className="absolute inset-x-0 top-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  style={{
-                    background: `linear-gradient(90deg, transparent, ${b.color}, transparent)`,
-                  }}
-                />
-
-                <div className="relative flex items-start justify-between mb-8">
-                  <div className="benefit-icon-wrap relative">
-                    <div
-                      className="absolute inset-0 rounded-2xl blur-lg opacity-40 group-hover:opacity-90 transition-opacity duration-500"
-                      style={{ background: b.color }}
-                    />
-                    <div
-                      className="benefit-icon relative inline-flex items-center justify-center w-14 h-14 rounded-2xl border border-white/10 overflow-hidden"
-                      style={{
-                        background: `linear-gradient(145deg, ${b.color}33, rgba(255,255,255,0.02) 70%)`,
-                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 24px -12px ${b.color}`,
-                      }}
-                    >
-                      <span className="benefit-icon-shine absolute -inset-y-4 -left-10 w-8 rotate-12 bg-white/25 blur-[6px]" />
-                      <b.icon
-                        className="relative w-6 h-6"
-                        strokeWidth={1.5}
-                        style={{ color: b.color }}
-                      />
-                    </div>
-                  </div>
+              <div className="benefit-gear mt-14 hidden items-end gap-6 lg:flex" aria-hidden="true">
+                <div className="overflow-hidden">
                   <span
-                    className="benefit-index text-5xl font-black tracking-tighter leading-none text-white/[0.07]"
-                    data-value={i + 1}
+                    key={active}
+                    className="block font-black leading-[0.8] tracking-[-0.06em] tabular-nums text-[168px] animate-in fade-in slide-in-from-bottom-6 duration-300 motion-reduce:animate-none"
+                    style={{
+                      background: BRAND_RAMP,
+                      WebkitBackgroundClip: "text",
+                      backgroundClip: "text",
+                      WebkitTextFillColor: "transparent",
+                    }}
                   >
-                    00
+                    {pad(active + 1)}
                   </span>
                 </div>
 
-                <h3 className="relative text-xl md:text-2xl font-bold tracking-tight mb-3">
-                  {b.title}
-                </h3>
-                <p className="relative text-white/45 text-sm leading-relaxed">{b.desc}</p>
-              </article>
-            ))}
+                <div className="flex flex-col gap-3 pb-3">
+                  <span className="text-sm font-bold tabular-nums text-white/35">
+                    / {pad(items.length)}
+                  </span>
+                  <div className="flex gap-1.5">
+                    {items.map((item, i) => (
+                      <span
+                        key={item.title}
+                        className="h-1 rounded-full transition-all duration-300 motion-reduce:transition-none"
+                        style={{
+                          width: i === active ? 40 : 14,
+                          background: i === active ? WARM_RAMP : "rgba(255,255,255,0.14)",
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
+
+          {/* Ruled list of reasons */}
+          <ol className="lg:col-span-7">
+            {items.map((item, i) => {
+              const Icon = BENEFIT_ICONS[i];
+              const isActive = i === active;
+              return (
+                <li
+                  key={item.title}
+                  className="benefit-row group relative border-t border-white/10 last:border-b"
+                  data-active={isActive}
+                  onMouseEnter={() => setActive(i)}
+                >
+                  {/* Engaged panel */}
+                  <div
+                    className="pointer-events-none absolute inset-x-0 inset-y-px rounded-2xl opacity-0 transition-opacity duration-300 group-data-[active=true]:opacity-100 motion-reduce:transition-none"
+                    style={{ background: ACTIVE_PANEL }}
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative flex items-start gap-4 px-4 py-7 sm:gap-6 sm:px-6 md:py-9">
+                    <span className="mt-1.5 w-7 shrink-0 text-sm font-bold tabular-nums text-white/30 transition-colors duration-300 group-data-[active=true]:text-[#FCA125] md:mt-2.5">
+                      {pad(i + 1)}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-2xl font-black leading-tight tracking-[-0.02em] text-white/55 transition-colors duration-300 group-data-[active=true]:text-white md:text-[2rem]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/40 transition-colors duration-300 group-data-[active=true]:text-white/75 md:text-base">
+                        {item.desc}
+                      </p>
+                    </div>
+
+                    <span
+                      className="relative mt-0.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/45 transition-colors duration-300 group-data-[active=true]:border-transparent group-data-[active=true]:text-[#1B0C30] md:h-14 md:w-14"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-data-[active=true]:opacity-100 motion-reduce:transition-none"
+                        style={{ background: WARM_RAMP }}
+                      />
+                      <Icon className="relative h-5 w-5 md:h-6 md:w-6" strokeWidth={1.75} />
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </div>
     </section>
