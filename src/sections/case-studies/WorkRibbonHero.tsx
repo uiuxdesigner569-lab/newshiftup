@@ -179,31 +179,38 @@ export function WorkRibbonHero() {
       camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
       camera.updateProjectionMatrix();
       tanH = Math.tan((camera.fov * Math.PI) / 360);
-      // Every project lands in the grid: pick the column count that gives the largest cards.
-      const n = cards.length, ar = CARD_W / CARD_H, maxW = asp < 0.9 ? 0.9 : 0.8, maxH = 0.64;
-      let best = 0;
-      for (let c = 1; c <= n; c++) {
-        const r = Math.ceil(n / c), cw = Math.min((maxW * asp) / c, (maxH / r) * ar);
-        if (cw > best + 1e-6) { best = cw; cols = c; rows = r; }
-      }
+      // Three large cards per row (two on phones). Rows that do not fit are reached by scrolling on.
+      cols = asp < 0.9 ? 2 : 3; rows = Math.ceil(cards.length / cols);
+      const m = metrics();
+      extra = Math.max(0, ((m.gh - m.vh * VIEW) / m.vh) * H);
+      track.style.height = reduced ? `calc(100svh + ${extra}px)` : `calc(700vh + ${extra}px)`;
+    };
+    const TOP = 0.14, VIEW = 0.72;
+    let extra = 0, pan = 0, panTarget = 0;
+    const metrics = () => {
+      const vh = 2 * GZ * tanH, vw = vh * asp, ar = CARD_W / CARD_H;
+      const gap = vw * (asp < 0.9 ? 0.02 : 0.012), vgap = gap * 1.3;
+      const cw = (vw * (asp < 0.9 ? 0.9 : 0.74) - gap * (cols - 1)) / cols, ch = cw / ar;
+      const gw = cw * cols + gap * (cols - 1), gh = ch * rows + vgap * (rows - 1);
+      return { vh, vw, gap, vgap, cw, ch, gw, gh };
     };
     const grid = (i: number): Slot => {
-      const vh = 2 * GZ * tanH, vw = vh * asp, ar = CARD_W / CARD_H, n = cards.length;
-      const gap = vw * (asp < 0.9 ? 0.016 : 0.01), vgap = gap * 1.6;
-      const cw = Math.min((vw * (asp < 0.9 ? 0.9 : 0.8) - gap * (cols - 1)) / cols, ((vh * 0.64 - vgap * (rows - 1)) / rows) * ar);
-      const ch = cw / ar, gw = cw * cols + gap * (cols - 1), gh = ch * rows + vgap * (rows - 1);
+      const { vh, vw, gap, vgap, cw, ch, gw, gh } = metrics(), n = cards.length;
       const col = i % cols, row = Math.floor(i / cols);
       // A short last row sits centred.
       const inRow = row === rows - 1 ? n - cols * (rows - 1) : cols, shift = ((cols - inRow) * (cw + gap)) / 2;
-      return { x: -gw / 2 + cw / 2 + col * (cw + gap) + shift, y: gh / 2 - ch / 2 - row * (ch + gap * 1.6), w: cw, h: ch, vw, vh, c: col, r: row };
+      // Short grids sit centred; tall ones start under the navbar and move up with the scroll.
+      const top = gh <= vh * VIEW ? gh / 2 : vh / 2 - vh * TOP + (pan / H) * vh;
+      return { x: -gw / 2 + cw / 2 + col * (cw + gap) + shift, y: top - ch / 2 - row * (ch + vgap), w: cw, h: ch, vw, vh, c: col, r: row };
     };
 
     /* ---------- scroll ---------- */
     let target = reduced ? 1 : 0, p = target;
     const readScroll = () => {
-      if (reduced) return;
       const top = track.getBoundingClientRect().top + window.scrollY;
-      target = clamp((window.scrollY - top) / (track.offsetHeight - window.innerHeight));
+      const base = reduced ? 0 : track.offsetHeight - window.innerHeight - extra;
+      panTarget = clamp(window.scrollY - top - base, 0, extra);
+      if (!reduced) target = clamp((window.scrollY - top) / Math.max(1, base));
     };
 
     /* ---------- pose ---------- */
@@ -233,7 +240,7 @@ export function WorkRibbonHero() {
     };
 
     const RIB_A = 0.14, RIB_B = 0.63;
-    const l1 = l1Ref.current, l2 = l2Ref.current, cap = capRef.current;
+    const l1 = l1Ref.current, l2 = l2Ref.current, cap = capRef.current, bot = stage.querySelector<HTMLElement>(".wr-bot");
     const render = () => {
       const rise = 1 - out(span(p, 0, 0.12));
       const run = mix(-50, 76, span(p, 0, 0.58));
@@ -242,6 +249,11 @@ export function WorkRibbonHero() {
       if (cap) {
         cap.style.opacity = String(1 - span(p, 0.52, 0.57));
         cap.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
+      }
+      if (bot) {
+        const o = extra > 0 ? 1 - span(p, 0.6, 0.7) : 1;
+        bot.style.opacity = String(o);
+        bot.style.visibility = o < 0.01 ? "hidden" : "";
       }
       const intro = String(1 - span(p, 0, 0.05));
       if (glowRef.current) glowRef.current.style.opacity = intro;
@@ -299,15 +311,18 @@ export function WorkRibbonHero() {
     let raf = 0;
     const loop = () => {
       p += (target - p) * 0.09;
+      pan += (panTarget - pan) * 0.12;
       if (Math.abs(target - p) < 0.00005) p = target;
       render();
       raf = requestAnimationFrame(loop);
     };
 
+    const onResize = () => { resize(); readScroll(); };
     resize();
     readScroll();
+    pan = panTarget;
     p = target;
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", onResize);
     window.addEventListener("scroll", readScroll, { passive: true });
     stage.addEventListener("pointermove", onMove);
     stage.addEventListener("click", onClick);
@@ -315,7 +330,8 @@ export function WorkRibbonHero() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
+      track.style.height = "";
       window.removeEventListener("scroll", readScroll);
       stage.removeEventListener("pointermove", onMove);
       stage.removeEventListener("click", onClick);
@@ -352,7 +368,7 @@ export function WorkRibbonHero() {
         </footer>
         <div ref={nameRef} className="wr-name" />
 
-        {/* Same six projects as real links for keyboards and screen readers. */}
+        {/* Same projects as real links for keyboards and screen readers. */}
         <nav className="sr-only" aria-label={c.selectedEyebrow}>
           {work.map((w) => (
             <a key={w.slug} href={`/case-studies/${w.slug}`}>{w.title}</a>
