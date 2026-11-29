@@ -336,8 +336,6 @@ export function WorkRibbonHero() {
         </h1>
         <div ref={capRef} className="wr-cap">{c.heroEyebrow}</div>
         <div ref={glowRef} className="wr-glow" aria-hidden="true" />
-        <div ref={crossRef} className="wr-cross" aria-hidden="true"><i>+</i></div>
-        <div ref={ruleRef} className="wr-rule" aria-hidden="true" />
         <canvas ref={canvasRef} className="wr-gl" aria-hidden="true" />
         <footer className="wr-bot">
           <p>{c.heroP1}</p>
