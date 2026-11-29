@@ -6,8 +6,6 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { useLocation } from "@/lib/router-compat";
 
 /** How many covers ride the ribbon; the first six land in the grid. */
-const RIBBON_COUNT = 8;
-const GRID_COUNT = 6;
 
 const STYLES = `
 .wr-track{height:700vh}
@@ -78,7 +76,7 @@ export function WorkRibbonHero() {
   navigateRef.current = navigate;
 
   // Stable signature so the scene is rebuilt only when the project set changes.
-  const work = studies.slice(0, RIBBON_COUNT).map((s) => ({ title: s.title, slug: s.slug, image: s.image }));
+  const work = studies.map((s) => ({ title: s.title, slug: s.slug, image: s.image }));
   const workKey = work.map((w) => `${w.slug}|${w.title}|${w.image}`).join(";");
 
   useEffect(() => {
@@ -181,13 +179,23 @@ export function WorkRibbonHero() {
       camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
       camera.updateProjectionMatrix();
       tanH = Math.tan((camera.fov * Math.PI) / 360);
-      cols = asp < 0.9 ? 2 : 3; rows = asp < 0.9 ? 3 : 2;
+      // Every project lands in the grid: pick the column count that gives the largest cards.
+      const n = cards.length, ar = CARD_W / CARD_H, maxW = asp < 0.9 ? 0.9 : 0.8, maxH = 0.64;
+      let best = 0;
+      for (let c = 1; c <= n; c++) {
+        const r = Math.ceil(n / c), cw = Math.min((maxW * asp) / c, (maxH / r) * ar);
+        if (cw > best + 1e-6) { best = cw; cols = c; rows = r; }
+      }
     };
     const grid = (i: number): Slot => {
-      const vh = 2 * GZ * tanH, vw = vh * asp, gw = vw * (cols === 3 ? 0.74 : 0.88), gap = gw * 0.017;
-      const cw = (gw - gap * (cols - 1)) / cols, ch = cw / (CARD_W / CARD_H), gh = ch * rows + gap * 1.6 * (rows - 1);
+      const vh = 2 * GZ * tanH, vw = vh * asp, ar = CARD_W / CARD_H, n = cards.length;
+      const gap = vw * (asp < 0.9 ? 0.016 : 0.01), vgap = gap * 1.6;
+      const cw = Math.min((vw * (asp < 0.9 ? 0.9 : 0.8) - gap * (cols - 1)) / cols, ((vh * 0.64 - vgap * (rows - 1)) / rows) * ar);
+      const ch = cw / ar, gw = cw * cols + gap * (cols - 1), gh = ch * rows + vgap * (rows - 1);
       const col = i % cols, row = Math.floor(i / cols);
-      return { x: -gw / 2 + cw / 2 + col * (cw + gap), y: gh / 2 - ch / 2 - row * (ch + gap * 1.6), w: cw, h: ch, vw, vh, c: col, r: row };
+      // A short last row sits centred.
+      const inRow = row === rows - 1 ? n - cols * (rows - 1) : cols, shift = ((cols - inRow) * (cw + gap)) / 2;
+      return { x: -gw / 2 + cw / 2 + col * (cw + gap) + shift, y: gh / 2 - ch / 2 - row * (ch + gap * 1.6), w: cw, h: ch, vw, vh, c: col, r: row };
     };
 
     /* ---------- scroll ---------- */
@@ -214,7 +222,7 @@ export function WorkRibbonHero() {
     const poseGrid = (card: (typeof cards)[number], q: number) => {
       const g = grid(card.i), pos = card.geo.attributes.position;
       const dx = (g.c - (cols - 1) / 2) * 1.2, dy = g.r < rows / 2 ? 1 : -1;
-      const ox = dx * g.vw * 0.62 * (1 - q), oy = dy * g.vh * (g.c === 1 ? 0.95 : 0.34) * (1 - q), tilt = (1 - q) * 0.22 * (g.c - 1 || 0.5) * dy;
+      const ox = dx * g.vw * 0.62 * (1 - q), oy = dy * g.vh * (Math.abs(g.c - (cols - 1) / 2) < 1 ? 0.95 : 0.34) * (1 - q), tilt = (1 - q) * 0.22 * (g.c - (cols - 1) / 2 || 0.5) * dy;
       const cs = Math.cos(tilt), sn = Math.sin(tilt);
       for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
         const k = iy * (NX + 1) + ix, x = (ix / NX - 0.5) * g.w, y = (0.5 - iy / NY) * g.h;
@@ -241,7 +249,7 @@ export function WorkRibbonHero() {
       if (ruleRef.current) ruleRef.current.style.transform = `scaleX(${ease(span(p, 0.72, 0.86))})`;
 
       const pr = span(p, RIB_A, RIB_B), head = mix(0, PATH_L + cards.length * STEP, pr);
-      const slots = Math.min(GRID_COUNT, cols * rows);
+      const slots = cards.length;
       for (const card of cards) {
         const s = head - card.i * STEP, end = PATH_L - CARD_W;
         if (s < end) {
@@ -348,7 +356,7 @@ export function WorkRibbonHero() {
 
         {/* Same six projects as real links for keyboards and screen readers. */}
         <nav className="sr-only" aria-label={c.selectedEyebrow}>
-          {work.slice(0, GRID_COUNT).map((w) => (
+          {work.map((w) => (
             <a key={w.slug} href={`/case-studies/${w.slug}`}>{w.title}</a>
           ))}
         </nav>
