@@ -550,8 +550,10 @@ export default function About() {
           </div>
         </div>
 
-        {/* Desktop: winding path layout */}
-        <div className="hidden md:block relative" style={{ minHeight: 900 }}>
+        {/* Desktop: winding path layout, inside the same container as the other
+            sections so the steps line up with the page's side margins. */}
+        <div className="hidden md:block container mx-auto px-6 md:px-12 lg:px-20">
+        <div className="relative" style={{ minHeight: 900 }}>
           {/* SVG winding path */}
           <svg
             className="absolute inset-0 w-full h-full pointer-events-none"
@@ -611,19 +613,19 @@ export default function About() {
 
           {/* Floating step numbers (decorative) */}
           <div className="process-num-float absolute text-[80px] font-black leading-none opacity-0"
-            style={{ color: "rgba(113,61,173,0.06)", insetInlineStart: "5%", top: "15%" }}>01</div>
+            style={{ color: "rgba(113,61,173,0.06)", insetInlineStart: "1%", top: "15%" }}>01</div>
           <div className="process-num-float absolute text-[80px] font-black leading-none opacity-0"
-            style={{ color: "rgba(75,156,211,0.06)", insetInlineEnd: "5%", top: "43%" }}>02</div>
+            style={{ color: "rgba(75,156,211,0.06)", insetInlineEnd: "1%", top: "43%" }}>02</div>
           <div className="process-num-float absolute text-[80px] font-black leading-none opacity-0"
-            style={{ color: "rgba(255,107,53,0.06)", insetInlineEnd: "4%", top: "67%" }}>03</div>
+            style={{ color: "rgba(255,107,53,0.06)", insetInlineEnd: "1%", top: "67%" }}>03</div>
           <div className="process-num-float absolute text-[80px] font-black leading-none opacity-0"
-            style={{ color: "rgba(255,177,0,0.06)", insetInlineStart: "5%", top: "87%" }}>04</div>
+            style={{ color: "rgba(255,177,0,0.06)", insetInlineStart: "1%", top: "87%" }}>04</div>
 
           {/* Step 01 — left side */}
           <div
             className="process-step absolute"
             data-side="right"
-            style={{ insetInlineStart: "3%", top: "25%", maxWidth: 320 }}
+            style={{ insetInlineStart: 0, top: "25%", maxWidth: 320 }}
           >
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0 pt-1">
@@ -648,7 +650,7 @@ export default function About() {
           <div
             className="process-step absolute text-end"
             data-side="left"
-            style={{ insetInlineEnd: "3%", top: "52%", maxWidth: 320 }}
+            style={{ insetInlineEnd: 0, top: "52%", maxWidth: 320 }}
           >
             <div className="flex items-start gap-4 flex-row-reverse">
               <div className="flex-shrink-0 pt-1">
@@ -673,7 +675,7 @@ export default function About() {
           <div
             className="process-step absolute text-end"
             data-side="left"
-            style={{ insetInlineEnd: "3%", top: "72%", maxWidth: 320 }}
+            style={{ insetInlineEnd: 0, top: "72%", maxWidth: 320 }}
           >
             <div className="flex items-start gap-4 flex-row-reverse">
               <div className="flex-shrink-0 pt-1">
@@ -698,7 +700,7 @@ export default function About() {
           <div
             className="process-step absolute"
             data-side="right"
-            style={{ insetInlineStart: "3%", top: "87%", maxWidth: 320 }}
+            style={{ insetInlineStart: 0, top: "87%", maxWidth: 320 }}
           >
             <div className="flex items-start gap-4">
               <div className="flex-shrink-0 pt-1">
@@ -718,6 +720,7 @@ export default function About() {
               </div>
             </div>
           </div>
+        </div>
         </div>
 
         {/* Mobile: simple stacked list */}
