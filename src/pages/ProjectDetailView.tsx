@@ -14,7 +14,7 @@ import ImageGallery from "@/components/ui/image-gallery";
 import { gsap } from "@/lib/gsap";
 import { SplitText } from "@/vendor/gsap/SplitText";
 import { useGSAP } from "@gsap/react";
-import { ChevronDown, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { ArrowForward, ArrowBack, ChevronForward, ChevronBack } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
 import { useDirSign } from "@/lib/rtl";
@@ -224,33 +224,10 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
   // Frame takes the cover's own proportions so the full picture is shown, never cropped.
   const [heroRatio, setHeroRatio] = useState(16 / 10);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [hoveredFeature, setHoveredFeature] = useState<number | null>(null);
-  const [expandedFeature, setExpandedFeature] = useState<number | null>(null);
-  const featurePreviewRef = useRef<HTMLDivElement>(null);
 
   // The editorial gallery shows exactly four images.
   const galleryImages = project.gallery.slice(0, 4);
 
-  /** Image shown while hovering a key feature — falls back to the gallery. */
-  const featureImage = (i: number) =>
-    project.featureImages?.[i] ??
-    (galleryImages.length ? galleryImages[i % galleryImages.length] : project.image);
-
-  // The hover preview follows the cursor while a feature row is hovered.
-  useEffect(() => {
-    if (hoveredFeature === null) return;
-    const onMove = (e: MouseEvent) => {
-      gsap.to(featurePreviewRef.current, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0.45,
-        ease: "power3.out",
-        overwrite: true,
-      });
-    };
-    window.addEventListener("mousemove", onMove);
-    return () => window.removeEventListener("mousemove", onMove);
-  }, [hoveredFeature]);
 
 
   useGSAP(
@@ -635,76 +612,29 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
           <div className="mb-8 md:mb-14">
             <Eyebrow color={project.color}>{t.projectPage.featuresTitle}</Eyebrow>
           </div>
-          <div
-            className="feature-list relative grid grid-cols-1 md:grid-cols-2 gap-x-16"
-            onMouseLeave={() => setHoveredFeature(null)}
-          >
+          <div className="feature-list grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
             {project.features.map((feature, i) => (
               <div
                 key={feature}
-                className="feature-row group border-t border-white/[0.08] cursor-default"
-                onMouseEnter={() => setHoveredFeature(i)}
+                className="feature-row group relative flex flex-col gap-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.045] md:p-7"
               >
-                <button
-                  type="button"
-                  aria-expanded={expandedFeature === i}
-                  aria-controls={`feature-image-${i}`}
-                  onClick={() => setExpandedFeature((current) => (current === i ? null : i))}
-                  className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-4 py-5 text-start md:grid-cols-[auto_minmax(0,1fr)] md:gap-x-6 md:py-8"
-                >
-                  <span className="shrink-0 font-mono text-[10px] text-white/25 transition-colors group-hover:text-white/60 md:text-xs md:mt-[0.35em]">
-                    {String(i + 1).padStart(2, "0")}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60 transition-opacity duration-300 group-hover:opacity-100"
+                  style={{ background: `linear-gradient(90deg, transparent, ${project.color}, transparent)` }}
+                />
+                <div className="flex items-center justify-between">
+                  <span
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border"
+                    style={{ borderColor: `${project.color}55`, background: `${project.color}14`, color: project.color }}
+                  >
+                    <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
                   </span>
-                  <span className="min-w-0 break-words text-base font-light leading-snug text-white/70 transition-colors group-hover:text-white sm:text-lg md:text-2xl">
-                    {feature}
-                  </span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`mt-0.5 h-5 w-5 shrink-0 text-white/45 transition-transform duration-300 md:hidden ${expandedFeature === i ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                <div
-                  id={`feature-image-${i}`}
-                  className={`overflow-hidden transition-[max-height,opacity] duration-500 ease-out md:hidden ${expandedFeature === i ? "max-h-80 opacity-100" : "max-h-0 opacity-0"}`}
-                >
-                  <div className="mb-5 overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-                    <img
-                      src={featureImage(i)}
-                      alt={`${feature} preview`}
-                      className="block aspect-[4/3] h-auto w-full object-cover"
-                    />
-                  </div>
+                  <span className="font-mono text-xs text-white/30">{String(i + 1).padStart(2, "0")}</span>
                 </div>
+                <p className="text-lg font-medium leading-snug text-white/90 md:text-xl">{feature}</p>
               </div>
             ))}
-          </div>
-
-          {/* Cursor-following preview of the hovered feature */}
-          <div
-            ref={featurePreviewRef}
-            aria-hidden
-            className="pointer-events-none fixed left-0 top-0 z-50 hidden md:block"
-          >
-            <div
-              className="-translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/10 transition-all duration-300"
-              style={{
-                width: 340,
-                height: 220,
-                opacity: hoveredFeature === null ? 0 : 1,
-                transform: `translate(-50%, -50%) scale(${hoveredFeature === null ? 0.92 : 1})`,
-                boxShadow: `0 30px 80px ${project.color}30`,
-              }}
-            >
-              {hoveredFeature !== null && (
-                <img
-                  src={featureImage(hoveredFeature)}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  style={{ filter: "brightness(0.9)" }}
-                />
-              )}
-            </div>
           </div>
         </section>
       )}
