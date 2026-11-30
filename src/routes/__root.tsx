@@ -1,3 +1,4 @@
+import { MetaballLoader } from "@/components/ui/metaball-loader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -162,7 +163,7 @@ function PageTransition({ children }: { children: ReactNode }) {
     const tl = gsap.timeline({ onComplete: finish, onInterrupt: finish });
     tl.to(curtain, { yPercent: 0, duration: 0.55, ease: "expo.inOut" })
       .to(inner, { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" }, "-=0.15")
-      .to(inner, { y: -30, opacity: 0, duration: 0.2, ease: "power2.in" }, "+=0.18")
+      .to(inner, { y: -30, opacity: 0, duration: 0.2, ease: "power2.in" }, "+=0.45")
       .to(curtain, { yPercent: -100, duration: 0.55, ease: "expo.inOut" }, "-=0.1")
       .set(curtain, { display: "none" });
 
@@ -187,16 +188,8 @@ function PageTransition({ children }: { children: ReactNode }) {
         }}
       >
         <div ref={curtainInnerRef} className="flex select-none flex-col items-center gap-3">
-          <div className="text-5xl font-black tracking-[0.3em] text-white/20">SHIFT UP</div>
-          <div className="flex gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-1.5 w-1.5 rounded-full bg-[#713DAD]/60"
-                style={{ animation: `pulse-dot 1s ease-in-out ${i * 0.15}s infinite` }}
-              />
-            ))}
-          </div>
+          <MetaballLoader size={180} color="#FF6B35" speed={1.4} />
+          <div className="text-sm font-black tracking-[0.4em] text-white/30">SHIFT UP</div>
         </div>
       </div>
     </>
