@@ -11,9 +11,7 @@ const STYLES = `
 .wr-track{height:420vh}
 .wr-track[data-static="true"]{height:100svh}
 .wr-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#050505;color:#fff}
-.wr-hl{position:absolute;left:0;right:0;font-weight:400;font-size:clamp(48px,8.6vw,168px);line-height:1;letter-spacing:-.045em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
-/* Only Space Grotesk's heavy weights are loaded, so the light title uses Inter (EN); Arabic keeps its own font. */
-html:not([lang="ar"]) .wr-hl{font-family:"Inter","DM Sans",sans-serif}
+.wr-hl{position:absolute;left:0;right:0;font-weight:900;font-size:clamp(48px,8.6vw,168px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
 [dir="rtl"] .wr-hl{letter-spacing:0}
 .wr-l1{top:calc(50% - 1.1em)}
 .wr-l2{top:calc(50% + .12em)}
