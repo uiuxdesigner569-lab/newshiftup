@@ -141,7 +141,7 @@ export function ServicesSection() {
                     onMouseEnter={() => setActive(i)}
                     onFocus={() => setActive(i)}
                     onClick={() => setActive(i)}
-                    className={`svc-row flex items-center gap-3 !rounded-none border-b border-white/[0.06] py-3 text-start outline-none transition-colors focus-visible:bg-white/[0.04] ${
+                    className={`svc-row flex items-center gap-3 !rounded-none border-b border-white/[0.06] py-3 text-start outline-none transition-colors ${
                       on ? "text-white" : "text-white/40 hover:text-white/75"
                     }`}
                   >
