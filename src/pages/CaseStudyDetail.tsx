@@ -9,8 +9,16 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { useI18n } from "@/i18n";
 import { ProjectDetailView, type ProjectDetailModel } from "./ProjectDetailView";
 
-/** Accent colors cycled per case study, matching the projects palette. */
-const ACCENTS = ["#713DAD", "#F8852A", "#2E8BC0", "#57B894", "#D7566E"];
+/**
+ * The page accent: a light tint of the client's brand colour (`amount` of the
+ * way to white), so every project page carries its own colour softly.
+ */
+function lightTint(hex: string, amount = 0.35): string {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * amount);
+  const [r, g, b] = [mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)];
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase()}`;
+}
 
 export default function CaseStudyDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -35,7 +43,7 @@ export default function CaseStudyDetail() {
 
   const terms = t.projectPage.terms as Record<string, string | undefined>;
   const groups = t.projectPage.groups as Record<string, string | undefined>;
-  const color = ACCENTS[idx % ACCENTS.length];
+  const color = lightTint(study.brandColor);
   const next = caseStudies[(idx + 1) % caseStudies.length];
 
   const model: ProjectDetailModel = {
@@ -47,7 +55,6 @@ export default function CaseStudyDetail() {
     year: study.year,
     tags: study.services,
     color,
-    brandColor: study.brandColor,
     image: study.image,
     gallery: study.gallery,
     challenge: study.challenge,
@@ -68,7 +75,7 @@ export default function CaseStudyDetail() {
       name: next.title,
       tagline: next.tagline,
       image: next.image,
-      color: ACCENTS[(idx + 1) % ACCENTS.length],
+      color: lightTint(next.brandColor),
     },
   };
 

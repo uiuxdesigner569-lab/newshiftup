@@ -48,8 +48,6 @@ export interface ProjectDetailModel {
   year: string;
   tags: string[];
   color: string;
-  /** The client brand's colour; used by the key-features cards. */
-  brandColor?: string;
   image: string;
   gallery: string[];
   challenge: string;
@@ -602,7 +600,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
 
       {/* ── 03c · KEY FEATURES ── */}
       {project.features && project.features.length > 0 && (
-        <ProjectFeaturesTrack features={project.features} color={project.brandColor ?? project.color} />
+        <ProjectFeaturesTrack features={project.features} color={project.color} />
       )}
 
       {/* ── 04 · PROJECT GALLERY ── */}
