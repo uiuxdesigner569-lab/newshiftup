@@ -1,9 +1,10 @@
 import { useRef, useState, useEffect, useCallback, forwardRef, type MutableRefObject } from "react";
 import { gsap } from "@/lib/gsap";
 import { Link } from "@/lib/router-compat";
-import { brandIcon, type BrandIconComponent } from "@/components/brand-icons/BrandIcon";
+import { Globe, Smartphone, Monitor, Wand2, TestTube2, Lightbulb, Wrench, Glasses, Boxes, Brain } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "@/lib/gsap";
+import type { LucideIcon } from "lucide-react";
 import { ArrowForward } from "@/components/DirectionalIcon";
 import { useI18n, interpolate } from "@/i18n";
 import { useDirSign, startOrigin, mirrorX } from "@/lib/rtl";
@@ -11,7 +12,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 
 
 interface Service {
-  icon: BrandIconComponent;
+  icon: LucideIcon;
   name: string;
   shortName: string;
   desc: string;
@@ -22,16 +23,16 @@ interface Service {
 
 /** Visual metadata only — names, descriptions and tags come from the dictionary. */
 const SERVICE_STYLES = [
-  { icon: brandIcon("web"),  num: "01", color: "#4B9CD3" },
-  { icon: brandIcon("mobile"),  num: "02", color: "#7B61FF" },
-  { icon: brandIcon("desktop"),  num: "03", color: "#713DAD" },
-  { icon: brandIcon("uiux"),  num: "04", color: "#713DAD" },
-  { icon: brandIcon("testing"),  num: "05", color: "#713DAD" },
-  { icon: brandIcon("consultancy"),  num: "06", color: "#FF4E8E" },
-  { icon: brandIcon("maintenance"),  num: "07", color: "#22D3A0" },
-  { icon: brandIcon("ar"),  num: "08", color: "#9B7FE8" },
-  { icon: brandIcon("vr"),  num: "09", color: "#4B9CD3" },
-  { icon: brandIcon("ai"),  num: "10", color: "#713DAD" },
+  { icon: Globe,      num: "01", color: "#4B9CD3" },
+  { icon: Smartphone, num: "02", color: "#7B61FF" },
+  { icon: Monitor,    num: "03", color: "#713DAD" },
+  { icon: Wand2,      num: "04", color: "#713DAD" },
+  { icon: TestTube2,  num: "05", color: "#713DAD" },
+  { icon: Lightbulb,  num: "06", color: "#FF4E8E" },
+  { icon: Wrench,     num: "07", color: "#22D3A0" },
+  { icon: Glasses,    num: "08", color: "#9B7FE8" },
+  { icon: Boxes,      num: "09", color: "#4B9CD3" },
+  { icon: Brain,      num: "10", color: "#713DAD" },
 ];
 
 export const ServicesSection = forwardRef<HTMLElement, {}>(function ServicesSection(props, ref) {
@@ -271,7 +272,7 @@ export const ServicesSection = forwardRef<HTMLElement, {}>(function ServicesSect
                   >
                     <div className="mb-4 inline-flex rounded-xl border p-2.5"
                       style={{ borderColor: `${svc.color}30`, background: `${svc.color}12` }}>
-                      <svc.icon className="h-11 w-11" />
+                      <svc.icon className="h-5 w-5" style={{ color: svc.color }} />
                     </div>
                     <p className="text-sm font-light leading-relaxed text-white/55">{svc.desc}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
@@ -359,10 +360,10 @@ export const ServicesSection = forwardRef<HTMLElement, {}>(function ServicesSect
                   className="mb-8 inline-flex"
                 >
                   <div
-                    className="p-2 rounded-2xl border"
+                    className="p-4 rounded-2xl border"
                     style={{ borderColor: `${s.color}30`, background: `${s.color}12` }}
                   >
-                    <s.icon className="h-16 w-16" />
+                    <s.icon className="w-7 h-7" style={{ color: s.color }} />
                   </div>
                 </div>
 

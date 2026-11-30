@@ -1,21 +1,18 @@
 import { useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { useGSAP } from "@gsap/react";
-import { brandIcon } from "@/components/brand-icons/BrandIcon";
+import { Fingerprint, ShieldHalf, Handshake, Rocket } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useDirSign } from "@/lib/rtl";
 
 /** Visual metadata only — copy is index-matched from the dictionary. */
 const BENEFIT_STYLES = [
-  { icon: brandIcon("fingerprint"), color: "#713DAD" },
-  { icon: brandIcon("shield"), color: "#4B9CD3" },
-  { icon: brandIcon("partners"), color: "#E0752D" },
-  { icon: brandIcon("rocket"), color: "#2FBF9B" },
+  { icon: Fingerprint, color: "#713DAD" },
+  { icon: ShieldHalf, color: "#4B9CD3" },
+  { icon: Handshake, color: "#E0752D" },
+  { icon: Rocket, color: "#2FBF9B" },
 ];
-
-/** Tile tint behind the brand icons. */
-const ICON_GLOW = "#F56730";
 
 export function BenefitsSection() {
   const { t } = useI18n();
@@ -212,17 +209,21 @@ export function BenefitsSection() {
                   <div className="benefit-icon-wrap relative">
                     <div
                       className="absolute inset-0 rounded-2xl blur-lg opacity-40 group-hover:opacity-90 transition-opacity duration-500"
-                      style={{ background: ICON_GLOW }}
+                      style={{ background: b.color }}
                     />
                     <div
-                      className="benefit-icon relative inline-flex items-center justify-center w-16 h-16 rounded-2xl border border-white/10 overflow-hidden"
+                      className="benefit-icon relative inline-flex items-center justify-center w-14 h-14 rounded-2xl border border-white/10 overflow-hidden"
                       style={{
-                        background: `linear-gradient(145deg, ${ICON_GLOW}26, rgba(255,255,255,0.02) 70%)`,
-                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 24px -12px ${ICON_GLOW}`,
+                        background: `linear-gradient(145deg, ${b.color}33, rgba(255,255,255,0.02) 70%)`,
+                        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 24px -12px ${b.color}`,
                       }}
                     >
                       <span className="benefit-icon-shine absolute -inset-y-4 -left-10 w-8 rotate-12 bg-white/25 blur-[6px]" />
-                      <b.icon className="relative h-14 w-14" />
+                      <b.icon
+                        className="relative w-6 h-6"
+                        strokeWidth={1.5}
+                        style={{ color: b.color }}
+                      />
                     </div>
                   </div>
                   <span
