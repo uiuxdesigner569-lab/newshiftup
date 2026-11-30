@@ -10,14 +10,34 @@ import { useI18n } from "@/i18n";
 import { ProjectDetailView, type ProjectDetailModel } from "./ProjectDetailView";
 
 /**
- * The page accent: a light tint of the client's brand colour (`amount` of the
- * way to white), so every project page carries its own colour softly.
+ * The page accent: the client's brand colour lifted to a light shade. Only the
+ * lightness changes (hue and saturation stay), so red stays red instead of
+ * washing out to pink the way a mix with white does.
  */
-function lightTint(hex: string, amount = 0.35): string {
+function lightTint(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * amount);
-  const [r, g, b] = [mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)];
-  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase()}`;
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  h = (h * 60 + 360) % 360;
+  // Back to hex: the page appends hex alpha to this colour (e.g. `${color}25`).
+  const L = Math.min(Math.max(l, 0.6), 0.66);
+  const C = (1 - Math.abs(2 * L - 1)) * s;
+  const X = C * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = L - C / 2;
+  const [r1, g1, b1] =
+    h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+  const toHex = (v: number) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`.toUpperCase();
 }
 
 export default function CaseStudyDetail() {
