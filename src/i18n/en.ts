@@ -1018,6 +1018,8 @@ export const en = {
     architectureTitle: "System architecture",
     architectureLead: "How the pieces talk to each other in production.",
     featuresTitle: "Key features",
+    featuresLead: "The core capabilities we built into the product.",
+    featureLabel: "Feature",
     showcaseTitle: "Visual showcase",
     impactTitle: "The impact",
     processTitle: "How we work",

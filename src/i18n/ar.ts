@@ -940,6 +940,8 @@ export const ar: Dictionary = {
     architectureTitle: "معمارية النظام",
     architectureLead: "كيف تتواصل مكوّنات النظام في بيئة التشغيل.",
     featuresTitle: "أبرز المزايا",
+    featuresLead: "المزايا الأساسية التي بنيناها في المنتج.",
+    featureLabel: "ميزة",
     showcaseTitle: "العرض البصري",
     impactTitle: "الأثر",
     processTitle: "كيف نعمل",

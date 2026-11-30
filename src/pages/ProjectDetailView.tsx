@@ -14,7 +14,8 @@ import ImageGallery from "@/components/ui/image-gallery";
 import { gsap } from "@/lib/gsap";
 import { SplitText } from "@/vendor/gsap/SplitText";
 import { useGSAP } from "@gsap/react";
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
+import { ProjectFeaturesStack } from "@/sections/project/ProjectFeaturesStack";
 import { ArrowForward, ArrowBack, ChevronForward, ChevronBack } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
 import { useDirSign } from "@/lib/rtl";
@@ -369,15 +370,6 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
         gsap.fromTo(items, from, { ...to, scrollTrigger: { trigger, start } });
       };
 
-      // ── Key features ──
-      revealList(
-        ".feature-row",
-        ".feature-list",
-        { y: 28, opacity: 0 },
-        { y: 0, opacity: 1, stagger: 0.08, duration: 0.7, ease: "power3.out" },
-        "top 85%",
-      );
-
       // ── Research timeline ──
       revealList(
         ".research-step",
@@ -608,35 +600,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
 
       {/* ── 03c · KEY FEATURES ── */}
       {project.features && project.features.length > 0 && (
-        <section className="py-16 md:py-32 container mx-auto px-6 lg:px-20 md:px-12">
-          <div className="mb-8 md:mb-14">
-            <Eyebrow color={project.color}>{t.projectPage.featuresTitle}</Eyebrow>
-          </div>
-          <div className="feature-list grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
-            {project.features.map((feature, i) => (
-              <div
-                key={feature}
-                className="feature-row group relative flex flex-col gap-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] p-6 transition-colors duration-300 hover:border-white/20 hover:bg-white/[0.045] md:p-7"
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-60 transition-opacity duration-300 group-hover:opacity-100"
-                  style={{ background: `linear-gradient(90deg, transparent, ${project.color}, transparent)` }}
-                />
-                <div className="flex items-center justify-between">
-                  <span
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border"
-                    style={{ borderColor: `${project.color}55`, background: `${project.color}14`, color: project.color }}
-                  >
-                    <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
-                  </span>
-                  <span className="font-mono text-xs text-white/30">{String(i + 1).padStart(2, "0")}</span>
-                </div>
-                <p className="text-lg font-medium leading-snug text-white/90 md:text-xl">{feature}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <ProjectFeaturesStack features={project.features} color={project.color} />
       )}
 
       {/* ── 04 · PROJECT GALLERY ── */}
