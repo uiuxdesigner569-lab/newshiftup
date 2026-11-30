@@ -221,6 +221,8 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
   const dirSign = useDirSign();
   const containerRef = useRef<HTMLDivElement>(null);
   const heroImgRef = useRef<HTMLImageElement>(null);
+  // Frame takes the cover's own proportions so the full picture is shown, never cropped.
+  const [heroRatio, setHeroRatio] = useState(16 / 10);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [hoveredFeature, setHoveredFeature] = useState<number | null>(null);
   const [expandedFeature, setExpandedFeature] = useState<number | null>(null);
@@ -250,13 +252,6 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
     return () => window.removeEventListener("mousemove", onMove);
   }, [hoveredFeature]);
 
-  useEffect(() => {
-    const onScroll = () => {
-      if (heroImgRef.current) gsap.set(heroImgRef.current, { y: window.scrollY * 0.06 });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useGSAP(
     () => {
@@ -266,14 +261,16 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
       gsap.registerPlugin(SplitText);
       // Split the hero title so it reveals character by character.
       const titleEl = containerRef.current.querySelector<HTMLElement>(".hero-title");
-      const split = titleEl ? new SplitText(titleEl, { type: "chars,words" }) : null;
+      // Arabic letters join, so an Arabic title is revealed word by word instead.
+      const arabicTitle = /[\u0600-\u06FF]/.test(titleEl?.textContent ?? "");
+      const split = titleEl ? new SplitText(titleEl, { type: arabicTitle ? "words" : "chars,words" }) : null;
 
       const intro = gsap.timeline({ defaults: { ease: "power4.out" } });
       intro
         .from(".hero-crumb", { y: 20, opacity: 0, duration: 0.55 })
         .from(".hero-num", { y: 40, opacity: 0, duration: 0.6 }, "-=0.4")
         .from(
-          split?.chars ?? ".hero-title",
+          (arabicTitle ? split?.words : split?.chars) ?? ".hero-title",
           { y: 80, opacity: 0, duration: 0.85, stagger: 0.018 },
           "-=0.45",
         )
@@ -469,11 +466,11 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
   );
 
   return (
-    <div ref={containerRef} className="bg-[#050505] text-white min-h-screen">
+    <div ref={containerRef} className="bg-[#050505] text-white min-h-screen overflow-x-clip">
       <Navigation />
 
       {/* ── 01 · HERO ── */}
-      <section className="relative pt-36 md:pt-44 pb-16 overflow-hidden">
+      <section className="relative flex flex-col overflow-hidden pt-28 pb-10 md:h-[100dvh] md:min-h-[680px] md:pt-28 md:pb-8">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -482,7 +479,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
         />
 
         <div className="relative container mx-auto px-6 lg:px-20 md:px-12">
-          <div className="hero-crumb flex items-center gap-3 mb-10 text-[11px] font-bold uppercase tracking-[0.3em]">
+          <div className="hero-crumb flex items-center gap-3 mb-5 text-[11px] font-bold uppercase tracking-[0.3em]">
             <Link
               href={project.backHref}
               className="flex items-center gap-2 text-white/35 hover:text-white/70 transition-colors"
@@ -493,20 +490,20 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
             <span style={{ color: project.color }}>{project.category}</span>
           </div>
 
-          <div className="hero-num font-mono text-6xl md:text-8xl font-black leading-none text-white/[0.09] mb-4 select-none">
+          <div className="hero-num font-mono text-5xl md:text-6xl font-black leading-none text-white/[0.09] mb-2 select-none">
             {project.num}
           </div>
 
           <h1
-            className="hero-title font-black tracking-tighter leading-[0.85] mb-8"
-            dir="ltr"
-            style={{ fontSize: "clamp(3rem, 11vw, 10.5rem)", textAlign: isRTL ? "right" : "left" }}
+            className="hero-title font-black tracking-tighter leading-[0.85] mb-5"
+            dir={/[\u0600-\u06FF]/.test(project.name) ? "rtl" : "ltr"}
+            style={{ fontSize: "clamp(2.75rem, min(9vw, 11dvh), 9rem)", textAlign: isRTL ? "right" : "left" }}
           >
             {project.name}
           </h1>
 
           <div className="grid md:grid-cols-12 gap-8 items-end">
-            <p className="hero-desc md:col-span-7 text-xl md:text-2xl text-white/60 font-light leading-relaxed max-w-2xl">
+            <p className="hero-desc md:col-span-7 text-lg md:text-xl text-white/60 font-light leading-relaxed max-w-2xl">
               {project.tagline}
             </p>
             <div className="md:col-span-5 flex flex-wrap gap-x-10 gap-y-4 md:justify-end">
@@ -523,23 +520,27 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
           </div>
         </div>
 
-        {/* Cinematic hero visual */}
-        <div className="relative mt-16 flex justify-center">
+        {/* Cinematic hero visual: fills the rest of the first screen and always shows the whole image. */}
+        <div className="relative mt-8 flex min-h-0 flex-1 justify-center md:mt-10">
           <div
-            className="hero-visual relative overflow-hidden rounded-[2rem] border border-white/[0.08]"
-            style={{ width: "88vw", height: "min(78vh, 900px)" }}
+            className="hero-visual relative w-[88vw] max-w-[88vw] overflow-hidden rounded-[1.5rem] border border-white/[0.08] md:h-full md:max-h-full md:w-auto md:rounded-[2rem]"
+            style={{ aspectRatio: heroRatio }}
           >
             <img
               ref={heroImgRef}
               src={project.image}
               alt={project.name}
-              className="w-full h-[110%] object-cover"
-              style={{ filter: "brightness(0.85)" }}
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth && img.naturalHeight) setHeroRatio(img.naturalWidth / img.naturalHeight);
+              }}
+              className="h-full w-full object-cover"
+              style={{ filter: "brightness(0.9)" }}
             />
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
-                background: `linear-gradient(180deg, transparent 55%, rgba(5,5,5,0.55) 100%), linear-gradient(135deg, ${project.color}10, transparent)`,
+                background: `linear-gradient(180deg, transparent 70%, rgba(5,5,5,0.35) 100%), linear-gradient(135deg, ${project.color}10, transparent)`,
               }}
             />
           </div>
