@@ -542,14 +542,18 @@ button,
 }
 
 /*
- * Page width: on large screens the content spans the window with a fixed
- * 120px margin on each side, instead of stopping at Tailwind's container
- * max-width and leaving wide empty gutters. Overrides the px-* classes that
- * sit next to `container` across the site.
+ * Page width: on large screens the default container (1280px / 1536px) left
+ * wide empty gutters. It is a little wider here so the side margin is smaller,
+ * while keeping the same inner padding. Containers that set their own max-w-*
+ * keep it.
  */
 @media (min-width: 1280px) {
-  .container {
-    max-width: none !important;
-    padding-inline: 120px !important;
+  .container:not([class*="max-w-"]) {
+    max-width: 1360px;
+  }
+}
+@media (min-width: 1536px) {
+  .container:not([class*="max-w-"]) {
+    max-width: 1680px;
   }
 }
