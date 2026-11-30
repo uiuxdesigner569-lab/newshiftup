@@ -127,7 +127,7 @@ export function OurClientsSection() {
       </div>
 
       <div
-        className="partners-marquee relative w-full overflow-hidden border-y border-white/15 py-5"
+        className="partners-marquee relative w-full overflow-hidden py-5"
         dir="ltr"
       >
         <div className="partners-marquee-track flex w-max">
