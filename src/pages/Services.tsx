@@ -26,6 +26,7 @@ import { useI18n } from "@/i18n";
 import { splitWord } from "@/lib/textSplit";
 import { useDirSign } from "@/lib/rtl";
 import { CoreServicesWheel } from "@/sections/services/CoreServicesWheel";
+import { CTASection } from "@/sections/CTASection";
 
 /** Visual metadata only — copy is index-matched from the dictionary. */
 const AUDIENCE_STYLES = [
@@ -143,19 +144,6 @@ export default function Services() {
           },
         );
       });
-
-      // CTA section fade-up (no inline clipPath — element is visible by default)
-      gsap.fromTo(
-        ".cta-section",
-        { opacity: 0, y: 40 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.9,
-          ease: "power3.out",
-          scrollTrigger: { trigger: ".cta-section", start: "top 90%" },
-        },
-      );
     },
     { scope: containerRef, dependencies: [isRTL] },
   );
@@ -301,15 +289,7 @@ export default function Services() {
         ctaLabel={t.servicesPage.core.cta}
       />
 
-      {/* CTA */}
-      <section className="cta-section py-32 text-center container mx-auto px-6 lg:px-20">
-        <h2 className="text-4xl md:text-5xl font-bold mb-10 tracking-tighter">
-          {t.servicesPage.finalCta.heading}
-        </h2>
-        <Link href="/contact" data-cursor-grow="" className="cta-button px-8 text-lg font-bold">
-          {t.servicesPage.finalCta.button} <ArrowForward className="w-5 h-5" />
-        </Link>
-      </section>
+      <CTASection />
 
       <Footer />
     </div>
