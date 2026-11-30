@@ -48,6 +48,8 @@ export interface ProjectDetailModel {
   year: string;
   tags: string[];
   color: string;
+  /** The client's brand colour at full strength; tints the gallery folder. */
+  brandColor?: string;
   image: string;
   gallery: string[];
   challenge: string;
@@ -626,6 +628,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
               }))}
               openLabel={t.projectDetail.galleryOpen}
               closeLabel={t.projectDetail.galleryClose}
+              tint={project.brandColor ?? project.color}
               rtlText={isRTL}
               height="clamp(620px, 100svh, 960px)"
               onSheetClick={(i) => setLightboxIdx(i)}

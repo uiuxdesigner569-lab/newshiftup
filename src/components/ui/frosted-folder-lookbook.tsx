@@ -7,10 +7,10 @@ import * as React from "react"
    lifts the prints inside. Opening it pulls the binder clip off, swings the cover round its
    spine until it lands, and slides the prints out over the table; closing puts it all back.
 
-   Shift Up version: the plastic, glow and spine use the brand purple (tint) and orange
-   (accent) instead of the original teal, the prints are landscape so project screens are
-   not cropped, text inherits the site font, Arabic text drops the letter spacing (it breaks
-   joined letters), and clicking an opened print calls onSheetClick. */
+   Shift Up version: every plastic, glow and spine colour is derived from `tint` (pass the
+   project colour) instead of the original fixed teal, the prints are bare 16:10 screens
+   with no paper frame or caption, text inherits the site font, Arabic text drops the
+   letter spacing (it breaks joined letters), and clicking an opened print calls onSheetClick. */
 
 export type FolderSheet = {
   /** Photo; landscape screens fit best (the print is about 4:3). */
@@ -38,10 +38,6 @@ export type FrostedFolderLookbookProps = {
   closeLabel?: string
   /** Plastic colour. */
   tint?: string
-  /** Glow dot on the open/close button. */
-  accent?: string
-  /** Sheet paper colour. */
-  paper?: string
   /** Stage colour. */
   background?: string
   defaultOpen?: boolean
@@ -68,8 +64,8 @@ const DEFAULT_SHEETS: FolderSheet[] = [
 const ASPECT = 0.75
 const SPINE = 0.07
 const HINT_H = 26
-/* Print height / width. Landscape, so wide project screens show whole. */
-const PRINT_RATIO = 0.86
+/* Print height / width: 16:10, the shape of the project screens, so they show whole. */
+const PRINT_RATIO = 0.625
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
 /* Blank pages that stay in the folder: centre offset, size (fractions of the folder) and angle. */
@@ -245,50 +241,45 @@ const NOISE =
 
 /* Dark plastic base colours: deep aubergine instead of the original teal, so the tint reads as Shift Up purple. */
 const CSS =
-  ".ffl-root{position:relative;overflow:hidden;width:100%;background:var(--ffl-bg);color:#f1ecf8;font-family:inherit;-webkit-font-smoothing:antialiased;isolation:isolate}" +
+  ".ffl-root{position:relative;overflow:hidden;width:100%;background:var(--ffl-bg);color:#f6f1f0;font-family:inherit;-webkit-font-smoothing:antialiased;isolation:isolate}" +
   ".ffl-root img{max-width:none}" +
-  ".ffl-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(52% 46% at 50% 47%,color-mix(in srgb,var(--ffl-tint) 16%,transparent),transparent 72%),radial-gradient(30% 26% at 62% 60%,color-mix(in srgb,var(--ffl-accent) 7%,transparent),transparent 70%)}" +
+  ".ffl-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(52% 46% at 50% 47%,color-mix(in srgb,var(--ffl-tint) 16%,transparent),transparent 72%),radial-gradient(30% 26% at 62% 60%,color-mix(in srgb,var(--ffl-tint) 7%,transparent),transparent 70%)}" +
   ".ffl-rig{position:absolute;inset:0;perspective:1900px}" +
   ".ffl-shell{position:absolute;left:0;top:0;perspective:2600px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-  ".ffl-back{position:absolute;inset:0;z-index:1;border-radius:3px 11px 11px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 46%,#160b26),#1a0d2c 34%,#12091f 70%,color-mix(in srgb,var(--ffl-tint) 52%,#160b26));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 46%,transparent),0 40px 80px -30px rgba(0,0,0,.8)}" +
-  ".ffl-tab{position:absolute;z-index:1;left:100%;top:52%;width:3.6%;height:25%;margin-left:-1px;border-radius:0 7px 7px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-accent) 70%,#160b26),color-mix(in srgb,var(--ffl-accent) 40%,#160b26));box-shadow:inset -1px 0 0 color-mix(in srgb,var(--ffl-accent) 70%,#fff)}" +
-  ".ffl-paper{position:absolute;z-index:1;border-radius:2px;background:linear-gradient(180deg,#ece8f2,#ddd7e6);box-shadow:0 0 0 1px rgba(30,15,50,.12),0 6px 16px -8px rgba(0,0,0,.5)}" +
-  ".ffl-ruled:after{content:'';position:absolute;inset:9% 11% 12%;background:repeating-linear-gradient(180deg,transparent 0 3.2%,rgba(60,35,90,.11) 3.2% 3.5%)}" +
+  ".ffl-back{position:absolute;inset:0;z-index:1;border-radius:3px 11px 11px 3px;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 46%,#0b0909),color-mix(in srgb,var(--ffl-tint) 20%,#0b0909) 34%,color-mix(in srgb,var(--ffl-tint) 13%,#080707) 70%,color-mix(in srgb,var(--ffl-tint) 52%,#0b0909));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 46%,transparent),0 40px 80px -30px rgba(0,0,0,.8)}" +
+  ".ffl-tab{position:absolute;z-index:1;left:100%;top:52%;width:3.6%;height:25%;margin-left:-1px;border-radius:0 7px 7px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 70%,#0b0909),color-mix(in srgb,var(--ffl-tint) 40%,#0b0909));box-shadow:inset -1px 0 0 color-mix(in srgb,var(--ffl-tint) 70%,#fff)}" +
+  ".ffl-paper{position:absolute;z-index:1;border-radius:2px;background:linear-gradient(180deg,#efedeb,#e0dcd9);box-shadow:0 0 0 1px rgba(30,20,20,.12),0 6px 16px -8px rgba(0,0,0,.5)}" +
+  ".ffl-ruled:after{content:'';position:absolute;inset:9% 11% 12%;background:repeating-linear-gradient(180deg,transparent 0 3.2%,rgba(60,40,40,.1) 3.2% 3.5%)}" +
   ".ffl-sheet{position:absolute;left:0;top:0;z-index:2}" +
-  ".ffl-in{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--ffl-m);background:var(--ffl-paper);border-radius:2px;box-shadow:0 0 0 1px rgba(30,15,50,.16),0 10px 24px -10px rgba(0,0,0,.62);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s}" +
-  ".ffl-photo{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#1a0d2c}" +
+  ".ffl-in{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border-radius:10px;background:#0b0909;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 14px 30px -12px rgba(0,0,0,.75);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s}" +
+  ".ffl-photo{position:relative;flex:1 1 0;min-height:0;overflow:hidden;border-radius:inherit;background:#0b0909}" +
   ".ffl-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}" +
-  ".ffl-cap{flex:none;display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:3px;align-items:baseline;padding-top:var(--ffl-m);color:#1b0c30;font-size:var(--ffl-c);line-height:1.25}" +
-  ".ffl-name{font-weight:600;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-  ".ffl-code{font-size:.78em;letter-spacing:.16em;text-transform:uppercase;color:#6d6178;white-space:nowrap}" +
-  ".ffl-det{grid-column:1 / -1;font-size:.86em;color:#6d6178;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
   ".ffl-open .ffl-sheet{cursor:zoom-in}" +
-  ".ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-8px);box-shadow:0 0 0 1px rgba(30,15,50,.14),0 26px 44px -14px rgba(0,0,0,.7)}" +
+  ".ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-8px);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 26px 44px -14px rgba(0,0,0,.8)}" +
   ".ffl-cover{position:absolute;z-index:3;top:0;bottom:0;right:0;border-radius:2px 11px 11px 2px;" +
   "background:linear-gradient(90deg,color-mix(in srgb,var(--ffl-tint) 30%,transparent),transparent 9%,transparent 93%,color-mix(in srgb,var(--ffl-tint) 26%,transparent))," +
-  "linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 50%,rgba(34,16,58,.5)),rgba(30,14,52,.93) 18%,rgba(16,8,30,.97) 56%,rgba(26,12,46,.93) 80%,color-mix(in srgb,var(--ffl-tint) 60%,rgba(24,11,42,.7)));" +
+  "linear-gradient(180deg,color-mix(in srgb,var(--ffl-tint) 50%,rgba(14,10,10,.5)),color-mix(in srgb,var(--ffl-tint) 22%,rgba(10,8,8,.93)) 18%,color-mix(in srgb,var(--ffl-tint) 12%,rgba(8,7,7,.97)) 56%,color-mix(in srgb,var(--ffl-tint) 18%,rgba(10,8,8,.93)) 80%,color-mix(in srgb,var(--ffl-tint) 60%,rgba(12,9,9,.7)));" +
   "-webkit-backdrop-filter:blur(7px) saturate(1.15);backdrop-filter:blur(7px) saturate(1.15);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 62%,transparent),inset 0 0 46px color-mix(in srgb,var(--ffl-tint) 20%,transparent)}" +
   ".ffl-cover:before{content:'';position:absolute;inset:0;border-radius:inherit;background-image:" + "NOISE_URL" + ";opacity:.11;mix-blend-mode:overlay;pointer-events:none}" +
-  ".ffl-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 22%,rgba(244,236,255,var(--ffl-fl)) 50%,transparent 78%),radial-gradient(60% 46% at var(--ffl-lx) var(--ffl-ly),rgba(236,224,255,.24),rgba(236,224,255,.06) 46%,transparent 70%)}" +
+  ".ffl-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 22%,rgba(255,246,244,var(--ffl-fl)) 50%,transparent 78%),radial-gradient(60% 46% at var(--ffl-lx) var(--ffl-ly),rgba(255,240,236,.22),rgba(255,240,236,.05) 46%,transparent 70%)}" +
   ".ffl-face{position:absolute;inset:0}" +
-  ".ffl-head{position:absolute;left:13.5%;right:8%;top:30.5%;display:grid;row-gap:.9em;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1.3;color:rgba(241,236,248,.86)}" +
-  ".ffl-title{margin:0 0 .25em;font-size:var(--ffl-t);font-weight:400;letter-spacing:.2em;color:#fbf8ff}" +
+  ".ffl-head{position:absolute;left:13.5%;right:8%;top:30.5%;display:grid;row-gap:.9em;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1.3;color:rgba(246,241,240,.86)}" +
+  ".ffl-title{margin:0 0 .25em;font-size:var(--ffl-t);font-weight:400;letter-spacing:.2em;color:#fffbfa}" +
   ".ffl-head p{margin:0}" +
   ".ffl-foot{position:absolute;left:13.5%;right:8%;bottom:4.2%;display:flex;align-items:center;justify-content:space-between;gap:6%}" +
-  ".ffl-foot p{margin:0;flex:none;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1;color:rgba(241,236,248,.8)}" +
+  ".ffl-foot p{margin:0;flex:none;text-transform:uppercase;font-size:var(--ffl-s);letter-spacing:.3em;line-height:1;color:rgba(246,241,240,.8)}" +
   ".ffl-mark{flex:0 1 54%;min-width:0;height:auto;display:block;overflow:visible}" +
-  ".ffl-rtl .ffl-head,.ffl-rtl .ffl-title,.ffl-rtl .ffl-foot p,.ffl-rtl .ffl-name,.ffl-rtl .ffl-det{letter-spacing:0}" +
+  ".ffl-rtl .ffl-head,.ffl-rtl .ffl-title,.ffl-rtl .ffl-foot p{letter-spacing:0}" +
   // Right-aligned text would run under the binder clip on the right edge, so keep clear of it.
   ".ffl-rtl .ffl-head{direction:rtl;text-align:right;right:27%;left:12%}" +
-  ".ffl-rtl .ffl-cap{direction:rtl}" +
-  ".ffl-spine{position:absolute;z-index:4;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;pointer-events:none;background:linear-gradient(90deg,rgba(252,248,255,.92),rgba(214,196,240,.62) 30%,rgba(246,240,252,.74) 34%,rgba(186,160,222,.5) 63%,rgba(240,232,250,.6) 67%,rgba(160,124,210,.36));box-shadow:inset 1px 0 0 rgba(254,252,255,.8),-10px 0 26px -12px rgba(200,170,240,.4)}" +
+  ".ffl-spine{position:absolute;z-index:4;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;pointer-events:none;background:linear-gradient(90deg,rgba(255,252,251,.92),color-mix(in srgb,var(--ffl-tint) 30%,rgba(235,230,228,.62)) 30%,rgba(250,246,245,.74) 34%,color-mix(in srgb,var(--ffl-tint) 40%,rgba(210,200,198,.5)) 63%,rgba(246,240,238,.6) 67%,color-mix(in srgb,var(--ffl-tint) 55%,rgba(180,170,168,.36)));box-shadow:inset 1px 0 0 rgba(255,253,252,.8),-10px 0 26px -12px color-mix(in srgb,var(--ffl-tint) 40%,transparent)}" +
   ".ffl-pclip{position:absolute;left:5.6%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}" +
   ".ffl-bclip{position:absolute;z-index:9;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}" +
-  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.9em;padding:0 14px;border:0;background:none;cursor:pointer;color:rgba(241,236,248,.62);font:inherit;font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;border-radius:999px;transition:color .25s}" +
+  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.9em;padding:0 14px;border:0;background:none;cursor:pointer;color:rgba(246,241,240,.62);font:inherit;font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;border-radius:999px;transition:color .25s}" +
   ".ffl-rtl .ffl-hint{letter-spacing:0;font-size:13px}" +
-  ".ffl-hint:hover{color:#fbf8ff}" +
+  ".ffl-hint:hover{color:#fffbfa}" +
   ".ffl-hint:focus-visible{outline:1px solid color-mix(in srgb,var(--ffl-tint) 80%,#fff);outline-offset:2px}" +
-  ".ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-accent);box-shadow:0 0 10px var(--ffl-accent)}" +
+  ".ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 10px var(--ffl-tint)}" +
   "@media (prefers-reduced-motion:reduce){.ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}}"
 
 const STYLE = CSS.replace("NOISE_URL", NOISE)
@@ -303,8 +294,6 @@ export function FrostedFolderLookbook({
   openLabel = "Open file",
   closeLabel = "Close file",
   tint = "#713DAD",
-  accent = "#FF6B35",
-  paper = "#f7f4fb",
   background = "#050505",
   defaultOpen = false,
   onOpenChange,
@@ -485,12 +474,8 @@ export function FrostedFolderLookbook({
   const vars = {
     "--ffl-bg": background,
     "--ffl-tint": tint,
-    "--ffl-accent": accent,
-    "--ffl-paper": paper,
     "--ffl-t": (L ? Math.max(12, Math.min(22, fw * 0.036)) : 13).toFixed(2) + "px",
     "--ffl-s": (L ? Math.max(8, Math.min(12, fw * 0.019)) : 9).toFixed(2) + "px",
-    "--ffl-c": (L ? Math.max(9.5, Math.min(13, pw * 0.045)) : 11).toFixed(2) + "px",
-    "--ffl-m": (L ? Math.max(6, Math.round(pw * 0.04)) : 8) + "px",
     "--ffl-lx": "50%",
     "--ffl-ly": "38%",
     "--ffl-fl": "0",
@@ -554,11 +539,6 @@ export function FrostedFolderLookbook({
               <div className="ffl-in">
                 <div className="ffl-photo">
                   <img src={sh.image} alt={sh.alt || sh.title} decoding="async" loading="lazy" draggable={false} style={{ maxWidth: "none" }} />
-                </div>
-                <div className="ffl-cap">
-                  <span className="ffl-name">{sh.title}</span>
-                  {sh.code ? <span className="ffl-code">{sh.code}</span> : <span />}
-                  {sh.detail ? <span className="ffl-det">{sh.detail}</span> : null}
                 </div>
               </div>
             </div>
@@ -636,9 +616,9 @@ export function FrostedFolderLookbook({
                 <stop offset="1" stopColor="#e6e0ec" />
               </linearGradient>
               <linearGradient id={uid + "b"} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#ff8a5c" />
-                <stop offset=".35" stopColor="#e0501f" />
-                <stop offset="1" stopColor="#b93d12" />
+                <stop offset="0" stopColor="#2c3134" />
+                <stop offset=".35" stopColor="#0c0e0f" />
+                <stop offset="1" stopColor="#1b1f21" />
               </linearGradient>
               <linearGradient id={uid + "g"} x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
@@ -654,7 +634,7 @@ export function FrostedFolderLookbook({
             <g clipPath={"url(#" + uid + "k)"}>
               <rect ref={glossRef} x="86" y="5" width="9" height="54" fill={"url(#" + uid + "g)"} />
             </g>
-            <path d="M76 5v54" stroke="#7a2c0e" strokeWidth="1.4" />
+            <path d="M76 5v54" stroke="#3b4246" strokeWidth="1.4" />
           </svg>
         </div>
       </div>

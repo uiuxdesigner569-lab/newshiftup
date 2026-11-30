@@ -75,6 +75,7 @@ export default function CaseStudyDetail() {
     year: study.year,
     tags: study.services,
     color,
+    brandColor: study.brandColor,
     image: study.image,
     gallery: study.gallery,
     challenge: study.challenge,
