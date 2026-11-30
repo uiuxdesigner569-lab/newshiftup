@@ -18,21 +18,40 @@ type ClientLogo = {
   name: string;
   url: string;
   blend?: boolean;
+  /** Visible artwork inside the file: left, top, right, bottom, then the file's width and height (px). */
+  box: [number, number, number, number, number, number];
 };
 
+// The files carry very different amounts of empty margin, so each logo is cropped to its
+// artwork and given the same visual weight (equal area), capped to the slot.
+const MARK_AREA = 4.6; // em, side of the square a 1:1 logo fills
+const MARK_MAX_W = 9.4;
+const MARK_MAX_H = 5.2;
+
+function markFrame([x0, y0, x1, y1, W, H]: ClientLogo["box"]) {
+  const cw = x1 - x0, ch = y1 - y0, ratio = cw / ch;
+  let w = MARK_AREA * Math.sqrt(ratio), h = MARK_AREA / Math.sqrt(ratio);
+  const fit = Math.min(1, MARK_MAX_W / w, MARK_MAX_H / h);
+  w *= fit; h *= fit;
+  return {
+    frame: { width: `${w}em`, height: `${h}em` },
+    img: { width: `${(w * W) / cw}em`, height: `${(h * H) / ch}em`, left: `${(-x0 / cw) * w}em`, top: `${(-y0 / ch) * h}em` },
+  };
+}
+
 const PARTNERS: ClientLogo[] = [
-  { name: "Sherbeni Academy", url: sherbeniAcademy.url, blend: true },
-  { name: "Big Hero Robotics", url: bigHeroRobotics.url, blend: true },
-  { name: "Hope Team", url: hopeTeam.url },
-  { name: "Kitopia Lab", url: kitopiaLab.url },
-  { name: "Al Afdal, The Best Start", url: alAfdal.url },
-  { name: "H E", url: hE.url },
-  { name: "Ghoniem", url: ghoniem.url },
-  { name: "Sigma Academy", url: sigmaAcademy.url },
-  { name: "Perfect Technology", url: perfectTechnology.url },
-  { name: "NISH Academy", url: nishAcademy.url },
-  { name: "Bit W Byte", url: bitWByte.url },
-  { name: "CEO Business School", url: ceoBusinessSchool.url },
+  { name: "Sherbeni Academy", url: sherbeniAcademy.url, box: [367, 581, 1342, 1608, 1697, 2400], blend: true },
+  { name: "Big Hero Robotics", url: bigHeroRobotics.url, box: [411, 102, 1634, 1747, 2047, 2047], blend: true },
+  { name: "Hope Team", url: hopeTeam.url, box: [442, 353, 2015, 1331, 2587, 1684] },
+  { name: "Kitopia Lab", url: kitopiaLab.url, box: [8, 5, 372, 608, 376, 608] },
+  { name: "Al Afdal, The Best Start", url: alAfdal.url, box: [0, 0, 372, 373, 372, 373] },
+  { name: "H E", url: hE.url, box: [380, 331, 4658, 4467, 5016, 5016] },
+  { name: "Ghoniem", url: ghoniem.url, box: [49, 222, 1814, 626, 1827, 861] },
+  { name: "Sigma Academy", url: sigmaAcademy.url, box: [2, 0, 246, 299, 246, 300] },
+  { name: "Perfect Technology", url: perfectTechnology.url, box: [100, 177, 945, 920, 1005, 1036] },
+  { name: "NISH Academy", url: nishAcademy.url, box: [1, 12, 758, 332, 765, 358] },
+  { name: "Bit W Byte", url: bitWByte.url, box: [1, 0, 1518, 1198, 1518, 1198] },
+  { name: "CEO Business School", url: ceoBusinessSchool.url, box: [38, 50, 345, 362, 400, 400] },
 ];
 
 function PartnerMark({ partner }: { partner: ClientLogo }) {
@@ -46,16 +65,21 @@ function PartnerMark({ partner }: { partner: ClientLogo }) {
     );
   }
 
+  const { frame, img } = markFrame(partner.box);
+
   return (
-    <span className="flex h-20 w-36 shrink-0 items-center justify-center px-3 sm:h-24 sm:w-44">
-      <img
-        src={partner.url}
-        alt={`${partner.name} logo`}
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailed(true)}
-        className={`h-20 w-36 object-contain brightness-[1.2] contrast-[1.12] saturate-[1.08] transition-[filter] duration-150 group-hover:brightness-[1.35] motion-reduce:transition-none sm:h-24 sm:w-44 ${partner.blend ? "mix-blend-lighten" : ""}`}
-      />
+    <span className="flex h-20 w-36 shrink-0 items-center justify-center text-[12.5px] sm:h-24 sm:w-44 sm:text-[16px]">
+      <span className="relative block shrink-0 overflow-hidden" style={frame}>
+        <img
+          src={partner.url}
+          alt={`${partner.name} logo`}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          style={img}
+          className={`absolute max-w-none brightness-[1.2] contrast-[1.12] saturate-[1.08] transition-[filter] duration-150 group-hover:brightness-[1.35] motion-reduce:transition-none ${partner.blend ? "mix-blend-lighten" : ""}`}
+        />
+      </span>
     </span>
   );
 }
