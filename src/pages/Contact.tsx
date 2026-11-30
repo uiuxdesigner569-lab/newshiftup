@@ -369,8 +369,10 @@ export default function Contact() {
                         </FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
+                            {/* !rounded-none: the global `button { border-radius: 32px !important }`
+                                rule would otherwise curve this underline field's bottom border. */}
                             <SelectTrigger
-                              className={`${underline} h-auto min-h-11 w-full bg-transparent px-0 py-3 text-white shadow-none focus:ring-0 focus:ring-offset-0 data-[placeholder]:text-white/25`}
+                              className={`${underline} !rounded-none h-auto min-h-11 w-full bg-transparent px-0 py-3 text-white shadow-none focus:ring-0 focus:ring-offset-0 data-[placeholder]:text-white/25`}
                             >
                               <SelectValue placeholder={t.contact.form.servicePlaceholder} />
                             </SelectTrigger>
