@@ -21,7 +21,7 @@ export const BRAND_ICONS: Record<BrandIconName, Geometry> = {
     detail: '<rect x="23.5" y="14" width="17" height="31" rx="2.5"/><path d="M29 50.5h6"/>',
   },
   desktop: {
-    base: '<rect x="8" y="11" width="48" height="33" rx="5"/><path d="M27 44h10l1.5 6.5h-13z"/><rect x="20" y="51" width="24" height="4.5" rx="2.25"/>',
+    base: '<rect x="8" y="11" width="48" height="33" rx="5"/><path d="M27 43h10l2 8H25z"/><rect x="20" y="50" width="24" height="5" rx="2.5"/>',
     detail: '<rect x="13.5" y="16.5" width="37" height="22" rx="2"/>',
   },
   uiux: {
@@ -41,7 +41,7 @@ export const BRAND_ICONS: Record<BrandIconName, Geometry> = {
     detail: '<circle cx="32" cy="32" r="7.5"/>',
   },
   ar: {
-    base: '<rect x="6" y="23" width="23" height="18" rx="8"/><rect x="35" y="23" width="23" height="18" rx="8"/><path d="M29 28h6v4h-6z"/>',
+    base: '<rect x="6" y="23" width="23" height="18" rx="8"/><rect x="35" y="23" width="23" height="18" rx="8"/><path d="M26 26h12v6H26z"/>',
     detail: '<path d="M12 29.5l5-3.5M41 29.5l5-3.5"/><path d="M8 14h-3v4M56 14h3v4M8 50H5v-4M56 50h3v-4"/>',
   },
   vr: {
@@ -61,7 +61,7 @@ export const BRAND_ICONS: Record<BrandIconName, Geometry> = {
     detail: '<path d="M22.5 31.5l6.5 6.5L42 25"/>',
   },
   partners: {
-    base: '<circle cx="23" cy="21" r="9"/><circle cx="42.5" cy="23.5" r="7.5"/><path d="M7 54c0-10 7-17 16-17s16 7 16 17z"/><path d="M40.6 39.4c1.3-.9 2.8-1.4 4.4-1.4 7 0 12 6.5 12 16H43c0-6.2-.8-11.2-2.4-14.6z"/>',
+    base: '<circle cx="23" cy="21" r="9"/><circle cx="42.5" cy="23.5" r="7.5"/><path d="M7 54c0-10 7-17 16-17s16 7 16 17z"/><path d="M34 54c.5-6.5-1-11.5-4.2-14.6 3.3-2 7-3.4 12.7-3.4 8.5 0 14.5 6.5 14.5 18z"/>',
   },
   rocket: {
     base: '<path d="M32 7c9 7 13 17 13 28v9H19v-9c0-11 4-21 13-28z"/><path d="M19 33l-7 9v8l7-4zM45 33l7 9v8l-7-4z"/>',
@@ -78,7 +78,7 @@ export const BRAND_ICONS: Record<BrandIconName, Geometry> = {
   },
 };
 
-export type BrandIconVariant = "glass" | "clay" | "layered" | "puffy" | "line";
+export type BrandIconVariant = "glass" | "clay" | "layered" | "puffy";
 
 /** Returns the inner markup of a 64x64 SVG. `uid` keeps gradient ids unique on the page. */
 export function renderBrandIcon(name: BrandIconName, variant: BrandIconVariant, uid: string): string {
@@ -109,14 +109,6 @@ export function renderBrandIcon(name: BrandIconName, variant: BrandIconVariant, 
 <linearGradient id="fc${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9A5CE0"/><stop offset="1" stop-color="#5A2489"/></linearGradient>
 <linearGradient id="dt${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC11E"/><stop offset="1" stop-color="#F15533"/></linearGradient></defs>
 <g transform="translate(-1.5 -2.5)">${flame}${slab}<g fill="url(#fc${i})" stroke="#C9A6FF" stroke-opacity=".55" stroke-width=".9">${ic.base}</g>${lines(`url(#dt${i})`, 2.8)}</g>`;
-  }
-
-  if (variant === "line") {
-    // Flat outline icon: one stroke weight, a faint tint inside the body, no lighting.
-    const stroke = `stroke="#FF6B35" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
-    return `<g fill="#FF6B35" fill-opacity=".1" ${stroke}>${ic.base}${ic.flame ?? ""}</g>${
-      detail ? `<g fill="none" ${stroke}>${detail}</g>` : ""
-    }`;
   }
 
   if (variant === "puffy") {

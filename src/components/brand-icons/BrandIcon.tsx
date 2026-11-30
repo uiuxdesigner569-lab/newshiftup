@@ -5,7 +5,7 @@ import { renderBrandIcon, type BrandIconName, type BrandIconVariant } from "./ic
 export type { BrandIconName, BrandIconVariant };
 
 /** The site-wide icon style. Change it here to restyle every icon at once. */
-export const BRAND_ICON_VARIANT: BrandIconVariant = "line";
+export const BRAND_ICON_VARIANT: BrandIconVariant = "puffy";
 
 type Props = {
   name: BrandIconName;
