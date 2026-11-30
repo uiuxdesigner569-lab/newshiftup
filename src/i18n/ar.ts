@@ -500,6 +500,7 @@ export const ar: Dictionary = {
       headingBottom: "الأساسية",
       lede: "10 تخصصات تقنية، وفريق واحد يعمل معك من الفكرة وحتى التنفيذ والدعم المستمر.",
       countLabel: "تخصصات",
+      cta: "تحدث معنا",
       items: [
         {
           name: "تطوير الويب",

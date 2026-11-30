@@ -295,7 +295,11 @@ export default function Services() {
       </section>
 
       {/* Our Core Services — a 3D picker wheel that turns with the scroll */}
-      <CoreServicesWheel copy={t.servicesPage.core} items={CORE_SERVICES} />
+      <CoreServicesWheel
+        copy={t.servicesPage.core}
+        items={CORE_SERVICES}
+        ctaLabel={t.servicesPage.core.cta}
+      />
 
       {/* CTA */}
       <section className="cta-section py-32 text-center container mx-auto px-6 lg:px-20">

@@ -1,4 +1,3 @@
-import { MetaballLoader } from "@/components/ui/metaball-loader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -151,8 +150,11 @@ function PageTransition({ children }: { children: ReactNode }) {
     }
 
     window.scrollTo(0, 0);
+    const letters = inner.querySelectorAll(".pt-char");
+    const line = inner.querySelector(".pt-line");
     gsap.set(curtain, { display: "flex", yPercent: 100 });
-    gsap.set(inner, { y: 40, opacity: 0 });
+    gsap.set(letters, { yPercent: 110 });
+    gsap.set(line, { scaleX: 0 });
 
     const finish = () => {
       isAnimating.current = false;
@@ -161,13 +163,17 @@ function PageTransition({ children }: { children: ReactNode }) {
     };
 
     const tl = gsap.timeline({ onComplete: finish, onInterrupt: finish });
+    // Wordmark rises letter by letter, a gradient underline draws in, then both leave upward.
     tl.to(curtain, { yPercent: 0, duration: 0.55, ease: "expo.inOut" })
-      .to(inner, { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" }, "-=0.15")
-      .to(inner, { y: -30, opacity: 0, duration: 0.2, ease: "power2.in" }, "+=0.45")
-      .to(curtain, { yPercent: -100, duration: 0.55, ease: "expo.inOut" }, "-=0.1")
-      .set(curtain, { display: "none" });
+      .to(letters, { yPercent: 0, duration: 0.5, stagger: 0.035, ease: "power4.out" }, "-=0.15")
+      .to(line, { scaleX: 1, duration: 0.45, ease: "power3.inOut" }, "-=0.3")
+      .to(letters, { yPercent: -110, duration: 0.3, stagger: 0.02, ease: "power3.in" }, "+=0.2")
+      .to(line, { scaleX: 0, transformOrigin: "100% 50%", duration: 0.3, ease: "power3.in" }, "<")
+      .to(curtain, { yPercent: -100, duration: 0.55, ease: "expo.inOut" }, "-=0.15")
+      .set(curtain, { display: "none" })
+      .set(line, { transformOrigin: "0% 50%" });
 
-    const guard = window.setTimeout(finish, 2500);
+    const guard = window.setTimeout(finish, 3000);
     return () => {
       window.clearTimeout(guard);
       tl.kill();
@@ -183,13 +189,26 @@ function PageTransition({ children }: { children: ReactNode }) {
         ref={curtainRef}
         className="fixed inset-0 z-[980] hidden items-center justify-center pointer-events-none"
         style={{
-          background:
-            "linear-gradient(160deg, #050505 0%, #1a0633 40%, #3D136C 70%, #050505 100%)",
+          background: "linear-gradient(160deg, #050505 0%, #1a0633 40%, #3D136C 70%, #050505 100%)",
         }}
       >
-        <div ref={curtainInnerRef} className="flex select-none flex-col items-center gap-3">
-          <div className="text-2xl font-black tracking-[0.3em] text-white/25 md:text-3xl">SHIFT UP</div>
-          <MetaballLoader size={40} color="#FF6B35" speed={1.4} />
+        <div
+          ref={curtainInnerRef}
+          className="flex select-none flex-col items-center gap-4"
+          dir="ltr"
+          aria-hidden="true"
+        >
+          <div className="flex overflow-hidden text-5xl font-black leading-none tracking-tight text-white md:text-7xl">
+            {"SHIFT UP".split("").map((c, i) => (
+              <span key={i} className="pt-char inline-block">
+                {c === " " ? "\u00a0" : c}
+              </span>
+            ))}
+          </div>
+          <span
+            className="pt-line block h-[3px] w-full origin-left rounded-full"
+            style={{ background: "linear-gradient(90deg, #FF6B35, #713DAD)" }}
+          />
         </div>
       </div>
     </>

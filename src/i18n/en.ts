@@ -513,6 +513,7 @@ export const en = {
       headingBottom: "SERVICES",
       lede: "Ten disciplines, one team. Every engagement pulls from whichever mix your product actually needs.",
       countLabel: "Capabilities",
+      cta: "Let's talk",
       items: [
         {
           name: "Web Development",
