@@ -15,7 +15,7 @@ const BENEFIT_STYLES = [
 ];
 
 /** Tile tint behind the brand icons. */
-const ICON_GLOW = "#F56730";
+const ICON_GLOW = "#8A4BE0";
 
 export function BenefitsSection() {
   const { t } = useI18n();
