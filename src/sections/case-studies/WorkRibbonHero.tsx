@@ -14,7 +14,7 @@ const STYLES = `
 .wr-hl{position:absolute;left:0;right:0;font-weight:900;font-size:clamp(48px,8.6vw,168px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
 [dir="rtl"] .wr-hl{letter-spacing:0}
 .wr-l1{top:calc(50% - 1.1em)}
-.wr-l2{top:calc(50% + .12em)}
+.wr-l2{top:calc(50% + .12em);color:#FF6B35}
 [dir="rtl"] .wr-l1{top:calc(50% - 1.24em)}
 [dir="rtl"] .wr-l2{top:calc(50% + .2em)}
 .wr-hl span{display:inline-block}
