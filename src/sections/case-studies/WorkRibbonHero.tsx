@@ -8,7 +8,7 @@ import { useLocation } from "@/lib/router-compat";
 /** How many covers ride the ribbon; the first six land in the grid. */
 
 const STYLES = `
-.wr-track{height:700vh}
+.wr-track{height:420vh}
 .wr-track[data-static="true"]{height:100svh}
 .wr-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#050505;color:#fff}
 .wr-hl{position:absolute;left:0;right:0;font-weight:900;font-size:clamp(52px,9.5vw,180px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
@@ -183,9 +183,9 @@ export function WorkRibbonHero() {
       cols = asp < 0.9 ? 2 : 3; rows = Math.ceil(cards.length / cols);
       const m = metrics();
       extra = Math.max(0, ((m.gh - m.vh * VIEW) / m.vh) * H);
-      track.style.height = reduced ? `calc(100svh + ${extra}px)` : `calc(700vh + ${extra}px)`;
+      track.style.height = reduced ? `calc(100svh + ${extra}px)` : `calc(420vh + ${extra}px)`;
     };
-    const TOP = 0.14, VIEW = 0.72;
+    const TOP = 0.14, VIEW = 0.72, END = 0.78;
     let extra = 0, pan = 0, panTarget = 0;
     const metrics = () => {
       const vh = 2 * GZ * tanH, vw = vh * asp, ar = CARD_W / CARD_H;
@@ -210,7 +210,7 @@ export function WorkRibbonHero() {
       const top = track.getBoundingClientRect().top + window.scrollY;
       const base = reduced ? 0 : track.offsetHeight - window.innerHeight - extra;
       panTarget = clamp(window.scrollY - top - base, 0, extra);
-      if (!reduced) target = clamp((window.scrollY - top) / Math.max(1, base));
+      if (!reduced) target = clamp((window.scrollY - top) / Math.max(1, base)) * END; // the grid has fully landed at END, so no scroll is spent on a still frame
     };
 
     /* ---------- pose ---------- */
@@ -280,7 +280,7 @@ export function WorkRibbonHero() {
     /* ---------- hover + click ---------- */
     const nameEl = nameRef.current;
     const hitAt = (e: PointerEvent | MouseEvent) => {
-      if (p <= 0.86) return null;
+      if (p <= END - 0.02) return null;
       const box = stage.getBoundingClientRect();
       const nx = (e.clientX - box.left) / W - 0.5, ny = 0.5 - (e.clientY - box.top) / H;
       let hit: (typeof cards)[number] | null = null;
