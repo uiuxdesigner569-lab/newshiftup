@@ -55,7 +55,7 @@ export function HeroSection() {
         <div className="absolute inset-0 bg-[#050505]/55 md:bg-[#050505]/70" />
       </div>
 
-      <div className="container relative z-10 mx-auto flex min-h-[88dvh] flex-col justify-center px-5 pb-14 pt-20 sm:px-6 md:px-12 md:pb-16 lg:px-20">
+      <div className="container relative z-10 mx-auto flex min-h-[100dvh] flex-col justify-center px-5 pb-14 pt-20 sm:px-6 md:px-12 md:pb-16 lg:px-20">
         <div className="mb-6 flex items-center gap-2.5 md:mb-8 md:gap-3">
           <span className="h-1.5 w-1.5 shrink-0 bg-[#FF6B35] md:h-2 md:w-2" aria-hidden="true" />
           <span className="text-xs font-medium text-white/80 md:text-sm md:text-white/65">
