@@ -333,7 +333,7 @@ export function ShiftEngineSection() {
         </div>
 
         {/* ── Main layout ── */}
-        <div className="relative z-10 flex-1 min-h-0 container mx-auto px-6 md:px-14 lg:px-20 flex items-center md:items-start pt-6 md:pt-10">
+        <div className="relative z-10 flex-1 min-h-0 container mx-auto px-6 md:px-14 lg:px-20 flex items-center pt-6 md:pt-0">
           {/* LEFT — stage info */}
           <div className="relative z-10 w-full md:w-[44%] min-w-0 flex flex-col gap-4 md:gap-6">
             {/* Tag */}
