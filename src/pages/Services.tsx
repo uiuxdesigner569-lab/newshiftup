@@ -25,6 +25,7 @@ import { ArrowForward } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
 import { splitWord } from "@/lib/textSplit";
 import { useDirSign } from "@/lib/rtl";
+import { CoreServicesDeck } from "@/sections/services/CoreServicesDeck";
 
 /** Visual metadata only — copy is index-matched from the dictionary. */
 const AUDIENCE_STYLES = [
@@ -142,38 +143,6 @@ export default function Services() {
           },
         );
       });
-
-      // Offer cards: staggered entrance
-      gsap.utils.toArray<HTMLElement>(".offer-card").forEach((card) => {
-        gsap.fromTo(
-          card,
-          { y: 48, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            ease: "power3.out",
-            scrollTrigger: { trigger: card, start: "top 92%" },
-          },
-        );
-      });
-
-      // Sticky headline: scroll-scrubbed progress bar
-      gsap.fromTo(
-        ".offer-progress-bar",
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          ease: "none",
-          transformOrigin: isRTL ? "right center" : "left center",
-          scrollTrigger: {
-            trigger: ".offer-section",
-            start: "top center",
-            end: "bottom bottom",
-            scrub: 0.4,
-          },
-        },
-      );
 
       // CTA section fade-up (no inline clipPath — element is visible by default)
       gsap.fromTo(
@@ -325,90 +294,8 @@ export default function Services() {
         </div>
       </section>
 
-      {/* Our Core Services — asymmetric editorial index */}
-      <section className="offer-section relative [overflow:clip] border-y border-border bg-card/20 py-24 md:py-32">
-        <div className="container mx-auto px-6 lg:px-20">
-          <div className="grid items-start gap-16 lg:grid-cols-[minmax(16rem,0.7fr)_minmax(0,1.8fr)] lg:gap-20">
-            <header className="lg:sticky lg:top-32 lg:self-start lg:max-h-[calc(100vh-8rem)]">
-              <div className="mb-7 flex items-center gap-3 text-accent">
-                <span className="h-px w-10 bg-current" aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-[0.4em]">
-                  {t.servicesPage.core.eyebrow}
-                </span>
-              </div>
-
-              <h2 className="mb-7 text-5xl font-black leading-[0.92] tracking-tighter md:text-7xl">
-                <span className="block">{t.servicesPage.core.headingTop}</span>
-                <span className="text-gradient block">{t.servicesPage.core.headingBottom}</span>
-              </h2>
-
-              <p className="max-w-sm text-base leading-relaxed text-muted-foreground md:text-lg">
-                {t.servicesPage.core.lede}
-              </p>
-
-              <div className="offer-count mt-12 grid max-w-sm grid-cols-[auto_1fr] items-end gap-5 border-t border-border pt-6">
-                <span className="text-7xl font-black leading-none text-foreground/10" dir="ltr">
-                  10
-                </span>
-                <div className="pb-2">
-                  <span className="mb-3 block h-px w-full bg-border" aria-hidden="true">
-                    <span className="offer-progress-bar block h-full origin-start bg-primary" />
-                  </span>
-                  <span className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-                    {t.servicesPage.core.countLabel}
-                  </span>
-                </div>
-              </div>
-            </header>
-
-            <ol className="border-t border-border">
-              {CORE_SERVICES.map((c, i) => {
-                const accentClasses = [
-                  "text-primary border-primary/30 bg-primary/10",
-                  "text-accent border-accent/30 bg-accent/10",
-                  "text-foreground border-foreground/20 bg-foreground/5",
-                ][i % 3];
-
-                return (
-                  <li
-                    key={i}
-                    className={`offer-card group relative border-b border-border py-8 transition-[padding,background-color] duration-500 hover:bg-card/70 md:py-10 ${i % 2 === 1 ? "lg:ms-16" : ""}`}
-                  >
-                    <span
-                      className="absolute inset-y-0 start-0 w-px origin-top scale-y-0 bg-accent transition-transform duration-500 group-hover:scale-y-100"
-                      aria-hidden="true"
-                    />
-
-                    <div className="grid grid-cols-[3.5rem_1fr] gap-4 px-3 md:grid-cols-[5rem_minmax(12rem,0.75fr)_minmax(14rem,1fr)] md:items-center md:gap-8 md:px-6 lg:px-20">
-                      <span
-                        className="self-start font-mono text-xs tracking-widest text-muted-foreground transition-colors duration-300 group-hover:text-foreground md:self-center"
-                        dir="ltr"
-                      >
-                        / {String(i + 1).padStart(2, "0")}
-                      </span>
-
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110 ${accentClasses}`}
-                        >
-                          <c.icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <h3 className="text-xl font-bold tracking-tight transition-transform duration-500 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 md:text-2xl">
-                          {c.name}
-                        </h3>
-                      </div>
-
-                      <p className="col-start-2 mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground md:col-start-3 md:mt-0 md:text-base">
-                        {c.desc}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </div>
-      </section>
+      {/* Our Core Services — a stacked deck that deals out into a grid on scroll */}
+      <CoreServicesDeck copy={t.servicesPage.core} items={CORE_SERVICES} />
 
       {/* CTA */}
       <section className="cta-section py-32 text-center container mx-auto px-6 lg:px-20">
