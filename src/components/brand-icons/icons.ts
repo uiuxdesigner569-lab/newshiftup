@@ -78,7 +78,7 @@ export const BRAND_ICONS: Record<BrandIconName, Geometry> = {
   },
 };
 
-export type BrandIconVariant = "glass" | "clay" | "layered" | "puffy";
+export type BrandIconVariant = "glass" | "clay" | "layered";
 
 /** Returns the inner markup of a 64x64 SVG. `uid` keeps gradient ids unique on the page. */
 export function renderBrandIcon(name: BrandIconName, variant: BrandIconVariant, uid: string): string {
@@ -109,26 +109,6 @@ export function renderBrandIcon(name: BrandIconName, variant: BrandIconVariant, 
 <linearGradient id="fc${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9A5CE0"/><stop offset="1" stop-color="#5A2489"/></linearGradient>
 <linearGradient id="dt${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC11E"/><stop offset="1" stop-color="#F15533"/></linearGradient></defs>
 <g transform="translate(-1.5 -2.5)">${flame}${slab}<g fill="url(#fc${i})" stroke="#C9A6FF" stroke-opacity=".55" stroke-width=".9">${ic.base}</g>${lines(`url(#dt${i})`, 2.8)}</g>`;
-  }
-
-  if (variant === "puffy") {
-    // Inflated body: lit from the top, a soft rim of shade along the bottom, a gloss spot,
-    // and the marks raised on top in the brand's warm gradient.
-    return `<defs>
-<linearGradient id="pb${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A46BF0"/><stop offset=".55" stop-color="#6B33B8"/><stop offset="1" stop-color="#3E1A78"/></linearGradient>
-<linearGradient id="pd${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD46A"/><stop offset=".5" stop-color="#FF8A3D"/><stop offset="1" stop-color="#F15533"/></linearGradient>
-<filter id="pz${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
-<filter id="ps${i}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.4"/></filter>
-<clipPath id="pc${i}">${ic.base}</clipPath>
-<mask id="mb${i}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="84" height="84"><rect x="-10" y="-10" width="84" height="84" fill="#fff"/><g fill="#000" transform="translate(0 -3)" filter="url(#pz${i})">${ic.base}</g></mask>
-<mask id="mt${i}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="84" height="84"><rect x="-10" y="-10" width="84" height="84" fill="#fff"/><g fill="#000" transform="translate(0 2.2)" filter="url(#pz${i})">${ic.base}</g></mask></defs>
-<g fill="#4A1F8A" opacity=".55" transform="translate(0 4)" filter="url(#ps${i})">${ic.base}</g>${flame}
-<g fill="url(#pb${i})">${ic.base}</g>
-<g clip-path="url(#pc${i})">
-<rect x="-10" y="-10" width="84" height="84" fill="#24093F" opacity=".75" mask="url(#mb${i})"/>
-<rect x="-10" y="-10" width="84" height="84" fill="#fff" opacity=".55" mask="url(#mt${i})"/>
-<ellipse cx="22" cy="17" rx="13" ry="7" fill="#fff" opacity=".28" transform="rotate(-24 22 17)" filter="url(#pz${i})"/></g>
-${lines("#2A0C4A", 3.6, ' stroke-opacity=".5" transform="translate(0 1.4)"')}${lines(`url(#pd${i})`, 3.4)}${lines("#FFF6E0", 1, ' stroke-opacity=".55" transform="translate(-.4 -.7)"')}`;
   }
 
   // clay
