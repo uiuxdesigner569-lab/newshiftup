@@ -21,9 +21,9 @@ export default function Home() {
       <HeroSection />
       <OurClientsSection />
       <BenefitsSection />
-      <ShiftEngineSection />
       <ServicesSection />
       <WorkSection />
+      <ShiftEngineSection />
       <TestimonialsSection />
       <HomeFaqSection />
       <CTASection />
