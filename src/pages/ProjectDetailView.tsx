@@ -15,7 +15,7 @@ import { gsap } from "@/lib/gsap";
 import { SplitText } from "@/vendor/gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import { X } from "lucide-react";
-import { ProjectFeaturesStack } from "@/sections/project/ProjectFeaturesStack";
+import { ProjectFeaturesTrack } from "@/sections/project/ProjectFeaturesTrack";
 import { ArrowForward, ArrowBack, ChevronForward, ChevronBack } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
 import { useDirSign } from "@/lib/rtl";
@@ -600,7 +600,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
 
       {/* ── 03c · KEY FEATURES ── */}
       {project.features && project.features.length > 0 && (
-        <ProjectFeaturesStack features={project.features} color={project.color} />
+        <ProjectFeaturesTrack features={project.features} color={project.color} />
       )}
 
       {/* ── 04 · PROJECT GALLERY ── */}
