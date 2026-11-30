@@ -25,7 +25,7 @@ import { ArrowForward } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
 import { splitWord } from "@/lib/textSplit";
 import { useDirSign } from "@/lib/rtl";
-import { CoreServicesDeck } from "@/sections/services/CoreServicesDeck";
+import { CoreServicesWheel } from "@/sections/services/CoreServicesWheel";
 
 /** Visual metadata only — copy is index-matched from the dictionary. */
 const AUDIENCE_STYLES = [
@@ -294,8 +294,8 @@ export default function Services() {
         </div>
       </section>
 
-      {/* Our Core Services — a stacked deck that deals out into a grid on scroll */}
-      <CoreServicesDeck copy={t.servicesPage.core} items={CORE_SERVICES} />
+      {/* Our Core Services — a 3D picker wheel that turns with the scroll */}
+      <CoreServicesWheel copy={t.servicesPage.core} items={CORE_SERVICES} />
 
       {/* CTA */}
       <section className="cta-section py-32 text-center container mx-auto px-6 lg:px-20">
