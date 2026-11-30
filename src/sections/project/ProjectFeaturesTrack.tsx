@@ -4,6 +4,8 @@ import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { interpolate, useI18n } from "@/i18n";
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/** A soft, pastel tint of the brand colour: `amount`% of it blended with white. */
+const soft = (color: string, amount: number) => `color-mix(in srgb, ${color} ${amount}%, #ffffff)`;
 
 /**
  * Project "Key features" as a horizontal track: the section pins while the
@@ -113,10 +115,10 @@ export function ProjectFeaturesTrack({ features, color }: { features: string[]; 
               <div className="ft-card-inner relative flex h-[50vh] min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d0d0d] p-7 md:p-9">
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-1"
-                  style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
+                  className="absolute inset-x-0 top-0 h-px"
+                  style={{ background: `linear-gradient(90deg, transparent, ${soft(color, 50)}, transparent)` }}
                 />
-                <span className="font-display text-7xl font-black leading-none md:text-8xl" style={{ color }}>
+                <span className="font-display text-7xl font-black leading-none md:text-8xl" style={{ color: soft(color, 45) }}>
                   {pad(i + 1)}
                 </span>
                 <p className="text-2xl font-medium leading-snug text-white md:text-3xl">{feature}</p>
