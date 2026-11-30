@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
-import { Check } from "lucide-react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { interpolate, useI18n } from "@/i18n";
 
@@ -8,7 +7,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Project "Key features" as a horizontal track: the section pins while the
- * feature cards (filled with the project colour) slide across with the
+ * feature cards (accented in the client's brand colour) slide across with the
  * scroll, each straightening and scaling up as it enters. A rail under the
  * heading shows how far through the list you are.
  */
@@ -111,19 +110,16 @@ export function ProjectFeaturesTrack({ features, color }: { features: string[]; 
         <div className="ft-track flex w-max gap-5">
           {features.map((feature, i) => (
             <div key={feature} className="ft-card w-[78vw] sm:w-[46vw] lg:w-[30vw] lg:max-w-[460px]">
-              <div
-                className="ft-card-inner relative flex h-[50vh] min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/15 p-7 md:p-9"
-                style={{
-                  background: `radial-gradient(120% 80% at ${isRTL ? "100%" : "0%"} 0%, rgba(255,255,255,0.18), transparent 55%), linear-gradient(160deg, ${color}, color-mix(in srgb, ${color} 45%, #050505))`,
-                }}
-              >
-                <span className="font-display text-7xl font-black leading-none text-white md:text-8xl">{pad(i + 1)}</span>
-                <div>
-                  <span className="mb-5 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/35 bg-white/15 text-white">
-                    <Check aria-hidden="true" className="h-4 w-4" strokeWidth={2.5} />
-                  </span>
-                  <p className="text-2xl font-medium leading-snug text-white md:text-3xl">{feature}</p>
-                </div>
+              <div className="ft-card-inner relative flex h-[50vh] min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d0d0d] p-7 md:p-9">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-1"
+                  style={{ background: `linear-gradient(90deg, transparent, ${color}, transparent)` }}
+                />
+                <span className="font-display text-7xl font-black leading-none md:text-8xl" style={{ color }}>
+                  {pad(i + 1)}
+                </span>
+                <p className="text-2xl font-medium leading-snug text-white md:text-3xl">{feature}</p>
               </div>
             </div>
           ))}

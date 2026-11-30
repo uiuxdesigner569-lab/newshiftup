@@ -49,6 +49,8 @@ export interface ArchitectureLayer {
 export interface CaseStudy {
   num: string;
   slug: string;
+  /** The client brand's main colour, taken from the project cover. */
+  brandColor: string;
   title: string;
   tagline: string;
   built: string;
@@ -208,6 +210,29 @@ const ROW_META: RowMeta[] = [
   { num: "16", year: "2026", preset: "lms", category: "web-saas", industry: "education", projectType: "type-lms", durationWeeks: 18, platforms: ["p-web", "p-admin"] },
 ];
 
+/**
+ * Each client's brand colour, index-matched to the dictionary rows (picked from
+ * the project covers and brightened so it reads on the dark site).
+ */
+const BRAND_COLORS = [
+  "#FF7A1A", // Sherbini's Academy
+  "#FF5A1F", // Sherbo Assistant
+  "#22C7E6", // Bit W Byte
+  "#E3262B", // Big Hero
+  "#3B9BFF", // Kitopia Lab
+  "#8B5CF6", // Sigma
+  "#D7263D", // NashAcademy
+  "#2B9BE0", // Perfect
+  "#D6A86A", // CEO Business School
+  "#F26B1D", // Development Set
+  "#D9B25A", // Hope Team
+  "#9B3FD1", // The Best
+  "#10B981", // HEST ENGLIZY
+  "#D61F69", // Mr. Ghoniem
+  "#10B981", // Dr. Hesham
+  "#D6A86A", // CEO Entrepreneurs Institute
+];
+
 /** Stable slugs, computed once from the English titles. */
 const SLUGS = PDF_PROJECT_CONTENT.en.map((project) => slugify(project.title));
 
@@ -218,6 +243,7 @@ function buildCaseStudies(locale: ProjectLocale): CaseStudy[] {
     return {
       num: meta.num,
       slug: SLUGS[index],
+      brandColor: BRAND_COLORS[index % BRAND_COLORS.length],
       title: content.title,
       tagline: content.tagline,
       built: content.overview,
