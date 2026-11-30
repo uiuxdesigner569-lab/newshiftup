@@ -5,21 +5,7 @@ import { Footer } from "@/components/Footer";
 import { gsap } from "@/lib/gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "@/lib/gsap";
-import {
-  GraduationCap,
-  Rocket,
-  Building2,
-  Wrench,
-  Globe,
-  Smartphone,
-  Monitor,
-  Wand2,
-  TestTube2,
-  Lightbulb,
-  Boxes,
-  Glasses,
-  Brain,
-} from "lucide-react";
+import { brandIcon } from "@/components/brand-icons/BrandIcon";
 import { Marquee } from "@/components/Marquee";
 import { ArrowForward } from "@/components/DirectionalIcon";
 import { useI18n } from "@/i18n";
@@ -28,24 +14,15 @@ import { useDirSign } from "@/lib/rtl";
 
 /** Visual metadata only — copy is index-matched from the dictionary. */
 const AUDIENCE_STYLES = [
-  { id: "01", icon: GraduationCap, color: "#713DAD" },
-  { id: "02", icon: Rocket, color: "#FF6B35" },
-  { id: "03", icon: Building2, color: "#FFB100" },
-  { id: "04", icon: Wrench, color: "#713DAD" },
+  { id: "01", icon: brandIcon("education"), color: "#713DAD" },
+  { id: "02", icon: brandIcon("rocket"), color: "#FF6B35" },
+  { id: "03", icon: brandIcon("company"), color: "#FFB100" },
+  { id: "04", icon: brandIcon("maintenance"), color: "#713DAD" },
 ];
 
-const CORE_SERVICE_ICONS = [
-  Globe,
-  Smartphone,
-  Monitor,
-  Wand2,
-  TestTube2,
-  Lightbulb,
-  Wrench,
-  Glasses,
-  Boxes,
-  Brain,
-];
+const CORE_SERVICE_ICONS = (
+  ["web", "mobile", "desktop", "uiux", "testing", "consultancy", "maintenance", "ar", "vr", "ai"] as const
+).map(brandIcon);
 
 export default function Services() {
   const { t, isRTL } = useI18n();
@@ -286,10 +263,7 @@ export default function Services() {
               />
 
               <div className="mb-8 inline-flex p-4 rounded-2xl bg-white/5 group-hover:bg-white/10 transition-all duration-300 group-hover:scale-110">
-                <s.icon
-                  className="w-10 h-10 transition-colors duration-300"
-                  style={{ color: s.color }}
-                />
+                <s.icon className="h-16 w-16" />
               </div>
 
               <h2 className="text-3xl font-bold mb-4">{s.name}</h2>
@@ -391,7 +365,7 @@ export default function Services() {
                         <span
                           className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-transform duration-500 group-hover:rotate-12 group-hover:scale-110 ${accentClasses}`}
                         >
-                          <c.icon className="size-4" aria-hidden="true" />
+                          <c.icon className="size-10" />
                         </span>
                         <h3 className="text-xl font-bold tracking-tight transition-transform duration-500 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 md:text-2xl">
                           {c.name}
