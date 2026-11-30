@@ -34,7 +34,7 @@ const STYLES = `
 .wr-bot .wr-mid{font-size:11px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:rgba(255,255,255,.5)}
 [dir="rtl"] .wr-bot .wr-mid{letter-spacing:0;font-size:13px}
 .wr-bot .wr-r{justify-self:end;pointer-events:auto}
-.wr-name{position:absolute;left:0;top:0;padding:6px 12px;background:linear-gradient(135deg,#F15533,#FCA125);color:#1B0C30;border-radius:99px;font-size:12px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .16s;white-space:nowrap;z-index:5}
+.wr-name{position:absolute;left:0;top:0;padding:6px 12px;background:linear-gradient(135deg,#3D136C,#713DAD 55%,#9B6BD6);color:#fff;box-shadow:0 6px 18px rgba(113,61,173,.45);border-radius:99px;font-size:12px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .16s;white-space:nowrap;z-index:5}
 @media (max-width:760px){
   .wr-bot{left:18px;right:18px;bottom:18px;grid-template-columns:1fr auto}.wr-bot .wr-mid{display:none}
   .wr-bot p{max-width:17em;font-size:11px}.wr-cross{left:18px;right:18px}
@@ -316,7 +316,7 @@ export function WorkRibbonHero() {
       if (hit) {
         const box = stage.getBoundingClientRect();
         nameEl.textContent = hit.title;
-        nameEl.style.transform = `translate(${e.clientX - box.left + 14}px,${e.clientY - box.top + 16}px)`;
+        nameEl.style.transform = `translate(${e.clientX - box.left + 30}px,${e.clientY - box.top + 24}px)`;
       }
     };
     const onClick = (e: MouseEvent) => {
