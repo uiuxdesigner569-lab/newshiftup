@@ -188,8 +188,8 @@ function PageTransition({ children }: { children: ReactNode }) {
         }}
       >
         <div ref={curtainInnerRef} className="flex select-none flex-col items-center gap-3">
-          <div className="text-5xl font-black tracking-[0.3em] text-white/25 md:text-7xl">SHIFT UP</div>
-          <MetaballLoader size={56} color="#FF6B35" speed={1.4} />
+          <div className="text-2xl font-black tracking-[0.3em] text-white/25 md:text-3xl">SHIFT UP</div>
+          <MetaballLoader size={40} color="#FF6B35" speed={1.4} />
         </div>
       </div>
     </>
