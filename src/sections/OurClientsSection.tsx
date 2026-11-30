@@ -84,23 +84,27 @@ function PartnerMark({ partner }: { partner: ClientLogo }) {
   );
 }
 
-function PartnerLane({ duplicate = false }: { duplicate?: boolean }) {
+function PartnerLane({ partners, duplicate = false }: { partners: ClientLogo[]; duplicate?: boolean }) {
   return (
-    <div
-      className="partners-marquee-lane flex shrink-0 items-center gap-6 pr-6"
-      aria-hidden={duplicate}
-    >
-      {PARTNERS.map((partner) => (
+    <div className="partners-marquee-lane flex shrink-0 items-center gap-4 pr-4" aria-hidden={duplicate}>
+      {partners.map((partner) => (
         <div
           key={`${duplicate ? "duplicate-" : ""}${partner.name}`}
-          className="group relative flex w-36 shrink-0 items-center justify-center sm:w-44"
+          className="group relative flex h-28 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] transition-colors duration-200 hover:border-[#FF6B35]/60 hover:bg-white/[0.07] sm:h-32 sm:w-56"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
           <PartnerMark partner={partner} />
         </div>
       ))}
     </div>
   );
 }
+
+// Second row: same partners, starting halfway through, moving the other way.
+const ROW_B = [...PARTNERS.slice(PARTNERS.length / 2), ...PARTNERS.slice(0, PARTNERS.length / 2)];
 
 export function OurClientsSection() {
   const { t } = useI18n();
@@ -126,16 +130,17 @@ export function OurClientsSection() {
         </div>
       </div>
 
-      <div
-        className="partners-marquee relative w-full overflow-hidden border-y border-white/15 py-5"
-        dir="ltr"
-      >
+      <div className="partners-marquee relative flex w-full flex-col gap-4 overflow-hidden" dir="ltr">
         <div className="partners-marquee-track flex w-max">
-          <PartnerLane />
-          <PartnerLane duplicate />
+          <PartnerLane partners={PARTNERS} />
+          <PartnerLane partners={PARTNERS} duplicate />
         </div>
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[#050505] to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[#050505] to-transparent" />
+        <div className="partners-marquee-track partners-marquee-track--reverse flex w-max" aria-hidden="true">
+          <PartnerLane partners={ROW_B} duplicate />
+          <PartnerLane partners={ROW_B} duplicate />
+        </div>
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-[#050505] to-transparent sm:w-40" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-[#050505] to-transparent sm:w-40" />
       </div>
     </section>
   );
