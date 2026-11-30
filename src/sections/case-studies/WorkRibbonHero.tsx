@@ -11,15 +11,20 @@ const STYLES = `
 .wr-track{height:420vh}
 .wr-track[data-static="true"]{height:100svh}
 .wr-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#050505;color:#fff}
-.wr-hl{position:absolute;left:0;right:0;font-weight:900;font-size:clamp(52px,9.5vw,180px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
+.wr-hl{position:absolute;left:0;right:0;font-weight:400;font-size:clamp(48px,8.6vw,168px);line-height:1;letter-spacing:-.045em;white-space:nowrap;text-align:center;text-transform:uppercase;will-change:transform}
+/* Only Space Grotesk's heavy weights are loaded, so the light title uses Inter (EN); Arabic keeps its own font. */
+html:not([lang="ar"]) .wr-hl{font-family:"Inter","DM Sans",sans-serif}
 [dir="rtl"] .wr-hl{letter-spacing:0}
-.wr-l1{top:calc(50% - .98em)}
-.wr-l2{top:calc(50% + .03em);color:#FF6B35}
+.wr-l1{top:calc(50% - 1.1em)}
+.wr-l2{top:calc(50% + .12em)}
+[dir="rtl"] .wr-l1{top:calc(50% - 1.24em)}
+[dir="rtl"] .wr-l2{top:calc(50% + .2em)}
 .wr-hl span{display:inline-block}
 .wr-l1 span{margin-right:15vw}
 .wr-l2 span{margin-left:15vw}
-.wr-cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15em;text-align:center;font-size:clamp(9px,.74vw,13px);font-weight:700;line-height:1.3;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.8)}
-[dir="rtl"] .wr-cap{letter-spacing:0;font-size:clamp(11px,.9vw,15px)}
+/* Small caption tucked between the two lines, starting where the indented line starts (set in JS). */
+.wr-cap{position:absolute;left:50%;top:50%;transform:translate(0,-50%);width:26em;text-align:left;font-size:clamp(10px,.8vw,14px);font-weight:500;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+[dir="rtl"] .wr-cap{letter-spacing:0;text-align:right;font-size:clamp(12px,.95vw,16px)}
 .wr-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .wr-glow{position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(rgba(113,61,173,.34),rgba(113,61,173,0))}
 .wr-cross{position:absolute;left:32px;right:32px;top:37.5%;height:1px;background:rgba(255,255,255,.14)}
@@ -35,6 +40,7 @@ const STYLES = `
 @media (max-width:760px){
   .wr-bot{left:18px;right:18px;bottom:18px;grid-template-columns:1fr auto}.wr-bot .wr-mid{display:none}
   .wr-bot p{max-width:17em;font-size:11px}.wr-cross{left:18px;right:18px}
+  .wr-cap{width:20em;top:calc(50% + 7.2em)}
 }
 `;
 
@@ -184,7 +190,20 @@ export function WorkRibbonHero() {
       const m = metrics();
       extra = Math.max(0, ((m.gh - m.vh * VIEW) / m.vh) * H);
       track.style.height = reduced ? `calc(100svh + ${extra}px)` : `calc(420vh + ${extra}px)`;
+      placeCaption();
     };
+    // The caption starts where the indented second line starts (LTR), or ends where the
+    // first line ends (RTL). offsetLeft ignores the lines' scroll transforms.
+    const placeCaption = () => {
+      const cap = capRef.current;
+      const s1 = l1Ref.current?.firstElementChild as HTMLElement | null;
+      const s2 = l2Ref.current?.firstElementChild as HTMLElement | null;
+      if (!cap || !s1 || !s2) return;
+      const rtl = getComputedStyle(stage).direction === "rtl";
+      const x = rtl ? s1.offsetLeft + s1.offsetWidth - cap.offsetWidth : s2.offsetLeft + s2.offsetWidth * 0.04;
+      cap.style.left = `${Math.max(16, Math.min(W - cap.offsetWidth - 16, x))}px`;
+    };
+    document.fonts?.ready.then(() => placeCaption());
     const TOP = 0.14, VIEW = 0.72, END = 0.78;
     let extra = 0, pan = 0, panTarget = 0;
     const metrics = () => {
@@ -248,7 +267,7 @@ export function WorkRibbonHero() {
       if (l2) l2.style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
       if (cap) {
         cap.style.opacity = String(1 - span(p, 0.52, 0.57));
-        cap.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
+        cap.style.transform = `translate(0,calc(-50% + ${rise * 34}vh))`;
       }
       if (bot) {
         const o = extra > 0 ? 1 - span(p, 0.6, 0.7) : 1;
@@ -350,7 +369,7 @@ export function WorkRibbonHero() {
           <div ref={l1Ref} className="wr-hl wr-l1" aria-hidden="true"><span>{c.heroTitleA}</span></div>
           <div ref={l2Ref} className="wr-hl wr-l2" aria-hidden="true"><span>{c.heroTitleB}</span></div>
         </h1>
-        <div ref={capRef} className="wr-cap">{c.heroEyebrow}</div>
+        <div ref={capRef} className="wr-cap">{c.heroCaption}</div>
         <div ref={glowRef} className="wr-glow" aria-hidden="true" />
         <canvas ref={canvasRef} className="wr-gl" aria-hidden="true" />
         <footer className="wr-bot">

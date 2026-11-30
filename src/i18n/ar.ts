@@ -1372,8 +1372,9 @@ export const ar: Dictionary = {
   // ── Case studies page (src/pages/CaseStudies.tsx) ────────────────────────
   caseStudiesPage: {
     heroEyebrow: "دائرة الارتقاء",
-    heroTitleA: "أعمالنا",
-    heroTitleB: "بأكملها",
+    heroTitleA: "أعمال تصنع",
+    heroTitleB: "الفرق",
+    heroCaption: "منصّات وتطبيقات وأنظمة بنيناها لتنقل الأعمال خطوة إلى الأمام.",
     heroP1:
       "في Shift Up يبدأ كل مشروع بهدف واضح: بناء نظام يعمل بكفاءة، ويتوسّع بمرونة، ويدعم من يستخدمه كل يوم.",
     heroP2:

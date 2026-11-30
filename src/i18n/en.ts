@@ -1455,8 +1455,9 @@ export const en = {
   // ── Case studies page (src/pages/CaseStudies.tsx) ────────────────────────
   caseStudiesPage: {
     heroEyebrow: "The Shift Sphere",
-    heroTitleA: "Our",
-    heroTitleB: "Work",
+    heroTitleA: "Work that",
+    heroTitleB: "shifts",
+    heroCaption: "Platforms, apps and systems we built to move businesses forward.",
     heroP1:
       "At Shift Up, every project starts with a clear goal: build a system that works, scales, and supports the people using it every day.",
     heroP2:
