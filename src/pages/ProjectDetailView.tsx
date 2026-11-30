@@ -10,7 +10,7 @@ import { useRef, useEffect, useState, useCallback } from "react";
 import { Link } from "@/lib/router-compat";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import ImageGallery from "@/components/ui/image-gallery";
+import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { gsap } from "@/lib/gsap";
 import { SplitText } from "@/vendor/gsap/SplitText";
 import { useGSAP } from "@gsap/react";
@@ -605,17 +605,30 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
 
       {/* ── 04 · PROJECT GALLERY ── */}
       {galleryImages.length > 0 && (
-        <section className="py-24 md:py-32 container mx-auto px-6 lg:px-20 md:px-12">
-          <div className="mb-10">
+        <section className="py-24 md:py-32">
+          <div className="container mx-auto mb-4 px-6 md:px-12 lg:px-20">
             <Eyebrow color={project.color}>{t.projectDetail.galleryEyebrow}</Eyebrow>
           </div>
 
           <div className="gallery-item">
-            <ImageGallery
-              images={galleryImages}
+            <FrostedFolderLookbook
               title={project.name}
-              description={project.tagline}
-              onSelect={(i) => setLightboxIdx(i)}
+              subtitle={project.tagline}
+              line={[project.category, project.year].filter(Boolean).join(" · ")}
+              footer={t.projectDetail.galleryFile}
+              wordmark="Shift Up"
+              sheets={galleryImages.map((image, i) => ({
+                image,
+                alt: `${project.name} ${i + 1}`,
+                code: String(i + 1).padStart(2, "0"),
+                title: project.name,
+                detail: project.tags[i] ?? project.category,
+              }))}
+              openLabel={t.projectDetail.galleryOpen}
+              closeLabel={t.projectDetail.galleryClose}
+              rtlText={isRTL}
+              height="clamp(620px, 100svh, 960px)"
+              onSheetClick={(i) => setLightboxIdx(i)}
             />
           </div>
         </section>
