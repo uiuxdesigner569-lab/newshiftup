@@ -52,7 +52,8 @@ export default function HomeNew() {
         <div className="pointer-events-none absolute inset-0 rounded-b-[30px] [overflow:clip]"><Backdrop /></div>
         <Journey />
         {/* Promise and process, what we build, proof, why us, who trusts us, objections; the ask comes last. */}
-        <Services />
+        {/* Whatever follows the journey rises over its last third of a screen, while the dial is leaving. */}
+        <div className="relative z-20 -mt-[34vh]"><Services /></div>
         <Showcase />
         <Why />
         <Partners />

@@ -203,7 +203,7 @@ export function Services({ n = 2 }: { n?: number }) {
 
   const item = items[active];
   return (
-    <section ref={root} id="services" className="relative z-20 -mt-[34vh] px-6 pb-20 md:px-12 md:pb-28">
+    <section ref={root} id="services" className="relative z-10 px-6 pb-20 md:px-12 md:pb-28">
       <div className="mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[0.82fr_1.18fr] md:gap-16">
         <div className="md:sticky md:top-28 md:self-start">
           <div data-reveal=""><SectionTag n={n}>{s.eyebrow}</SectionTag></div>
