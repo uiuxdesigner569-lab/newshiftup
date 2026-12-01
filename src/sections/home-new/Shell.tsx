@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
-import { Link } from "@/lib/router-compat";
+import { Link, useLocation } from "@/lib/router-compat";
 import { Header } from "./Header";
-import { FooterNew, Reach } from "./sections";
-import { Backdrop, Flyers, Intro, NC_CSS, ORANGE, PURPLE, ScrollTrigger, Split, SplitText, THEMES, THEME_KEY, ThemeContext, gsap, prefersReduced, to, useGSAP, type Theme } from "./shared";
+import { FooterNew, Reach, type Scene } from "./sections";
+import { Backdrop, Cursor, Flyers, Intro, NC_CSS, ORANGE, PURPLE, Rise, ScrollTrigger, Split, SplitText, StageContext, THEMES, THEME_KEY, ThemeContext, gsap, prefersReduced, to, useGSAP, type Theme } from "./shared";
 
 /**
  * The frame every page of the new design shares: black surround, hanging header tabs, the
@@ -12,14 +12,23 @@ import { Backdrop, Flyers, Intro, NC_CSS, ORANGE, PURPLE, ScrollTrigger, Split, 
 
 // Remembered across client-side navigation, so the next page starts in the theme the last one had.
 let lastTheme: Theme | null = null;
+// True from the moment a page is left until the next one has mounted: that page starts under the paper veil.
+let arriving = false;
 
-export function Shell({ children, intro = false, reach = 0 }: { children: ReactNode; intro?: boolean; reach?: number }) {
+export function Shell({ children, intro = false, reach = 0, scene = "home", accent, stat }: { children: ReactNode; intro?: boolean; reach?: number; scene?: Scene; accent?: string; stat?: string }) {
   const root = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const veil = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState({ ready: false, viaIntro: false });
   const [theme, setTheme] = useState<Theme>(lastTheme ?? "light");
+  const [cameIn] = useState(arriving);
+  const [path, navigate] = useLocation();
+  const here = useRef(path);
+  here.current = path;
+  const go = useRef(navigate);
+  go.current = navigate;
 
-  useEffect(() => { window.scrollTo(0, 0); if (!intro) setReady(true); }, [intro]);
+  useEffect(() => { window.scrollTo(0, 0); if (!intro) setStage({ ready: true, viaIntro: false }); }, [intro]);
   useEffect(() => {
     try { if (localStorage.getItem(THEME_KEY) === "dark") { lastTheme = "dark"; setTheme("dark"); } } catch { /* private mode */ }
   }, []);
@@ -36,38 +45,77 @@ export function Shell({ children, intro = false, reach = 0 }: { children: ReactN
     setTheme(next);
   };
 
-  // Entrance, once the intro has lifted (or straight away on pages without one).
+  // Leaving: the frame's tabs pull away and the page goes back to blank paper, then the next page builds itself on it.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let leaving = false;
+    const onClick = (e: MouseEvent) => {
+      if (leaving) { e.preventDefault(); return; }
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href]") : null;
+      const raw = a?.getAttribute("href") ?? "";
+      if (!a || a.target === "_blank" || /^(https?:|mailto:|tel:)/.test(raw)) return;
+      const at = raw.indexOf("#/"); // the standalone preview routes through the hash
+      const next = at >= 0 ? raw.slice(at + 1) : raw;
+      if (!next.startsWith("/") || next.split(/[?#]/)[0].replace(/\/$/, "") === here.current.replace(/\/$/, "")) return;
+      e.preventDefault();
+      if (prefersReduced()) { go.current(next); return; }
+      leaving = true;
+      arriving = true;
+      gsap.to("[data-head]", { y: -100, duration: 0.4, ease: "power2.in", overwrite: true });
+      gsap.to("[data-foot]", { y: 100, duration: 0.4, ease: "power2.in", overwrite: true });
+      gsap.to(veil.current, { autoAlpha: 1, duration: 0.42, ease: "power2.inOut", onComplete: () => go.current(next) });
+    };
+    el.addEventListener("click", onClick, true);
+    return () => el.removeEventListener("click", onClick, true);
+  }, []);
+
+  // Entrance of the frame, once the opening has handed over (or straight away on pages without one).
+  // What is inside the page comes in with each page's own sequence (see `useEntrance`).
   useGSAP(() => {
-    if (!ready) return;
+    if (!stage.ready) return;
+    arriving = false;
+    if (veil.current) gsap.to(veil.current, { autoAlpha: 0, duration: 0.35, ease: "power1.out" });
     if (prefersReduced()) return;
-    gsap.fromTo(".nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.15, ease: "ncOut", stagger: 0.09, delay: 0.1 });
-    gsap.fromTo(".nc-late", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.07, delay: 0.3, clearProps: "transform" });
-  }, { dependencies: [ready], scope: root });
+    gsap.fromTo("[data-head]", { y: -100 }, { y: 0, duration: 0.95, ease: "ncOut", delay: 0.05 });
+    gsap.fromTo("[data-foot]", { y: 100 }, { y: 0, duration: 0.95, ease: "ncOut", delay: 0.6 });
+    // Pages that bring their own sequence have neither of these, and GSAP warns about an empty target.
+    const rise = gsap.utils.toArray<HTMLElement>(".nc-rise:not([data-own]) > span", root.current);
+    const late = gsap.utils.toArray<HTMLElement>(".nc-late", root.current);
+    if (rise.length) gsap.fromTo(rise, { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.15, ease: "ncOut", stagger: 0.09, delay: 0.2 });
+    if (late.length) gsap.fromTo(late, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.07, delay: 0.4, clearProps: "transform" });
+  }, { dependencies: [stage.ready], scope: root });
 
   return (
     <ThemeContext.Provider value={{ theme, toggle }}>
-      <main ref={root} className="nc min-h-screen bg-black" data-ready={ready ? "1" : "0"} data-theme={theme} suppressHydrationWarning>
-        {/* Applies a saved dark choice before first paint, so a reload does not flash the light sheet. */}
-        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("${THEME_KEY}")==="dark")document.currentScript.parentElement.setAttribute("data-theme","dark")}catch(e){}` }} />
-        <style>{NC_CSS}</style>
-        {intro && <Intro onDone={() => setReady(true)} />}
-        <Header />
-        <Flyers />
-        <div ref={sheet} className="nc-sheet relative" style={{ borderRadius: "0 0 30px 30px" }}>
-          <div className="pointer-events-none absolute inset-0 rounded-b-[30px] [overflow:clip]"><Backdrop /></div>
-          {children}
-          {/* The notch that carries the logo down into the dark part. */}
-          <div aria-hidden="true" className="absolute left-1/2 top-full z-10 -mt-px flex h-[84px] w-[120px] -translate-x-1/2 items-center justify-center rounded-b-[60px]" style={{ background: "var(--nc-paper)" }}>
-            <span className="absolute right-full top-0 h-6 w-6" style={{ background: `radial-gradient(circle at 0% 100%, transparent 23.4px, var(--nc-paper) 24px)` }} />
-            <span className="absolute left-full top-0 h-6 w-6" style={{ background: `radial-gradient(circle at 100% 100%, transparent 23.4px, var(--nc-paper) 24px)` }} />
-            <span className="nc-keep flex h-14 w-14 items-center justify-center rounded-full bg-black">
-              <img src="/logo.png" alt="" width={512} height={262} className="h-5 w-auto" style={{ filter: "brightness(0) invert(1)" }} />
-            </span>
+      <StageContext.Provider value={stage}>
+        <main ref={root} className="nc min-h-screen bg-black" data-ready={stage.ready ? "1" : "0"} data-theme={theme} suppressHydrationWarning>
+          {/* Applies a saved dark choice before first paint, so a reload does not flash the light sheet. */}
+          <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("${THEME_KEY}")==="dark")document.currentScript.parentElement.setAttribute("data-theme","dark")}catch(e){}` }} />
+          <style>{NC_CSS}</style>
+          {intro && <Intro onDone={(played) => setStage({ ready: true, viaIntro: played })} />}
+          <Header />
+          <Flyers />
+          <Cursor />
+          <div ref={sheet} className="nc-sheet relative" style={{ borderRadius: "0 0 30px 30px" }}>
+            <div className="pointer-events-none absolute inset-0 rounded-b-[30px] [overflow:clip]"><Backdrop /></div>
+            {children}
+            {/* The notch that carries the logo down into the dark part. */}
+            <div aria-hidden="true" className="absolute left-1/2 top-full z-10 -mt-px flex h-[84px] w-[120px] -translate-x-1/2 items-center justify-center rounded-b-[60px]" style={{ background: "var(--nc-paper)" }}>
+              <span className="absolute right-full top-0 h-6 w-6" style={{ background: `radial-gradient(circle at 0% 100%, transparent 23.4px, var(--nc-paper) 24px)` }} />
+              <span className="absolute left-full top-0 h-6 w-6" style={{ background: `radial-gradient(circle at 100% 100%, transparent 23.4px, var(--nc-paper) 24px)` }} />
+              <span className="nc-keep flex h-14 w-14 items-center justify-center rounded-full bg-black">
+                <img src="/logo.png" alt="" width={512} height={262} className="h-5 w-auto" style={{ filter: "brightness(0) invert(1)" }} />
+              </span>
+            </div>
+            {/* Blank paper between two pages. */}
+            <div ref={veil} aria-hidden="true" className="nc-grain pointer-events-none fixed inset-0 z-30" style={{ backgroundColor: "var(--nc-paper)", opacity: cameIn ? 1 : 0, visibility: cameIn ? "visible" : "hidden" }} />
           </div>
-        </div>
-        {reach > 0 ? <Reach n={reach} /> : <div className="h-28 md:h-32" />}
-        <FooterNew />
-      </main>
+          {reach > 0 ? <Reach n={reach} scene={scene} accent={accent} stat={stat} /> : <div className="h-28 md:h-32" />}
+          <FooterNew />
+        </main>
+      </StageContext.Provider>
     </ThemeContext.Provider>
   );
 }
@@ -89,6 +137,27 @@ export function PageHero({ crumb, title, titleClass = "", children }: { crumb: s
         {children}
       </div>
     </section>
+  );
+}
+
+/** The small trail at the top of an inner page: where you are, and the way back. */
+export function Crumbs({ trail }: { trail: { label: string; href?: string }[] }) {
+  return (
+    <p data-in="" data-crumb="" className="nc-mono inline-flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase md:text-[11px]">
+      {trail.map((step, i) => step.href
+        ? <span key={i} className="flex items-center gap-1.5"><Link href={step.href} className="cursor-pointer rounded-md bg-black/[0.07] px-2 py-1 text-black/55 transition-colors duration-200 hover:bg-black hover:text-white">{step.label}</Link><span aria-hidden="true" className="text-black/30">/</span></span>
+        : <span key={i} className="px-1 py-1 text-black">{step.label}</span>)}
+    </p>
+  );
+}
+
+/** A page's one very large title, set in capitals, its letters rising out of a mask, with a small count riding on its shoulder. */
+export function BigTitle({ text, count, className = "" }: { text: string; count?: string; className?: string }) {
+  return (
+    <h1 data-big="" className={`nc-tight relative font-medium uppercase leading-[0.9] ${className}`}>
+      <Rise text={text} />
+      {count && <sup data-in="" data-count="" dir="ltr" className="nc-keep nc-mono ms-[0.5em] inline-flex h-[2.1em] min-w-[2.6em] -translate-y-[1.9em] items-center justify-center rounded-full bg-black px-[0.7em] align-top text-[0.11em] font-medium leading-none text-white" style={{ letterSpacing: ".04em" }}>{count}</sup>}
+    </h1>
   );
 }
 

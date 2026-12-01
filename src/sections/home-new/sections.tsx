@@ -269,7 +269,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
       <div ref={track} className="relative mt-8 md:mt-12">
         <div ref={stick} className="sticky top-24">
           <div data-reveal="">
-            <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} className="relative select-none overflow-hidden" style={{ cursor: "grab", touchAction: "pan-y" }}>
+            <div ref={viewport} data-cursor={c.drag} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} className="relative select-none overflow-hidden" style={{ cursor: "grab", touchAction: "pan-y" }}>
               {items.slice(0, -1).map((it, i) => (
                 <span key={`bar-${it.slug}`} ref={(el) => { bars.current[i] = el; }} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-full rounded-full max-md:hidden" style={{ width: 1, backgroundColor: "var(--nc-hair)", willChange: "transform,width" }} />
               ))}
@@ -280,7 +280,6 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
                   </Link>
                 </div>
               ))}
-              <div ref={pill} aria-hidden="true" className="nc-keep nc-mono pointer-events-none invisible absolute left-0 top-0 z-10 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-[0_8px_18px_-6px_rgba(255,107,53,.8)]" style={{ background: ORANGE, scale: 0 }}>{c.drag}</div>
             </div>
             <div className="mx-auto mt-3 flex max-w-[46rem] items-center gap-4 px-6">
               <span dir="ltr" className="nc-mono shrink-0 text-[11px] font-medium text-black/50"><span className="text-black">{pad2(active + 1)}</span> / {pad2(n)}</span>
@@ -376,9 +375,62 @@ const TAG_LOOK = {
   paper: { background: PAPER, color: INK, border: "1px solid transparent", dot: PURPLE },
 };
 
-export function Reach({ n = 8 }: { n?: number }) {
-  const { t, isRTL } = useI18n();
+/** What the scene says on each page: the same table, a different conversation. */
+export type Scene = "home" | "about" | "services" | "work" | "project" | "contact";
+type Words = [string, number][];
+type SceneCopy = { a: Words; b: Words; card: string; text: string; label: string; unit: string };
+const SCENES: Record<"en" | "ar", Record<Scene, SceneCopy>> = {
+  en: {
+    home: { a: [["Your", 0], ["Idea", 1], ["In", 0]], b: [["Our Inbox", 0]], card: "Start a project", text: "One short message is enough to begin. We read every one and reply within 24 hours.", label: "", unit: "" },
+    about: { a: [["Now", 0], ["You", 1], ["Know Us.", 0]], b: [["Let's Meet.", 0]], card: "Work with us", text: "Tell us where you are and where you want to be. We'll show you how we would get there together.", label: "Building since", unit: "and still shipping" },
+    services: { a: [["Pick", 0], ["One,", 1], ["Or", 0]], b: [["Mix Them All", 0]], card: "Not sure what you need?", text: "Describe the problem in your own words. We'll come back with the right mix of services for it.", label: "Core services", unit: "under one roof" },
+    work: { a: [["Yours", 1], ["Could Be", 0]], b: [["The Next One", 0]], card: "Add your project", text: "Every project here started as one short message. Send yours and we reply within 24 hours.", label: "Projects delivered", unit: "and counting" },
+    project: { a: [["Want", 0], ["Something", 0]], b: [["Like", 0], ["This?", 1]], card: "Build yours", text: "Liked this one? Tell us what you have in mind and we'll plan a version that fits your business.", label: "On this project", unit: "disciplines, one team" },
+    contact: { a: [["Rather", 0], ["Just", 0]], b: [["Talk", 1], ["To Us?", 0]], card: "Skip the form", text: "Message us on WhatsApp or by email. A real person reads it and answers within a day.", label: "", unit: "" },
+  },
+  ar: {
+    home: { a: [["فكرتك", 1], ["تبدأ", 0]], b: [["برسالة واحدة", 0]], card: "ابدأ مشروعك", text: "رسالة قصيرة تكفي للبداية. نقرأ كل رسالة ونردّ خلال 24 ساعة.", label: "", unit: "" },
+    about: { a: [["عرفتَ", 0], ["من نحن.", 1]], b: [["لنتعرّف عليك.", 0]], card: "اعمل معنا", text: "أخبرنا أين أنت الآن وإلى أين تريد الوصول، ونريك كيف نصل إلى هناك معًا.", label: "نبني منذ", unit: "وما زلنا نُطلق" },
+    services: { a: [["اختر", 0], ["خدمة،", 1]], b: [["أو اجمعها كلّها", 0]], card: "لست متأكدًا ممّا تحتاج؟", text: "اشرح لنا المشكلة بكلماتك، ونعود إليك بالمزيج المناسب من الخدمات.", label: "خدمات أساسية", unit: "تحت سقف واحد" },
+    work: { a: [["مشروعك", 1], ["قد يكون", 0]], b: [["التالي هنا", 0]], card: "أضف مشروعك", text: "كل مشروع هنا بدأ برسالة قصيرة. أرسل رسالتك ونردّ خلال 24 ساعة.", label: "مشروعًا نفّذناه", unit: "والعدد يزيد" },
+    project: { a: [["تريد", 0], ["شيئًا", 0]], b: [["مثل", 0], ["هذا؟", 1]], card: "ابنِ مشروعك", text: "أعجبك هذا المشروع؟ أخبرنا بما تفكّر فيه ونخطّط نسخة تناسب عملك.", label: "في هذا المشروع", unit: "تخصّصات وفريق واحد" },
+    contact: { a: [["تفضّل", 0], ["أن", 0]], b: [["نتحدّث", 1], ["مباشرة؟", 0]], card: "بدون نموذج", text: "راسلنا على واتساب أو بالبريد. يقرأ رسالتك شخص حقيقي ويردّ خلال يوم.", label: "", unit: "" },
+  },
+};
+// The big shape's colour and what is drawn on it.
+const SHAPES: Record<Scene, { color: string; ink: string; card: string }> = {
+  home: { color: PURPLE, ink: "#fff", card: ORANGE },
+  about: { color: ORANGE, ink: "#fff", card: PURPLE },
+  services: { color: "#FFB100", ink: INK, card: PURPLE },
+  work: { color: PURPLE, ink: "#fff", card: ORANGE },
+  project: { color: PURPLE, ink: "#fff", card: ORANGE },
+  contact: { color: ORANGE, ink: "#fff", card: PURPLE },
+};
+function Glyph({ scene, ink }: { scene: Scene; ink: string }) {
+  const line = { fill: "none", stroke: ink, strokeWidth: 34, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (scene === "about") return <g><circle cx="150" cy="170" r="22" fill={ink} /><circle cx="250" cy="170" r="22" fill={ink} /><path d="M126 242q74 74 148 0" {...line} /></g>;
+  if (scene === "services") return <g fill={ink}><rect x="92" y="112" width="216" height="50" rx="25" /><rect x="92" y="186" width="156" height="50" rx="25" /><rect x="92" y="260" width="96" height="50" rx="25" /></g>;
+  if (scene === "work") return <path d="M200 76c10 82 42 114 124 124-82 10-114 42-124 124-10-82-42-114-124-124 82-10 114-42 124-124Z" fill={ink} />;
+  if (scene === "project") return <g {...line}><path d="M130 270 270 130" /><path d="M150 130h120v120" /></g>;
+  if (scene === "contact") return <g><path d="M112 96h176a36 36 0 0 1 36 36v96a36 36 0 0 1-36 36h-70l-58 52v-52h-48a36 36 0 0 1-36-36v-96a36 36 0 0 1 36-36Z" fill={ink} /><circle cx="150" cy="180" r="15" fill={ORANGE} /><circle cx="200" cy="180" r="15" fill={ORANGE} /><circle cx="250" cy="180" r="15" fill={ORANGE} /></g>;
+  return (
+    <g>
+      <g {...line}><path d="M200 300V110" /><path d="M118 190l82-82 82 82" /></g>
+      <g stroke={ink} strokeWidth="14" strokeLinecap="round" opacity=".9"><path d="M96 300l-22 22M304 300l22 22M110 96L92 78M290 96l18-18" /></g>
+    </g>
+  );
+}
+
+export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; scene?: Scene; accent?: string; stat?: string }) {
+  const { t, isRTL, lang } = useI18n();
   const c = useCopy();
+  const sc = SCENES[lang === "ar" ? "ar" : "en"][scene];
+  const shape = { ...SHAPES[scene], ...(accent ? { color: accent } : null) };
+  const projects = useCaseStudies().length;
+  // The number on the small card: how fast we reply, or the fact that fits the page.
+  const fact = { home: "24", contact: "24", about: "2019", services: String(t.servicesPage.core.items.length), work: String(projects), project: stat ?? "5" }[scene];
+  const factLabel = sc.label || t.contact.info.responseLabel;
+  const factUnit = sc.unit || c.hours;
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   useParallax(root);
@@ -405,9 +457,11 @@ export function Reach({ n = 8 }: { n?: number }) {
         <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={n}>{c.touch}</SectionTag></div>
         <h2 className="nc-tight relative z-20 mt-6 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02]">
           <span data-reveal="" className="block">
-            {c.reachTitle.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
+            {sc.a.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
           </span>
-          <span data-reveal="" className="block">{c.reachTitle2}</span>
+          <span data-reveal="" className="block">
+            {sc.b.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
+          </span>
         </h2>
 
         {/* Three cards dealt on the table: the ask, the promise, and what happens after you write. */}
@@ -419,8 +473,8 @@ export function Reach({ n = 8 }: { n?: number }) {
                 <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#1f9d55] opacity-60" /><span className="relative h-2 w-2 rounded-full bg-[#1f9d55]" /></span>
                 {t.contact.info.available}
               </p>
-              <h3 className="nc-tight mt-5 text-[2rem] font-medium leading-[1.05] md:text-[2.5rem]">{c.cardTitle}</h3>
-              <p className="mt-3 max-w-[21rem] text-sm leading-relaxed text-black/65 md:text-[15px]">{c.cardText}</p>
+              <h3 className="nc-tight mt-5 text-[2rem] font-medium leading-[1.05] md:text-[2.5rem]">{sc.card}</h3>
+              <p className="mt-3 max-w-[21rem] text-sm leading-relaxed text-black/65 md:text-[15px]">{sc.text}</p>
               <a href={`mailto:${email}`} className="group mt-6 flex cursor-pointer items-center justify-between gap-3 border-y border-black/15 py-3.5">
                 <span dir="ltr" className="nc-tight truncate text-[17px] font-medium md:text-xl">{email}</span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
@@ -436,11 +490,11 @@ export function Reach({ n = 8 }: { n?: number }) {
           </div>
 
           <div data-par="70" data-rot="-3" data-par-desk="" className="md:absolute md:start-[408px] md:top-0 md:w-[205px]">
-            <div data-reveal="" className="h-full"><div className="flex h-full flex-col justify-between rounded-[24px] p-5 text-white shadow-[0_30px_60px_-24px_rgba(255,107,53,.55)] md:aspect-[5/6] md:rounded-[28px] md:p-6 md:[rotate:var(--tilt)]" style={{ background: ORANGE, "--tilt": tilt(7) } as CSSProperties}>
-              <p className="nc-mono text-[10px] font-medium uppercase md:text-[11px]">{t.contact.info.responseLabel}</p>
+            <div data-reveal="" className="h-full"><div className="flex h-full flex-col justify-between rounded-[24px] p-5 text-white shadow-[0_30px_60px_-24px_rgba(0,0,0,.7)] md:aspect-[5/6] md:rounded-[28px] md:p-6 md:[rotate:var(--tilt)]" style={{ background: shape.card, "--tilt": tilt(7) } as CSSProperties}>
+              <p className="nc-mono text-[10px] font-medium uppercase md:text-[11px]">{factLabel}</p>
               <p className="mt-6">
-                <span dir="ltr" className="nc-tight block text-[5.2rem] font-semibold leading-[0.8] md:text-[7.4rem]" style={{ fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.06em" }}>24</span>
-                <span className="mt-3 block text-lg font-medium md:text-xl">{c.hours}</span>
+                <span dir="ltr" className={`nc-tight block font-semibold leading-[0.8] ${fact.length > 2 ? "text-[3.4rem] md:text-[4.5rem]" : "text-[5.2rem] md:text-[7.4rem]"}`} style={{ fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.06em" }}>{fact}</span>
+                <span className="mt-3 block text-base font-medium leading-tight md:text-lg">{factUnit}</span>
               </p>
             </div></div>
           </div>
@@ -462,15 +516,9 @@ export function Reach({ n = 8 }: { n?: number }) {
 
         {/* The big brand shape with the "shift up" arrow. */}
         <div data-par="-80" data-rot="-3" aria-hidden="true" className="relative mx-auto mt-12 w-[78%] md:absolute md:end-0 md:top-10 md:mt-0 md:w-[38%]">
-          <svg viewBox="0 0 400 400" className="w-full" style={{ rotate: isRTL ? "-7deg" : "7deg", filter: "drop-shadow(0 40px 60px rgba(113,61,173,.35))" }}>
-            <path d="M40 0H290a40 40 0 0 1 40 40v12a26 26 0 0 0 26 26h4a40 40 0 0 1 40 40V360a40 40 0 0 1-40 40H40A40 40 0 0 1 0 360V40A40 40 0 0 1 40 0Z" fill={PURPLE} />
-            <g fill="none" stroke="#fff" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M200 300V110" />
-              <path d="M118 190l82-82 82 82" />
-            </g>
-            <g stroke="#fff" strokeWidth="14" strokeLinecap="round" opacity=".9">
-              <path d="M96 300l-22 22M304 300l22 22M110 96L92 78M290 96l18-18" />
-            </g>
+          <svg viewBox="0 0 400 400" className="w-full" style={{ rotate: isRTL ? "-7deg" : "7deg", filter: `drop-shadow(0 40px 60px color-mix(in srgb, ${shape.color} 38%, transparent))` }}>
+            <path d="M40 0H290a40 40 0 0 1 40 40v12a26 26 0 0 0 26 26h4a40 40 0 0 1 40 40V360a40 40 0 0 1-40 40H40A40 40 0 0 1 0 360V40A40 40 0 0 1 40 0Z" fill={shape.color} />
+            <Glyph scene={scene} ink={shape.ink} />
           </svg>
         </div>
 
@@ -479,7 +527,7 @@ export function Reach({ n = 8 }: { n?: number }) {
           <path d="M14 146C70 150 96 20 206 14" />
           <path d="M14 146L84 138M206 14l-70 12" strokeDasharray="3 4" />
           <rect x="8" y="140" width="12" height="12" fill="#000" />
-          <rect x="200" y="8" width="12" height="12" fill={PURPLE} stroke={PURPLE} />
+          <rect x="200" y="8" width="12" height="12" fill={shape.color} stroke={shape.color} />
           <circle cx="84" cy="138" r="4" fill="#000" />
           <circle cx="136" cy="26" r="4" fill="#000" />
         </svg>

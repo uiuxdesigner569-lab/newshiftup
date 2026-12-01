@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
-import { CountUp, Lanes, PageHero, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
-import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, useGSAP, useReveal } from "@/sections/home-new/shared";
+import { BigTitle, CountUp, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
+import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
 
 /**
  * About, in the new design: who we are, who we build for, what we have fixed, how we work,
@@ -21,6 +21,15 @@ function Body() {
   const a = t.about;
   const root = useRef<HTMLDivElement>(null);
   useReveal(root);
+
+  // Arrival: the two giant words rise, the year pops onto their shoulder, and the three numbers come up from below.
+  useEntrance(root, (tl) => {
+    tl.fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0)
+      .fromTo("[data-big] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.1, ease: "ncOut", stagger: 0.045 }, 0.1)
+      .fromTo("[data-count]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2.4)" }, 0.8)
+      .fromTo("[data-lede]", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.6)
+      .fromTo("[data-card]", { autoAlpha: 0, y: 240, rotation: (i: number) => [-16, 0, 16][i] }, { autoAlpha: 1, y: 0, rotation: 0, duration: 1.3, ease: "ncOut", stagger: 0.12 }, 0.7);
+  });
 
   useGSAP(() => {
     const el = root.current;
@@ -52,25 +61,32 @@ function Body() {
 
   return (
     <div ref={root}>
-      <PageHero crumb={t.nav.about} titleClass="max-w-[20ch] text-[clamp(2.4rem,5.6vw,5.6rem)] leading-[1.03]" title={<>{a.manifesto.lead} <span style={{ color: ORANGE }}>{a.manifesto.leadAccent}</span></>}>
-        <div className="mt-10 grid gap-8 md:mt-14 md:grid-cols-[0.8fr_1.2fr] md:items-end md:gap-14">
-          <div className="nc-late">
-            <p className="nc-mono text-[10px] uppercase text-black/55 md:text-xs">{a.manifesto.badge}</p>
-            <p className="mt-4 max-w-[30rem] text-[15px] leading-snug text-black/75 md:text-[17px]">{a.manifesto.copy}</p>
+      <section className="relative z-10 overflow-hidden px-5 pt-28 md:px-12 md:pt-40">
+        <div className="mx-auto max-w-[1500px]">
+          <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: t.nav.about }]} />
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 md:mt-7">
+            <BigTitle text={a.wordmark} count={(a.cards.since.match(/\d{4}/) ?? [])[0]} className={isRTL ? "text-[clamp(3.6rem,13vw,13rem)] !leading-[1.25]" : "text-[clamp(3.4rem,13.5vw,14.5rem)]"} />
+            <p data-in="" data-lede="" className="nc-mono max-w-[17rem] pb-2 text-[10px] font-medium uppercase leading-relaxed text-black/55 md:pb-6 md:text-[11px]">{a.manifesto.badge}</p>
           </div>
-          <div className="nc-late grid grid-cols-3 gap-2.5 md:gap-4">
-            {STATS.map(([value, suffix], i) => (
-              <div key={i} className="flex aspect-[4/5] flex-col justify-between rounded-[22px] p-4 shadow-[0_24px_40px_-28px_rgba(0,0,0,.45)] md:aspect-[5/4] md:rounded-[28px] md:p-6" style={{ background: STAT_LOOK[i].bg, color: STAT_LOOK[i].fg }}>
-                <span className="nc-mono text-[10px] opacity-60 md:text-[11px]">{pad2(i + 1)}</span>
-                <span>
-                  <CountUp value={value} suffix={suffix} className="nc-tight block text-[clamp(2.4rem,6vw,5.6rem)] font-medium leading-[0.9]" />
-                  <span className="mt-2 block text-[12px] font-medium leading-tight opacity-80 md:text-[15px]">{a.manifesto.stats[i]}</span>
-                </span>
-              </div>
-            ))}
+          <div className="mt-10 grid gap-10 md:mt-14 md:grid-cols-[1fr_1.1fr] md:items-end md:gap-14">
+            <div className="md:pb-12">
+              <p data-in="" data-lede="" className="nc-tight max-w-[22ch] text-[clamp(1.8rem,3.2vw,3.2rem)] font-medium leading-[1.12]">{a.manifesto.lead} <span style={{ color: ORANGE }}>{a.manifesto.leadAccent}</span></p>
+              <p data-in="" data-lede="" className="mt-5 max-w-[30rem] text-[15px] leading-snug text-black/70 md:text-[17px]">{a.manifesto.copy}</p>
+            </div>
+            <div className="grid grid-cols-3 items-end gap-2.5 md:gap-4">
+              {STATS.map(([value, suffix], i) => (
+                <div key={i} data-in="" data-card="">
+                  <div className="relative flex flex-col justify-between rounded-t-[22px] p-4 pb-8 shadow-[0_-24px_50px_-34px_rgba(0,0,0,.45)] md:rounded-t-[30px] md:p-6 md:pb-12" style={{ background: STAT_LOOK[i].bg, color: STAT_LOOK[i].fg, minHeight: ["clamp(170px,22vw,300px)", "clamp(210px,28vw,380px)", "clamp(150px,19vw,260px)"][i], rotate: `${[-3, 0, 3][i] * (isRTL ? -1 : 1)}deg`, transformOrigin: "50% 100%" }}>
+                    <span dir="ltr" className="nc-keep nc-mono absolute -top-3 start-4 flex h-6 items-center rounded-full bg-black px-2.5 text-[9px] font-medium text-white md:start-6 md:text-[10px]">{pad2(i + 1)}</span>
+                    <CountUp value={value} suffix={suffix} className="nc-tight block text-[clamp(2.2rem,5.6vw,5.4rem)] font-medium leading-[0.9]" />
+                    <span className="mt-4 block text-[12px] font-medium leading-tight opacity-80 md:text-[15px]">{a.manifesto.stats[i]}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </PageHero>
+      </section>
 
       <Lanes items={a.marquee} />
 
@@ -223,5 +239,5 @@ function Body() {
 }
 
 export default function AboutNew() {
-  return <Shell reach={8}><Body /></Shell>;
+  return <Shell reach={8} scene="about"><Body /></Shell>;
 }

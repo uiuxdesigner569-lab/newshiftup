@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
-import { INK, ORANGE, PURPLE, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, SectionTag } from "./shared";
+import { INK, ORANGE, PURPLE, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, useEntrance, Rise, SectionTag } from "./shared";
 
 /**
  * The opening of the page: the hero, then a pinned walk through the seven stages of
@@ -16,54 +16,119 @@ const P1 = 0.9; // scroll position where the last stage ends
 const UNIT = 500; // dial radius in SVG units
 
 const SPARK = "M50 0C54 34 66 46 100 50C66 54 54 66 50 100C46 66 34 54 0 50C34 46 46 34 50 0Z";
+const DEEP = "#43226b"; // the purple character's outline
+const RUST = "#c9471a"; // the orange character's outline
 
+/** A sticker: its drawing gets a white die-cut edge (the filter) and a soft shadow, pops in on arrival and leans on hover. */
+function Sticker({ fly, className, float, tilt = 0, children, viewBox }: { fly: string; className: string; float?: string; tilt?: number; children: React.ReactNode; viewBox: string }) {
+  return (
+    <div data-fly={fly} className={`pointer-events-auto absolute ${className}`}>
+      <div data-in="" data-pop="">
+        <div className="nc-sticker" style={float ? { animation: float } : undefined}>
+          <svg viewBox={viewBox} className="block w-full overflow-visible" style={{ rotate: `${tilt}deg`, filter: "drop-shadow(0 10px 12px rgba(0,0,0,.2))" }} aria-hidden="true">
+            <g filter="url(#nc-diecut)">{children}</g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The hero's stickers. Two characters of our own: the "shift up" arrow, waving, and a phone with an app
+ * on its face, plus two sparks and the turning seal. Eyes blink, an arm waves, the sparks twinkle.
+ */
 function Stickers() {
-  const shadow = { filter: "drop-shadow(0 8px 12px rgba(0,0,0,.16))" };
   return (
     <>
-      <div data-fly="-1.2,-0.8" className="nc-sticker pointer-events-auto absolute start-[7%] top-[26%] w-[128px] max-md:hidden" style={{ animation: "ncFloat 5.2s ease-in-out infinite alternate" }}>
-        <svg viewBox="0 0 130 108" style={{ ...shadow, rotate: "-9deg" }} aria-hidden="true">
-          <rect x="5" y="5" width="120" height="98" rx="16" fill="#fff" stroke={ORANGE} strokeWidth="5" />
-          <path d="M5 34h120" stroke={ORANGE} strokeWidth="5" />
-          <circle cx="22" cy="20" r="4.5" fill={ORANGE} />
-          <circle cx="36" cy="20" r="4.5" fill={ORANGE} opacity=".45" />
-          <g strokeWidth="6" strokeLinecap="round">
-            <path d="M22 52h30" stroke={PURPLE} />
-            <path d="M62 52h20" stroke={INK} opacity=".25" />
-            <path d="M32 68h44" stroke={ORANGE} />
-            <path d="M32 84h18" stroke={INK} opacity=".25" />
-            <path d="M60 84h34" stroke={PURPLE} />
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <defs>
+          <filter id="nc-diecut" x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
+            <feMorphology in="SourceAlpha" operator="dilate" radius="4.5" result="fat" />
+            <feGaussianBlur in="fat" stdDeviation="1.4" result="soft" />
+            <feComponentTransfer in="soft" result="edge"><feFuncA type="linear" slope="14" intercept="-5" /></feComponentTransfer>
+            <feFlood floodColor="#fff" />
+            <feComposite in2="edge" operator="in" result="white" />
+            <feMerge><feMergeNode in="white" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+      </svg>
+
+      {/* The arrow: Shift Up itself, on two legs. */}
+      <Sticker fly="-1.2,-0.8" className="start-[5.5%] top-[21%] w-[150px] max-md:hidden lg:w-[168px]" float="ncFloat 5.2s ease-in-out infinite alternate" tilt={-8} viewBox="0 0 170 190">
+        <g fill="none" stroke={DEEP} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round">
+          {/* legs and shoes */}
+          <path d="M70 128c-1 12-4 20-8 30M100 128c1 12 5 20 10 29" />
+          <path d="M40 166c0-8 9-12 22-10 4 1 6 4 5 9l-1 4H44c-3 0-4-1-4-3Z" fill={ORANGE} />
+          <path d="M132 165c0-8-9-12-22-10-4 1-6 4-5 9l1 4h22c3 0 4-1 4-3Z" fill={ORANGE} />
+          {/* the arm that rests */}
+          <path d="M57 104c-12 2-22 8-27 18" />
+          <circle cx="28" cy="126" r="7.5" fill="#fff" />
+          {/* the arm that waves */}
+          <g style={{ transformOrigin: "113px 100px", animation: "ncWave 1.5s ease-in-out infinite alternate" }}>
+            <path d="M113 100c14-2 24-10 30-24" />
+            <circle cx="145" cy="70" r="8" fill="#fff" />
+            <path d="M158 56l7-7M162 72h9M150 50l1-9" strokeWidth="4.5" stroke={PURPLE} />
           </g>
-        </svg>
-      </div>
-      <div data-fly="1.3,-0.7" className="nc-sticker pointer-events-auto absolute end-[8%] top-[20%] w-[118px] max-md:hidden" style={{ animation: "ncFloat 6s -2s ease-in-out infinite alternate" }}>
-        <svg viewBox="0 0 120 112" style={{ ...shadow, rotate: "8deg" }} aria-hidden="true">
-          <path d="M60 6c30 0 54 20 54 46S90 98 60 98c-7 0-14-1-20-3l-22 11 6-22C13 76 6 65 6 52 6 26 30 6 60 6Z" fill={PURPLE} stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
-          <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M50 30c-9 0-9 6-9 12s0 10-8 10c8 0 8 4 8 10s0 12 9 12" />
-            <path d="M70 30c9 0 9 6 9 12s0 10 8 10c-8 0-8 4-8 10s0 12-9 12" />
-          </g>
-        </svg>
-      </div>
-      <div data-fly="-1.4,0.3" className="nc-sticker pointer-events-auto absolute start-[4%] top-[59%] w-[40px] max-md:top-[10%] md:w-[52px]" style={{ animation: "ncFloat 4.4s -1s ease-in-out infinite alternate" }}>
-        <svg viewBox="-8 -8 116 116" style={shadow} aria-hidden="true"><path d={SPARK} fill={PURPLE} stroke="#fff" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke" /></svg>
-      </div>
-      <div data-fly="-0.9,0.9" className="nc-sticker pointer-events-auto absolute start-[17%] top-[62%] w-[96px] max-md:hidden">
-        <svg viewBox="0 0 100 100" style={shadow} aria-hidden="true">
-          <circle cx="50" cy="50" r="48" fill={INK} stroke="#fff" strokeWidth="3" />
-          <circle cx="50" cy="50" r="41" fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
-          <defs><path id="nc-seal" d="M50 50m-31 0a31 31 0 1 1 62 0a31 31 0 1 1 -62 0" /></defs>
-          <g style={{ transformOrigin: "50px 50px", animation: "ncSpin 16s linear infinite" }}>
-            <text fill="#fff" fontSize="9.6" fontWeight="600" letterSpacing="2.2" style={{ fontFamily: "var(--nc-mono)" }}>
-              <textPath href="#nc-seal">SHIFT UP · SOFTWARE · SHIFT UP · SOFTWARE ·</textPath>
-            </text>
-          </g>
-          <path d="M50 36l13 15h-8v14H45V51h-8z" fill={ORANGE} />
-        </svg>
-      </div>
-      <div data-fly="1.2,0.6" className="nc-sticker pointer-events-auto absolute end-[17%] top-[57%] w-[44px] max-md:end-[6%] max-md:top-[8%] md:w-[58px]" style={{ animation: "ncFloat 5s -3s ease-in-out infinite alternate" }}>
-        <svg viewBox="-8 -8 116 116" style={shadow} aria-hidden="true"><path d={SPARK} fill={ORANGE} stroke="#fff" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke" /></svg>
-      </div>
+          {/* body */}
+          <path d="M85 14 142 76h-29v52H57V76H28Z" fill={PURPLE} />
+          <path d="M85 30 62 55" stroke="#a77fe0" strokeWidth="6" />
+        </g>
+        {/* face */}
+        <g style={{ transformOrigin: "85px 88px", animation: "ncBlink 4.6s infinite" }}>
+          <ellipse cx="72" cy="88" rx="7.5" ry="9" fill="#fff" />
+          <ellipse cx="98" cy="88" rx="7.5" ry="9" fill="#fff" />
+          <circle cx="74" cy="90" r="4" fill={DEEP} />
+          <circle cx="100" cy="90" r="4" fill={DEEP} />
+        </g>
+        <path d="M74 107c6 8 16 8 22 0" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="62" cy="103" r="5" fill="#ff9d7a" opacity=".9" />
+        <circle cx="108" cy="103" r="5" fill="#ff9d7a" opacity=".9" />
+      </Sticker>
+
+      {/* The phone: an app with a happy face, a message popping out of it. */}
+      <Sticker fly="1.3,-0.7" className="end-[6.5%] top-[16%] w-[136px] max-md:hidden lg:w-[150px]" float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={9} viewBox="0 0 160 200">
+        <g fill="none" stroke={RUST} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M66 146c-1 10-3 17-7 25M96 146c1 10 4 17 8 25" />
+          <path d="M38 180c0-8 9-12 21-10 4 1 6 4 5 9l-1 4H42c-3 0-4-1-4-3Z" fill={PURPLE} stroke={DEEP} />
+          <path d="M126 180c0-8-9-12-21-10-4 1-6 4-5 9l1 4h21c3 0 4-1 4-3Z" fill={PURPLE} stroke={DEEP} />
+          <path d="M40 92c-11 3-18 10-20 21" />
+          <circle cx="19" cy="117" r="7.5" fill="#fff" />
+          <path d="M122 96c10-1 17-7 21-17" />
+          <circle cx="145" cy="74" r="7.5" fill="#fff" />
+          <rect x="40" y="26" width="82" height="122" rx="20" fill="#fff" />
+          <rect x="50" y="36" width="62" height="102" rx="12" fill={ORANGE} stroke="none" />
+          <path d="M72 45h18" stroke="#fff" strokeWidth="5" />
+        </g>
+        <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M62 80c3-6 9-6 12 0M88 80c3-6 9-6 12 0" />
+          <path d="M68 96c2 14 24 14 26 0Z" fill="#fff" />
+        </g>
+        <path d="M74 104c4 4 10 4 14 0" fill="none" stroke={ORANGE} strokeWidth="3.5" strokeLinecap="round" />
+        {/* the message */}
+        <g style={{ transformOrigin: "128px 30px", animation: "ncPing 2.8s ease-in-out infinite" }}>
+          <path d="M112 6h30a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9h-14l-9 9v-9h-7a9 9 0 0 1-9-9V15a9 9 0 0 1 9-9Z" fill={PURPLE} stroke={DEEP} strokeWidth="5" strokeLinejoin="round" />
+          <circle cx="116" cy="23" r="3" fill="#fff" /><circle cx="127" cy="23" r="3" fill="#fff" /><circle cx="138" cy="23" r="3" fill="#fff" />
+        </g>
+      </Sticker>
+
+      <Sticker fly="-1.4,0.3" className="start-[3.5%] top-[60%] w-[40px] max-md:top-[10%] md:w-[54px]" float="ncTwinkle 3.4s -1s ease-in-out infinite" viewBox="-10 -10 120 120">
+        <path d={SPARK} fill={PURPLE} stroke={DEEP} strokeWidth="6" strokeLinejoin="round" />
+      </Sticker>
+      <Sticker fly="-0.9,0.9" className="start-[16%] top-[61%] w-[104px] max-md:hidden" viewBox="-4 -4 108 108">
+        <circle cx="50" cy="50" r="48" fill={INK} />
+        <circle cx="50" cy="50" r="41" fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
+        <defs><path id="nc-seal" d="M50 50m-31 0a31 31 0 1 1 62 0a31 31 0 1 1 -62 0" /></defs>
+        <g style={{ transformOrigin: "50px 50px", animation: "ncSpin 16s linear infinite" }}>
+          <text fill="#fff" fontSize="9.6" fontWeight="600" letterSpacing="2.2" style={{ fontFamily: "var(--nc-mono)" }}>
+            <textPath href="#nc-seal">SHIFT UP · SOFTWARE · SHIFT UP · SOFTWARE ·</textPath>
+          </text>
+        </g>
+        <path d="M50 34l15 17h-9v15H44V51h-9z" fill={ORANGE} />
+      </Sticker>
+      <Sticker fly="1.2,0.6" className="end-[16%] top-[57%] w-[44px] max-md:end-[6%] max-md:top-[8%] md:w-[60px]" float="ncTwinkle 4s -2.2s ease-in-out infinite" viewBox="-10 -10 120 120">
+        <path d={SPARK} fill={ORANGE} stroke={RUST} strokeWidth="6" strokeLinejoin="round" />
+      </Sticker>
     </>
   );
 }
@@ -250,20 +315,42 @@ export function Journey() {
     return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); stopScramble(); };
   }, [isRTL, N, stages, t.headings.services.eyebrow]);
 
+  // The opening sequence shows the real pill before the hero has arrived; its word rolls in when the frame fills.
   useEffect(() => {
-    const el = eyebrowRef.current;
-    if (!el) return;
-    let stopFn = () => {};
-    const timer = window.setTimeout(() => { stopFn = scramble(el, c.eyebrow, 1.1); }, 250);
-    return () => { window.clearTimeout(timer); stopFn(); };
-  }, [c.eyebrow]);
+    const onFilled = () => { gsap.fromTo(sectionRef.current?.querySelectorAll("[data-pilltext] > span") ?? [], { yPercent: 112, y: 0 }, { yPercent: 0, duration: 0.7, ease: "ncOut", stagger: 0.05 }); };
+    window.addEventListener("nc:intro-filled", onFilled);
+    return () => window.removeEventListener("nc:intro-filled", onFilled);
+  }, []);
+
+  // The hero's own arrival: headline letter by letter, then the copy, the stickers popping, and the dial being drawn.
+  useEntrance(sectionRef, (tl, { viaIntro }) => {
+    const rise = { yPercent: 0, duration: 0.95, ease: "ncOut" };
+    if (!viaIntro) {
+      tl.from("[data-intro='pill']", { scale: 0, duration: 0.75, ease: "back.out(1.8)" }, 0)
+        .from("[data-intro='cap']", { scale: 0, duration: 0.6, ease: "back.out(2.2)" }, 0.15)
+        .from("[data-dial]", { autoAlpha: 0, duration: 0.9, ease: "power1.out" }, 0)
+        .fromTo("[data-pilltext] > span", { yPercent: 112, y: 0 }, { ...rise, stagger: 0.05 }, 0.3);
+    }
+    const eyebrow = eyebrowRef.current;
+    let stop = () => {};
+    if (eyebrow) tl.set(eyebrow, { visibility: "visible" }, 0.05).call(() => { stop = scramble(eyebrow, c.eyebrow, 1.1); }, [], 0.05);
+    tl.fromTo("h1 .nc-rise:not([data-pilltext]) > span", { yPercent: 112, y: 0 }, { ...rise, stagger: 0.024 }, 0.25)
+      .fromTo("[data-sub]", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut" }, 0.95)
+      .fromTo("[data-pop]", { autoAlpha: 0, scale: 0, rotation: -28 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.8, ease: "back.out(2.1)", stagger: 0.13 }, 1.05)
+      .set("[data-ticks]", { visibility: "visible" }, 0.55)
+      .from("[data-ticks] line", { opacity: 0, duration: 0.4, ease: "none", delay: (i: number) => Math.min(i, 100 - i) * 0.03 }, 0.55)
+      .fromTo("[data-needle]", { autoAlpha: 0, scaleX: 0, transformOrigin: "100% 50%" }, { autoAlpha: 1, scaleX: 1, duration: 1, ease: "ncOut" }, 0.9)
+      .fromTo("[data-labels]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8 }, 1.3)
+      .fromTo("[data-captext]", { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "ncOut" }, 1.25);
+    return () => stop();
+  });
 
   const ticks = Array.from({ length: 100 }, (_, i) => i);
   return (
     <section ref={sectionRef} className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
       <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
         {/* Dial */}
-        <div className="nc-late absolute inset-0" style={{ transitionDelay: ".35s", transitionDuration: "1.3s" }}>
+        <div data-dial="" className="absolute inset-0">
           <div ref={dialRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ willChange: "transform" }}>
             <svg viewBox="-600 -600 1200 1200" className="h-full w-full overflow-visible">
               <defs>
@@ -274,22 +361,28 @@ export function Journey() {
               </defs>
               <circle r={UNIT * 0.8} fill="none" style={{ stroke: "var(--nc-faint)" }} strokeWidth="1" vectorEffect="non-scaling-stroke" />
               <g ref={ringRef}>
-                <circle r={UNIT} fill="none" style={{ stroke: "var(--nc-ring)" }} strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
-                {ticks.map((i) => {
-                  const major = i % 5 === 0;
-                  return <line key={i} x1={UNIT - (major ? 18 : 8)} x2={UNIT + (major ? 4 : 0)} y1="0" y2="0" transform={`rotate(${i * 3.6})`} style={{ stroke: major ? "var(--nc-tick)" : "var(--nc-tick2)" }} strokeWidth={major ? 2 : 1.2} vectorEffect="non-scaling-stroke" />;
-                })}
+                <circle data-intro="ring" r={UNIT} fill="none" style={{ stroke: "var(--nc-ring)" }} strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                <g data-in="" data-ticks="">
+                  {ticks.map((i) => {
+                    const major = i % 5 === 0;
+                    return <line key={i} x1={UNIT - (major ? 18 : 8)} x2={UNIT + (major ? 4 : 0)} y1="0" y2="0" transform={`rotate(${i * 3.6})`} style={{ stroke: major ? "var(--nc-tick)" : "var(--nc-tick2)" }} strokeWidth={major ? 2 : 1.2} vectorEffect="non-scaling-stroke" />;
+                  })}
+                </g>
               </g>
               <g ref={needleRef}>
-                <rect x="0" y="-1" width={UNIT * 0.875} height="2" fill="url(#nc-needle)" />
-                <circle cx={UNIT * 0.89} r="6.5" style={{ fill: "var(--nc-paper)" }} stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
-                <line x1={UNIT * 0.925} x2={UNIT * 0.99} y1="0" y2="0" stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+                <g data-in="" data-needle="">
+                  <rect x="0" y="-1" width={UNIT * 0.875} height="2" fill="url(#nc-needle)" />
+                  <circle cx={UNIT * 0.89} r="6.5" style={{ fill: "var(--nc-paper)" }} stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+                  <line x1={UNIT * 0.925} x2={UNIT * 0.99} y1="0" y2="0" stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+                </g>
               </g>
             </svg>
           </div>
-          {dialNames.map((name, j) => (
-            <span key={j} ref={(el) => { labelRefs.current[j] = el; }} aria-hidden="true" className="nc-mono pointer-events-none absolute left-0 top-0 whitespace-nowrap text-[9px] uppercase text-black md:text-[11px]">{name}</span>
-          ))}
+          <div data-in="" data-labels="" aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {dialNames.map((name, j) => (
+              <span key={j} ref={(el) => { labelRefs.current[j] = el; }} className="nc-mono absolute left-0 top-0 whitespace-nowrap text-[9px] uppercase text-black md:text-[11px]">{name}</span>
+            ))}
+          </div>
           {stages.map((s, i) => (
             <button
               key={i}
@@ -307,23 +400,23 @@ export function Journey() {
 
         {/* Hero */}
         <div ref={flyRef} className="pointer-events-none absolute inset-0 z-20">
-          <div className="nc-late absolute inset-0" style={{ transitionDelay: ".7s" }}><Stickers /></div>
+          <Stickers />
         </div>
         <div ref={heroRef} className={`absolute inset-x-0 z-10 flex flex-col items-center px-6 text-center ${isRTL ? "top-[13%] md:top-[14%]" : "top-[15%] md:top-[18%]"}`} style={{ willChange: "transform,opacity" }}>
-          <p ref={eyebrowRef} className="nc-mono nc-late mb-5 min-h-[1.2em] text-[10px] uppercase text-black/55 md:mb-7 md:text-xs">{c.eyebrow}</p>
+          <p ref={eyebrowRef} data-in="" className="nc-mono mb-5 min-h-[1.2em] text-[10px] uppercase text-black/55 md:mb-7 md:text-xs">{c.eyebrow}</p>
           <h1 className={`nc-tight font-normal leading-[1.02] ${isRTL ? "text-[clamp(2.5rem,5.2vw,5.4rem)]" : "text-[clamp(2.7rem,6.1vw,6.4rem)]"}`}>
             <span className="block">
-              <span className="nc-rise"><span>{c.h1a}&nbsp;</span></span>
-              <span className="nc-rise"><span style={{ transitionDelay: ".08s" }}><span ref={pillRef} className="nc-keep inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}>{c.pill}</span></span></span>
+              <Rise text={c.h1a} />{" "}
+              <span ref={pillRef} data-intro="pill" className="nc-keep inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}><Rise text={c.pill} pill /></span>
             </span>
             <span className="block">
-              <span className="nc-rise"><span style={{ transitionDelay: ".16s" }}>{c.h1b}&nbsp;</span></span>
-              <span className="nc-rise"><span style={{ transitionDelay: ".24s", color: ORANGE }}>{c.h1c}</span></span>
+              <Rise text={c.h1b} />{" "}
+              <Rise text={c.h1c} color={ORANGE} />
             </span>
           </h1>
-          <p className="nc-late mt-5 max-w-[31rem] text-[15px] leading-snug text-black/75 md:mt-6 md:text-[17px]" style={{ transitionDelay: ".45s" }}>{t.hero.sub}</p>
-          <button type="button" onClick={() => scrollToStage(0)} className="nc-mono nc-late mt-6 inline-flex min-h-11 cursor-pointer items-center !rounded-full bg-black px-6 text-[11px] uppercase text-white transition-colors duration-200 hover:bg-[#713DAD] md:mt-8" style={{ transitionDelay: ".6s" }}>
-            {c.scroll}
+          <p data-in="" data-sub="" className="mt-5 max-w-[31rem] text-[15px] leading-snug text-black/75 md:mt-6 md:text-[17px]">{t.hero.sub}</p>
+          <button type="button" data-intro="cap" onClick={() => scrollToStage(0)} className="nc-mono mt-6 inline-flex min-h-11 cursor-pointer items-center !rounded-full bg-black px-6 text-[11px] uppercase text-white transition-colors duration-200 hover:bg-[#713DAD] md:mt-8">
+            <span data-in="" data-captext="">{c.scroll}</span>
           </button>
         </div>
 

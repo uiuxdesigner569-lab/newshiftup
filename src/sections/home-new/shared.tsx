@@ -7,6 +7,7 @@ import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { SplitText } from "gsap/SplitText";
 import { CustomEase } from "gsap/CustomEase";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
+import { PiCursorFill, PiHandPointingFill } from "react-icons/pi";
 
 // Browser only, same reason as in lib/gsap: registering wakes GSAP's ticker.
 if (typeof window !== "undefined") {
@@ -52,6 +53,9 @@ const vars = (theme: Theme) => Object.entries(THEMES[theme]).map(([k, v]) => `${
 export const THEME_KEY = "shiftup:theme";
 export const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light", toggle: () => {} });
 export const useTheme = () => useContext(ThemeContext);
+/** Whether the page may start moving (`ready`), and whether it was handed over by the opening sequence. */
+export const StageContext = createContext<{ ready: boolean; viaIntro: boolean }>({ ready: true, viaIntro: false });
+export const useStage = () => useContext(StageContext);
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -86,6 +90,7 @@ const COPY = {
     cardText: "One short message is enough to begin. We read every one and reply within 24 hours.",
     whatsapp: "Chat on WhatsApp",
     note: ["Reply within", "24 hours"],
+    you: "You", open: "Open", view: "View", send: "Send", pick: "Pick",
     hours: "hrs", nextTitle: "What happens next",
     steps: ["Send us the idea", "We reply within a day", "We plan it together"],
     footTitle: ["Got an idea?", "Let's shift it up."],
@@ -96,6 +101,7 @@ const COPY = {
     start: "Start a project",
     top: "Back to top",
     intro: ["An idea", "A design", "Your product"],
+    introLine: ["From an idea", "to a digital product"],
     menu: "Menu",
     close: "Close",
   },
@@ -121,6 +127,7 @@ const COPY = {
     cardText: "رسالة قصيرة تكفي للبداية. نقرأ كل رسالة ونردّ خلال 24 ساعة.",
     whatsapp: "راسلنا على واتساب",
     note: ["نردّ خلال", "24 ساعة"],
+    you: "أنت", open: "افتح", view: "شاهد", send: "أرسل", pick: "اختر",
     hours: "ساعة", nextTitle: "ماذا يحدث بعدها",
     steps: ["أرسل لنا فكرتك", "نردّ خلال يوم واحد", "نخطّط لها معًا"],
     footTitle: ["عندك فكرة؟", "لنرتقِ بها معًا."],
@@ -131,6 +138,7 @@ const COPY = {
     start: "ابدأ مشروعك",
     top: "للأعلى",
     intro: ["فكرة", "تصميم", "منتجك"],
+    introLine: ["من فكرة", "إلى منتج رقمي"],
     menu: "القائمة",
     close: "إغلاق",
   },
@@ -157,6 +165,8 @@ html[lang="ar"] .nc button,html[lang="ar"] .nc a{font-family:inherit}
 html[lang="ar"] .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:0}
 html[lang="ar"] .nc .nc-latin{font-family:"Inter Tight","Inter",system-ui,sans-serif;letter-spacing:-.05em}
 .nc a,.nc button{-webkit-tap-highlight-color:transparent}
+html.nc-has-cursor .nc,html.nc-has-cursor .nc *{cursor:none!important}
+html.nc-has-cursor .nc input,html.nc-has-cursor .nc textarea{cursor:text!important}
 .nc :focus-visible{outline:2px solid ${PURPLE};outline-offset:3px;border-radius:6px}
 .nc .nc-grain{background-image:radial-gradient(var(--nc-grain) .6px,transparent .7px);background-size:4px 4px}
 @keyframes ncBlobA{from{transform:translate3d(-18%,-12%,0) scale(1)}to{transform:translate3d(22%,16%,0) scale(1.18)}}
@@ -164,18 +174,23 @@ html[lang="ar"] .nc .nc-latin{font-family:"Inter Tight","Inter",system-ui,sans-s
 @keyframes ncBlobC{from{transform:translate3d(-8%,26%,0)}to{transform:translate3d(18%,-18%,0)}}
 @keyframes ncFloat{from{transform:translateY(-7px) rotate(-2deg)}to{transform:translateY(7px) rotate(2deg)}}
 @keyframes ncSpin{to{transform:rotate(360deg)}}
+@keyframes ncWave{from{transform:rotate(-9deg)}to{transform:rotate(15deg)}}
+@keyframes ncBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
+@keyframes ncPing{0%,100%{transform:scale(1) rotate(0)}12%{transform:scale(1.16) rotate(-7deg)}24%{transform:scale(.97) rotate(4deg)}36%{transform:scale(1) rotate(0)}}
+@keyframes ncTwinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.72) rotate(40deg)}}
 @keyframes ncPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ncDraw{to{stroke-dashoffset:0}}
 @keyframes ncMarq{to{transform:translateX(-50%)}}
 .nc .nc-rise{display:inline-block;overflow:hidden;vertical-align:top;padding-block:.08em;margin-block:-.08em}
 .nc .nc-rise>span{display:inline-block;transform:translateY(112%)}
 .nc .nc-late{opacity:0}
+.nc[data-ready="0"] [data-head],.nc[data-ready="0"] [data-foot],.nc [data-in]{visibility:hidden}
 .nc [data-reveal]{opacity:0}
 .nc .nc-split{visibility:hidden}
 .nc .nc-line-mask{padding-block:.16em;margin-block:-.16em}
 .nc .nc-sticker{transition:rotate .3s ease-out,scale .3s ease-out}
 .nc .nc-sticker:hover{rotate:8deg;scale:1.08}
-@media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split{visibility:visible}}
+@media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split,.nc [data-in]{visibility:visible}}
 `;
 
 /** Fades `[data-reveal]` descendants up as they scroll into view (ScrollTrigger batch, staggered). */
@@ -193,6 +208,27 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
       onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.08, overwrite: true }),
     });
   }, { scope: root, dependencies: [lang], revertOnUpdate: true });
+}
+
+/**
+ * A page's own way of arriving. `build` gets a paused-until-ready timeline and lays the page's pieces on it;
+ * pieces marked `data-in` stay hidden until their tween shows them. Runs once the frame says the page may start.
+ */
+export function useEntrance(root: RefObject<HTMLElement | null>, build: (tl: gsap.core.Timeline, stage: { viaIntro: boolean }) => void) {
+  const stage = useStage();
+  const { lang } = useI18n();
+  const fn = useRef(build);
+  fn.current = build;
+  useGSAP(() => {
+    const el = root.current;
+    if (!el || !stage.ready) return;
+    if (prefersReduced()) { gsap.set(el.querySelectorAll("[data-in]"), { visibility: "visible" }); return; }
+    const tl = gsap.timeline({ delay: 0.12 });
+    fn.current(tl, stage);
+    // Anything the page did not place itself still fades up, so nothing marked `data-in` can stay hidden.
+    const rest = gsap.utils.toArray<HTMLElement>("[data-in]", el).filter((node) => !gsap.getTweensOf(node).length);
+    if (rest.length) tl.fromTo(rest, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.06 }, 0.3);
+  }, { scope: root, dependencies: [stage.ready, lang], revertOnUpdate: true });
 }
 
 /** Scrubs every `[data-par]` piece inside the section: `data-par` is the travel in px, `data-rot` an optional turn in degrees. */
@@ -233,6 +269,25 @@ export function Split({ as: Tag = "h2", className = "", children }: { as?: "h1" 
     });
   }, { dependencies: [lang], revertOnUpdate: true });
   return <Tag key={lang} ref={ref as RefObject<HTMLHeadingElement & HTMLParagraphElement>} className={`nc-split ${className}`}>{children}</Tag>;
+}
+
+/** Text that rises out of a mask: letter by letter in Latin, word by word in Arabic (its letters join). */
+export function Rise({ text, color, pill = false }: { text: string; color?: string; pill?: boolean }) {
+  const arabic = /[؀-ۿ]/.test(text);
+  // Latin letters are split one per box; under an RTL page those boxes would be laid out right to left
+  // and spell the word backwards, so a Latin run always carries its own direction.
+  return (
+    <span dir={arabic ? undefined : "ltr"}>
+      {text.split(" ").map((word, i, all) => (
+        <span key={i}>
+          <span className="nc-rise" data-own="" data-pilltext={pill ? "" : undefined} style={{ color }}>
+            {(arabic ? [word] : Array.from(word)).map((ch, j) => <span key={j}>{ch}</span>)}
+          </span>
+          {i < all.length - 1 ? " " : null}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** Resolves `text` out of random glyphs (ScrambleText). Latin only: random letters read as noise in Arabic. */
@@ -282,86 +337,185 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
 /* ───────────────────────── Intro ───────────────────────── */
 
-/** Three frames (idea, design, product) fill in while a counter runs to 100, then the sheet lifts. Once per session. */
-export function Intro({ onDone }: { onDone: () => void }) {
+// Once per full page load: coming back to the home page inside the app goes straight to the hero.
+let introPlayed = false;
+
+/** One column of a rolling counter: the ten digits stacked, moved so the right one shows. */
+function Digit({ at }: { at: number }) {
+  return (
+    <span className="relative inline-block h-[1em] overflow-hidden text-center align-top" style={{ fontVariantNumeric: "tabular-nums" }}>
+      <span data-digit={at} className="flex flex-col" style={{ willChange: "transform" }}>
+        {Array.from({ length: 10 }, (_, d) => <span key={d} className="block h-[1em]">{d}</span>)}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The opening: on a dark screen an idea is a dot, the dot stretches into a line, the line opens into a
+ * frame where the page is sketched in outline, the real page floods the frame from below, and the frame
+ * grows until it is the page. The frame is a window onto the real hero, held at a smaller scale, so the
+ * hand-over at the end is exact. A counter rolls to 100 through the three steps.
+ */
+export function Intro({ onDone }: { onDone: (played: boolean) => void }) {
   const c = useCopy();
-  const { t } = useI18n();
-  const [phase, setPhase] = useState<"run" | "gone">("run");
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState(0);
-  const numRef = useRef<HTMLSpanElement>(null);
+  const [gone, setGone] = useState(() => introPlayed);
+  const root = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
+  // The timeline is built once; the language can still settle after that, so the labels read the latest copy.
+  const copy = useRef(c);
+  copy.current = c;
+  const step = useRef(0);
 
   useEffect(() => {
-    let seen = false;
-    try { seen = sessionStorage.getItem("shiftup:intro") === "1"; } catch { /* private mode */ }
-    if (seen || prefersReduced()) { setPhase("gone"); done.current(); return; }
-    try { sessionStorage.setItem("shiftup:intro", "1"); } catch { /* private mode */ }
-    const count = { v: 0 };
-    const tl = gsap.timeline();
-    tl.to(count, {
-      v: 100,
-      duration: 2.1,
-      ease: "power2.out",
-      onUpdate: () => {
-        if (numRef.current) numRef.current.textContent = String(Math.round(count.v)).padStart(3, "0");
-        setStep(count.v < 45 ? 0 : count.v < 82 ? 1 : 2);
-      },
-    })
-      .call(() => { done.current(); }, [], "+=0.25")
-      .to(sheetRef.current, { clipPath: "inset(0% 0% 100% 0%)", duration: 0.85, ease: "expo.inOut" })
-      .call(() => setPhase("gone"));
-    return () => { tl.kill(); };
+    const last = root.current?.querySelector("[data-step]")?.lastElementChild;
+    if (last) last.textContent = c.intro[step.current];
+  }, [c]);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) { done.current(false); return; }
+    let skip = prefersReduced();
+    try { skip = skip || sessionStorage.getItem("shiftup:intro") === "1"; } catch { /* private mode */ }
+    if (skip) { setGone(true); done.current(false); return; }
+
+    const q = gsap.utils.selector(el);
+    const sheet = document.querySelector<HTMLElement>(".nc .nc-sheet");
+    const flyers = document.querySelector<HTMLElement>("[data-flyers]");
+    const box = q("[data-box]")[0] as HTMLElement, dark = q("[data-dark]")[0] as HTMLElement, cover = q("[data-cover]")[0] as HTMLElement;
+    const wire = q("[data-wire]")[0] as unknown as SVGSVGElement;
+    const W = window.innerWidth, H = window.innerHeight;
+    const S = W < 768 ? 0.56 : 0.44; // how small the page is held while it is still a sketch
+    const cx = W / 2, cy = H / 2;
+    const st = { w: 0, h: 0, r: 5, s: S, fill: 0, count: 0 };
+    let shown = -1;
+
+    // The dark surround is one layer with a hole cut where the frame is; the hole and the frame move together.
+    const place = () => {
+      const { w, h } = st, r = Math.min(st.r, w / 2, h / 2), x = cx - w / 2, y = cy - h / 2;
+      box.style.width = `${w}px`; box.style.height = `${h}px`; box.style.left = `${x}px`; box.style.top = `${y}px`; box.style.borderRadius = `${r}px`;
+      dark.style.clipPath = `path(evenodd,"M0 0H${W}V${H}H0Z M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
+      cover.style.clipPath = `inset(0 0 ${st.fill}% 0)`;
+      const n = Math.round(st.count);
+      if (n !== shown) {
+        shown = n;
+        [Math.floor(n / 100), Math.floor(n / 10) % 10, n % 10].forEach((d, i) => gsap.to(q(`[data-digit="${i}"]`), { yPercent: -d * 10, duration: 0.42, ease: "power3.out", overwrite: true }));
+      }
+    };
+    const zoom = () => {
+      if (sheet) gsap.set(sheet, { scale: st.s, transformOrigin: `${cx}px ${cy}px` });
+      if (flyers) gsap.set(flyers, { scale: st.s });
+    };
+    // Outlines of what is already on the real page (the pill, the scroll button, the dial), placed where they will be.
+    const sketch = () => {
+      const real = (r: DOMRect) => ({ x: cx + (r.left - cx) / S, y: cy + (r.top - cy) / S, w: r.width / S, h: r.height / S });
+      const put = (name: string, target: string, round: boolean) => {
+        const src = document.querySelector(`[data-intro="${target}"]`), shape = q(`[data-w="${name}"]`)[0];
+        if (!src || !shape) return;
+        const b = real(src.getBoundingClientRect());
+        if (round) { shape.setAttribute("cx", String(b.x + b.w / 2)); shape.setAttribute("cy", String(b.y + b.h / 2)); shape.setAttribute("r", String(b.w / 2)); }
+        else { shape.setAttribute("x", String(b.x)); shape.setAttribute("y", String(b.y)); shape.setAttribute("width", String(b.w)); shape.setAttribute("height", String(b.h)); shape.setAttribute("rx", String(b.h / 2)); }
+      };
+      wire.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      put("pill", "pill", false); put("cap", "cap", false); put("ring", "ring", true);
+    };
+    const label = (i: number) => {
+      const row = q("[data-step]")[0];
+      if (!row) return;
+      gsap.timeline().to(row, { yPercent: -110, autoAlpha: 0, duration: 0.22, ease: "power2.in" })
+        .call(() => { step.current = i; (row.firstElementChild as HTMLElement).textContent = `(${pad2(i + 1)}/03)`; (row.lastElementChild as HTMLElement).textContent = copy.current.intro[i]; })
+        .fromTo(row, { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.3, ease: "power3.out" });
+    };
+    const block = (e: Event) => { if (!(e instanceof KeyboardEvent) || ["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "End", "Home"].includes(e.key)) e.preventDefault(); };
+    const lock = (on: boolean) => (["wheel", "touchmove", "keydown"] as const).forEach((type) => (on ? window.addEventListener(type, block, { passive: false }) : window.removeEventListener(type, block)));
+
+    window.scrollTo(0, 0);
+    lock(true);
+    zoom(); place();
+    if (flyers) gsap.set(flyers, { autoAlpha: 0 });
+    gsap.set(box, { background: "#fff", scale: 0 });
+    gsap.set(cover, { autoAlpha: 0 });
+    const fw = W * S, fh = H * S;
+    const tl = gsap.timeline({ onUpdate: place }).timeScale(1.12);
+    tl.fromTo(q("[data-corner]"), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: "ncOut", stagger: 0.05 }, 0)
+      // 01 · an idea: a dot
+      .set(st, { w: 10, h: 10 }, 0)
+      .to(box, { scale: 1, duration: 0.55, ease: "back.out(3)" }, 0.1)
+      .to(st, { count: 33, duration: 0.8, ease: "power2.out" }, 0.05)
+      // …that stretches into a line
+      .to(st, { w: fw, h: 2, r: 1, duration: 0.5, ease: "ncInOut" }, 0.95)
+      .to(st, { count: 66, duration: 0.75, ease: "power2.inOut" }, 0.95)
+      // 02 · a design: the line opens into a frame and the page is sketched inside it
+      .call(label, [1], 1.3)
+      .set(cover, { autoAlpha: 1 }, 1.5)
+      .set(box, { background: "transparent", boxShadow: "0 0 0 1px rgba(255,255,255,.62)" }, 1.5)
+      .call(sketch, [], 1.5)
+      .to(st, { h: fh, r: W < 768 ? 10 : 8, duration: 0.5, ease: "ncInOut" }, 1.5)
+      .to(q("rect[data-w]"), { strokeDashoffset: 0, duration: 0.55, ease: "power2.inOut", stagger: 0.12 }, 1.95)
+      .to(q("circle[data-w]"), { strokeDasharray: "0.5 0.5", strokeDashoffset: 0.25, duration: 0.75, ease: "power2.inOut" }, 1.95)
+      .to(st, { count: 94, duration: 0.7, ease: "power1.inOut" }, 1.95)
+      // 03 · the product: the real page floods the frame from below
+      .call(label, [2], 2.55)
+      .to(st, { fill: 100, duration: 0.55, ease: "power2.inOut" }, 2.6)
+      .to(st, { count: 100, duration: 0.45, ease: "power2.out" }, 2.7)
+      .to(box, { boxShadow: "0 0 0 1px rgba(255,255,255,0)", duration: 0.3 }, 2.9)
+      .call(() => window.dispatchEvent(new Event("nc:intro-filled")), [], 3.1)
+      // The numbers leave and the frame grows into the page.
+      .to(q("[data-corner]"), { autoAlpha: 0, y: -14, duration: 0.35, ease: "power2.in", stagger: 0.03 }, 3.55)
+      .call(() => { if (flyers) gsap.set(flyers, { autoAlpha: 1 }); }, [], 3.8)
+      .to(st, { w: W, h: H, r: 0, s: 1, duration: 0.85, ease: "power3.inOut", onUpdate: zoom }, 3.8)
+      .call(() => {
+        introPlayed = true;
+        lock(false);
+        if (sheet) gsap.set(sheet, { clearProps: "transform,transformOrigin,scale" });
+        if (flyers) gsap.set(flyers, { clearProps: "transform,scale,opacity,visibility" });
+        ScrollTrigger.refresh();
+        setGone(true);
+        done.current(true);
+      });
+    return () => {
+      tl.kill(); lock(false);
+      if (sheet) gsap.set(sheet, { clearProps: "transform,transformOrigin,scale" });
+      if (flyers) gsap.set(flyers, { clearProps: "transform,scale,opacity,visibility" });
+    };
   }, []);
 
-  if (phase === "gone") return null;
-  const services = t.footer.serviceLinks;
+  if (gone) return null;
   return (
-    <div ref={sheetRef} aria-hidden="true" className="fixed inset-0 z-[120] flex flex-col items-center justify-center" style={{ background: PAPER, clipPath: "inset(0% 0% 0% 0%)" }}>
-      <div className="flex items-end gap-3 md:gap-6">
-        {c.intro.map((label, i) => (
-          <div key={label} className="flex flex-col items-center gap-3" style={{ opacity: step >= i ? 1 : 0.28, transition: "opacity .4s ease" }}>
-            <div className="relative h-[112px] w-[88px] overflow-hidden rounded-2xl border border-black/10 bg-white/70 md:h-[190px] md:w-[150px] md:rounded-3xl">
-              {i === 0 && <span className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full md:h-7 md:w-7" style={{ background: PURPLE, scale: step >= 0 ? "1" : "0", transition: "scale .5s cubic-bezier(.3,1.6,.5,1)" }} />}
-              {i === 1 && (
-                <svg viewBox="0 0 150 190" className="absolute inset-0 h-full w-full" fill="none" stroke={INK} strokeWidth="1.4" strokeDasharray="4 4" style={{ opacity: step >= 1 ? 1 : 0, transition: "opacity .4s ease" }}>
-                  <rect x="16" y="18" width="118" height="26" rx="6" />
-                  <rect x="16" y="56" width="70" height="60" rx="6" />
-                  <rect x="96" y="56" width="38" height="60" rx="6" />
-                  <path d="M16 134h118M16 150h86M16 166h60" />
-                </svg>
-              )}
-              {i === 2 && (
-                <div className="absolute inset-0 flex flex-col gap-[6%] p-[10%]" style={{ opacity: step >= 2 ? 1 : 0, transform: step >= 2 ? "none" : "translateY(10px)", transition: "opacity .4s ease, transform .5s ease" }}>
-                  <span className="h-[14%] rounded-md" style={{ background: INK }} />
-                  <div className="flex h-[34%] gap-[6%]">
-                    <span className="flex-[1.8] rounded-md" style={{ background: PURPLE }} />
-                    <span className="flex-1 rounded-md" style={{ background: YELLOW }} />
-                  </div>
-                  <span className="h-[6%] w-full rounded-full bg-black/15" />
-                  <span className="h-[6%] w-2/3 rounded-full bg-black/15" />
-                  <span className="mt-auto h-[13%] w-1/2 rounded-full" style={{ background: ORANGE }} />
-                </div>
-              )}
-            </div>
-            <span className="nc-mono text-[10px] uppercase text-black/70 md:text-xs">
-              <span className="text-black/35">{pad2(i + 1)} </span>
-              {label}
-            </span>
-          </div>
-        ))}
+    <div ref={root} aria-hidden="true" className="fixed inset-0 z-[120] text-white">
+      <div data-dark="" className="absolute inset-0 overflow-hidden bg-[#0b0b0b]">
+        <span className="absolute left-[-20%] top-[-30%] aspect-square w-[80vmax] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,.1), transparent)", animation: "ncBlobA 14s ease-in-out infinite alternate" }} />
+        <span className="absolute right-[-25%] top-[5%] aspect-square w-[85vmax] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,.085), transparent)", animation: "ncBlobB 17s ease-in-out infinite alternate" }} />
+        <span className="absolute bottom-[-55%] left-[15%] aspect-square w-[80vmax] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,.07), transparent)", animation: "ncBlobC 20s ease-in-out infinite alternate" }} />
       </div>
-      <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-6 md:inset-x-10 md:bottom-8">
-        <span dir="ltr" className="nc-mono text-5xl font-medium leading-none md:text-7xl">
-          <span ref={numRef}>000</span>
-          <span style={{ color: ORANGE }}>%</span>
-        </span>
-        <div dir="ltr" className="nc-mono hidden w-[38vw] overflow-hidden whitespace-nowrap text-xs uppercase text-black/45 md:block">
-          <div className="inline-flex gap-8" style={{ animation: "ncMarq 14s linear infinite" }}>
-            {[...services, ...services].map((s, i) => <span key={i}>{s} ·</span>)}
-          </div>
+      <div data-box="" className="absolute left-0 top-0 overflow-hidden" style={{ width: 0, height: 0 }}>
+        <div data-cover="" className="absolute inset-0 bg-black">
+          <svg data-wire="" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" fill="none" stroke="rgba(255,255,255,.8)" strokeWidth="1">
+            {(["ring", "pill", "cap"] as const).map((name) => name === "ring"
+              ? <circle key={name} data-w={name} pathLength={1} strokeDasharray="0 1" strokeDashoffset="0" vectorEffect="non-scaling-stroke" style={{ transformBox: "fill-box", transformOrigin: "center", rotate: "-90deg" }} />
+              : <rect key={name} data-w={name} pathLength={1} strokeDasharray="1" strokeDashoffset="1" vectorEffect="non-scaling-stroke" />)}
+          </svg>
         </div>
+      </div>
+      <div data-corner="" className="absolute start-5 top-5 flex items-center gap-2.5 md:start-8 md:top-7">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10"><img src="/logo.png" alt="" width={512} height={262} className="h-3.5 w-auto" style={{ filter: "brightness(0) invert(1)" }} /></span>
+        <span dir="ltr" className="nc-latin text-[15px] font-semibold" style={{ letterSpacing: "-0.03em" }}>Shift Up</span>
+      </div>
+      <div data-corner="" className="absolute end-5 top-6 overflow-hidden md:end-8 md:top-8">
+        <p data-step="" className="flex items-center gap-2 text-[13px] font-medium md:text-sm">
+          <span dir="ltr" className="nc-mono text-[10px] text-white/45 md:text-[11px]">(01/03)</span>
+          <span>{c.intro[0]}</span>
+        </p>
+      </div>
+      <p data-corner="" className="nc-mono absolute bottom-6 start-5 text-[9px] font-medium uppercase leading-[1.5] text-white/85 md:bottom-8 md:start-8 md:text-[10px]">
+        {c.introLine.map((line) => <span key={line} className="block">{line}</span>)}
+      </p>
+      <div data-corner="" className="absolute bottom-3 end-5 md:bottom-4 md:end-8">
+        <p dir="ltr" className="flex items-start font-semibold leading-none" style={{ fontFamily: '"Inter Tight","Inter",sans-serif', fontSize: "clamp(4.2rem,9.4vw,9.5rem)", letterSpacing: "-0.045em", lineHeight: 1 }}>
+          <Digit at={0} /><Digit at={1} /><Digit at={2} />
+          <span className="ms-1 mt-[0.12em] text-[0.2em] font-medium" style={{ letterSpacing: 0 }}>%</span>
+        </p>
       </div>
     </div>
   );
@@ -369,7 +523,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
 /* ───────────────────────── Flying pointers ───────────────────────── */
 
-type Flyer = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; until: number; color: string; trail: number[]; speed: number };
+// Kept between pages, so the pointers carry on from where they were instead of jumping back.
+let flock: Flyer[] | null = null;
+type Flyer = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; until: number; color: string; trail: number[]; speed: number; heading: number; roll: number };
 
 /** Two pointer arrows wander across the page and leave a dashed, fading trail; now and then one heads for the mouse. */
 export function Flyers() {
@@ -388,15 +544,26 @@ export function Flyers() {
     };
     size();
     const small = () => w < 768;
-    const mk = (color: string, i: number): Flyer => ({ x: w * (0.3 + i * 0.4), y: h * (0.35 + i * 0.25), vx: i ? -120 : 140, vy: i ? 60 : -80, tx: w / 2, ty: h / 2, until: 0, color, trail: [], speed: 250 + i * 50 });
-    const flyers = [mk(PURPLE, 0), mk(ORANGE, 1)];
+    const mk = (color: string, i: number): Flyer => ({ x: w * (0.3 + i * 0.4), y: h * (0.35 + i * 0.25), vx: i ? -120 : 140, vy: i ? 60 : -80, tx: w / 2, ty: h / 2, until: 0, color, trail: [], speed: 250 + i * 50, heading: 0, roll: 0 });
+    const flyers = (flock ??= [mk(PURPLE, 0), mk(ORANGE, 1)]);
     const retarget = (f: Flyer, now: number) => {
       const chase = mx >= 0 && now - mouseAt < 2500 && Math.random() < 0.4;
       if (chase) { f.tx = mx + (Math.random() - 0.5) * 160; f.ty = my + (Math.random() - 0.5) * 160; }
       else { f.tx = w * (-0.05 + Math.random() * 1.1); f.ty = h * (0.04 + Math.random() * 0.92); }
       f.until = now + 2200 + Math.random() * 2600;
     };
-    const shape = (s: number) => { ctx.beginPath(); ctx.moveTo(17 * s, 0); ctx.lineTo(-13 * s, -11 * s); ctx.lineTo(-6 * s, 0); ctx.lineTo(-13 * s, 11 * s); ctx.closePath(); };
+    // A folded paper dart seen from above: two wings that meet on a centre crease. `roll` (-1…1) banks it,
+    // so the wing on the inside of a turn narrows and the other opens, and the two take different light.
+    const wing = (s: number, side: 1 | -1, roll: number) => {
+      const half = 12.5 * s * Math.max(0.18, 1 + side * roll * 0.85);
+      ctx.beginPath(); ctx.moveTo(19 * s, 0); ctx.lineTo(-14 * s, side * half); ctx.lineTo(-6.5 * s, 0); ctx.closePath();
+    };
+    const tone = (hex: string, amt: number) => {
+      const n = parseInt(hex.slice(1), 16);
+      const to = amt < 0 ? 0 : 255, k = Math.abs(amt);
+      const ch = (v: number) => Math.round(v + (to - v) * k);
+      return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+    };
     const frame = (_time: number, delta: number) => {
       if (document.hidden) return;
       const now = performance.now();
@@ -421,8 +588,29 @@ export function Flyers() {
         }
         ctx.setLineDash([]); ctx.globalAlpha = 1;
         const a = Math.atan2(f.vy, f.vx);
-        ctx.save(); ctx.translate(f.x + 9 * s, f.y + 13 * s); ctx.rotate(a); ctx.fillStyle = "rgba(70,70,70,.42)"; shape(s * 0.92); ctx.fill(); ctx.restore();
-        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a); ctx.fillStyle = f.color; shape(s); ctx.fill(); ctx.restore();
+        // Bank into the turn: how fast the heading changes decides the roll.
+        let turn = a - f.heading;
+        if (turn > Math.PI) turn -= Math.PI * 2; else if (turn < -Math.PI) turn += Math.PI * 2;
+        f.heading = a;
+        f.roll += (Math.max(-1, Math.min(1, (turn / Math.max(dt, 0.001)) * 0.38)) - f.roll) * Math.min(1, dt * 5);
+        // The shadow falls on the page below, soft and a little smaller; the dart floats above it.
+        ctx.save(); ctx.translate(f.x + 11 * s, f.y + 17 * s); ctx.rotate(a); ctx.scale(0.94, 0.78);
+        ctx.filter = "blur(1.6px)"; ctx.fillStyle = "rgba(40,40,40,.34)";
+        wing(s, -1, f.roll); ctx.fill(); wing(s, 1, f.roll); ctx.fill();
+        ctx.filter = "none"; ctx.restore();
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a);
+        // Lit wing, shaded wing, then the crease and a rim of light on the leading edge.
+        const lit = ctx.createLinearGradient(19 * s, 0, -14 * s, 0);
+        lit.addColorStop(0, tone(f.color, 0.34)); lit.addColorStop(1, f.color);
+        const shade = ctx.createLinearGradient(19 * s, 0, -14 * s, 0);
+        shade.addColorStop(0, tone(f.color, -0.12)); shade.addColorStop(1, tone(f.color, -0.46));
+        // Light comes from the top of the screen, so the wing that faces up is the bright one.
+        const top: 1 | -1 = Math.cos(a) >= 0 ? -1 : 1;
+        ctx.fillStyle = shade; wing(s, -top as 1 | -1, f.roll); ctx.fill();
+        ctx.fillStyle = lit; wing(s, top, f.roll); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 0.9 * s; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(19 * s, 0); ctx.lineTo(-6.5 * s, 0); ctx.stroke();
+        ctx.restore();
       }
     };
     const onMove = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; mouseAt = performance.now(); };
@@ -431,7 +619,68 @@ export function Flyers() {
     gsap.ticker.add(frame);
     return () => { gsap.ticker.remove(frame); window.removeEventListener("resize", size); window.removeEventListener("pointermove", onMove); };
   }, []);
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 h-full w-full" />;
+  return <canvas ref={ref} data-flyers="" aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 h-full w-full" />;
+}
+
+/**
+ * The pointer, the way a shared design file shows it: a coloured arrow (a hand over anything that can be
+ * pressed) with a name tag that trails behind it and sways. The tag reads "You", or whatever the thing under
+ * it says it does (`data-cursor="Open"`). Mouse only; touch and reduced motion keep the system cursor.
+ */
+export function Cursor() {
+  const c = useCopy();
+  const head = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const copy = useRef(c);
+  copy.current = c;
+  useEffect(() => {
+    const a = head.current, t = tag.current, label = text.current;
+    if (!a || !t || !label || prefersReduced() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const root = document.documentElement;
+    const tx = gsap.quickTo(t, "x", { duration: 0.5, ease: "power3.out" });
+    const ty = gsap.quickTo(t, "y", { duration: 0.5, ease: "power3.out" });
+    const sway = gsap.quickTo(t, "rotation", { duration: 0.6, ease: "power3.out" });
+    let lx = 0, shown = false, current = "", hand = false;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      if (!shown) { shown = true; root.classList.add("nc-has-cursor"); gsap.set([a, t], { autoAlpha: 1 }); gsap.set(t, { x: e.clientX, y: e.clientY }); lx = e.clientX; }
+      gsap.set(a, { x: e.clientX, y: e.clientY });
+      tx(e.clientX); ty(e.clientY);
+      sway(Math.max(-14, Math.min(14, (e.clientX - lx) * 0.8)));
+      lx = e.clientX;
+      const el = e.target instanceof Element ? e.target : null;
+      // Text fields keep the system I-beam; the arrow steps aside there.
+      a.style.opacity = el?.closest("input,textarea,select,[contenteditable]") ? "0" : "1";
+      const press = !!el?.closest("a[href],button,[role=button],[role=tab],[role=radio],label,summary");
+      if (press !== hand) { hand = press; a.dataset.hand = press ? "1" : "0"; }
+      const next = el?.closest<HTMLElement>("[data-cursor]")?.dataset.cursor || copy.current.you;
+      if (next !== current) {
+        current = next;
+        label.textContent = next;
+        gsap.fromTo(t, { scale: 0.8 }, { scale: 1, duration: 0.45, ease: "back.out(2.6)", overwrite: "auto" });
+      }
+    };
+    const still = window.setInterval(() => sway(0), 220);
+    const onLeave = () => { shown = false; gsap.set([a, t], { autoAlpha: 0 }); };
+    const onDown = () => gsap.fromTo(a, { scale: 0.82 }, { scale: 1, duration: 0.4, ease: "back.out(3)" });
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    document.addEventListener("pointerleave", onLeave);
+    return () => { window.clearInterval(still); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerdown", onDown); document.removeEventListener("pointerleave", onLeave); root.classList.remove("nc-has-cursor"); };
+  }, []);
+  const ink = "[&_path]:[paint-order:stroke] [&_path]:[stroke:#fff] [&_path]:[stroke-linejoin:round] [&_path]:[stroke-width:22px]";
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[130] max-md:hidden" style={{ color: ORANGE }}>
+      <div ref={head} data-hand="0" className="group invisible absolute left-0 top-0" style={{ filter: "drop-shadow(0 2px 3px rgba(0,0,0,.3))" }}>
+        <PiCursorFill className={`absolute -left-[3px] -top-[3px] h-[25px] w-[25px] overflow-visible group-data-[hand=1]:hidden ${ink}`} />
+        <PiHandPointingFill className={`absolute -left-[11px] -top-[3px] hidden h-[28px] w-[28px] overflow-visible group-data-[hand=1]:block ${ink}`} />
+      </div>
+      <div ref={tag} className="invisible absolute left-0 top-0 ms-[26px] mt-[22px] flex h-8 items-center whitespace-nowrap rounded-full px-3.5 text-[14px] font-semibold leading-none text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,.5)]" style={{ background: ORANGE, transformOrigin: "0% 0%" }}>
+        <span ref={text}>{c.you}</span>
+      </div>
+    </div>
+  );
 }
 
 /** The soft grey light that drifts behind the light part of the page, with a fine dot grain on top. */

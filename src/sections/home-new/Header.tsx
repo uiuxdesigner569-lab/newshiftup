@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SiWhatsapp } from "react-icons/si";
 import { useI18n } from "@/i18n";
-import { Link } from "@/lib/router-compat";
+import { Link, useLocation } from "@/lib/router-compat";
 import { PURPLE, WHATSAPP, gsap, prefersReduced, to, useCopy, ThemeToggle } from "./shared";
 
 /**
@@ -20,6 +20,10 @@ export function Header() {
   const c = useCopy();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const slab = useRef<HTMLSpanElement>(null);
+  const [path] = useLocation();
+  const [hover, setHover] = useState(-1);
   const links = [
     { label: t.nav.about, href: to("/about") },
     { label: t.nav.services, href: to("/services") },
@@ -27,6 +31,25 @@ export function Header() {
     { label: t.nav.contact, href: to("/contact") },
   ];
   const other = lang === "ar" ? "en" : "ar";
+  const current = links.findIndex((l) => path === l.href || path.startsWith(`${l.href}/`));
+  const on = hover >= 0 ? hover : current;
+
+  // One white slab sits under the current page's link and slides to whichever link the pointer is over.
+  useEffect(() => {
+    const nav = navRef.current, el = slab.current;
+    if (!nav || !el) return;
+    const place = (instant: boolean) => {
+      const target = nav.querySelectorAll<HTMLElement>("a")[on];
+      if (!target) { gsap.to(el, { autoAlpha: 0, scale: 0.6, duration: 0.25, overwrite: true }); return; }
+      const hidden = gsap.getProperty(el, "opacity") === 0;
+      gsap.to(el, { x: target.offsetLeft, width: target.offsetWidth, autoAlpha: 1, scale: 1, duration: instant || hidden || prefersReduced() ? 0 : 0.5, ease: "ncOut", overwrite: true });
+    };
+    place(false);
+    // Link widths change when the web font lands or the bar is resized.
+    const ro = new ResizeObserver(() => place(true));
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [on, lang]);
 
   useEffect(() => {
     const el = menuRef.current;
@@ -51,7 +74,7 @@ export function Header() {
 
   return (
     <>
-      <header className="nc-late pointer-events-none fixed inset-x-0 top-0 z-50 text-white">
+      <header data-head="" className="pointer-events-none fixed inset-x-0 top-0 z-50 text-white">
         <div className="h-2.5 bg-black md:h-3" />
         <div className="pointer-events-auto absolute start-0 top-0 flex h-[58px] w-[84px] items-center justify-center rounded-ee-[24px] bg-black pt-1.5 md:h-[66px] md:w-[98px]">
           <Link href={to("/")} aria-label={t.nav.home} className="cursor-pointer">
@@ -61,9 +84,11 @@ export function Header() {
           <Corner className="start-0 top-full" flip={isRTL} />
         </div>
         <div className="pointer-events-auto absolute end-0 top-0 flex h-[58px] items-center gap-2 rounded-es-[24px] bg-black pe-2.5 ps-4 pt-1.5 md:h-[66px] md:gap-1 md:pe-3 md:ps-6">
-          <nav className="hidden items-center md:flex" aria-label={c.menu}>
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} className="cursor-pointer px-3.5 py-2 text-[13px] font-medium text-white/75 transition-colors duration-200 hover:text-white">
+          <nav ref={navRef} className="relative hidden items-center md:flex" aria-label={c.menu} onPointerLeave={() => setHover(-1)}>
+            <span ref={slab} aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 -mt-[17px] h-[34px] rounded-full bg-[#efefed]" style={{ opacity: 0, visibility: "hidden" }} />
+            {links.map((l, i) => (
+              <Link key={l.href} href={l.href} aria-current={i === current ? "page" : undefined} data-on={i === on ? "1" : "0"} onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(-1)} className="relative flex cursor-pointer items-center gap-2 px-3.5 py-2 text-[13px] font-medium text-white/75 transition-colors duration-200 data-[on=1]:text-black">
+                {i === current && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: PURPLE }} />}
                 {l.label}
               </Link>
             ))}
@@ -81,7 +106,7 @@ export function Header() {
         </div>
       </header>
 
-      <a href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={c.whatsapp} className="nc-late fixed bottom-0 end-0 z-50 flex h-[58px] w-[62px] cursor-pointer items-center justify-center rounded-ss-[24px] bg-black text-white transition-colors duration-200 hover:text-[#25D366] md:h-[64px] md:w-[70px]">
+      <a href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={c.whatsapp} data-foot="" className="fixed bottom-0 end-0 z-50 flex h-[58px] w-[62px] cursor-pointer items-center justify-center rounded-ss-[24px] bg-black text-white transition-colors duration-200 hover:text-[#25D366] md:h-[64px] md:w-[70px]">
         <SiWhatsapp className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-full end-0 h-6 w-6" style={{ background: `radial-gradient(circle at ${isRTL ? "100%" : "0%"} 0%, transparent 23.4px, #000 24px)` }} />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0 end-full h-6 w-6" style={{ background: `radial-gradient(circle at ${isRTL ? "100%" : "0%"} 0%, transparent 23.4px, #000 24px)` }} />

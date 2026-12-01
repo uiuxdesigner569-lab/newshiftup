@@ -1,16 +1,26 @@
-import { useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Flip } from "gsap/Flip";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies, type CaseStudy } from "@/data/caseStudies";
-import { Name, PageHero, Pill, Shell } from "@/sections/home-new/Shell";
-import { ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP, useReveal } from "@/sections/home-new/shared";
+import { BigTitle, Crumbs, Name, Shell } from "@/sections/home-new/Shell";
+import { Faq } from "@/sections/home-new/sections";
+import { ORANGE, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+
+if (typeof window !== "undefined") gsap.registerPlugin(Flip);
 
 /**
- * Case studies, in the new design: five featured projects told one per row, then the whole
- * collection as a grid. Same projects and copy as the old page (useCaseStudies, t.caseStudiesPage).
+ * Case studies as a shelf you can search: one very large title with the count on its shoulder, a tool bar
+ * (search, count, filter and sort, two or three columns), then every project as a card. Cards re-flow with
+ * Flip when the list changes, and the columns trail each other for a moment while the page is scrolled.
  */
 
-/** A project cover in a rounded frame tinted with the client's colour; the picture drifts inside the frame on scroll. */
+const WORDS = {
+  en: { search: "Search projects…", unit: "projects", filter: "Filter", sort: "Sort by", sorts: ["Featured", "Newest", "A to Z"], category: "Category", all: "All", reset: "Reset all", none: "Nothing matches that search yet.", explore: "Explore", two: "Two columns", three: "Three columns" },
+  ar: { search: "ابحث في المشاريع…", unit: "مشروعًا", filter: "تصفية", sort: "ترتيب حسب", sorts: ["المميّزة", "الأحدث", "أبجديًا"], category: "التصنيف", all: "الكل", reset: "إعادة الضبط", none: "لا توجد مشاريع تطابق هذا البحث.", explore: "استكشف", two: "عمودان", three: "ثلاثة أعمدة" },
+};
+
+/** A project cover in a rounded frame tinted with the client's colour. */
 export function Cover({ study, className = "", eager = false }: { study: CaseStudy; className?: string; eager?: boolean }) {
   return (
     <span className={`relative block overflow-hidden ${className}`} style={{ background: study.brandColor }}>
@@ -19,124 +29,188 @@ export function Cover({ study, className = "", eager = false }: { study: CaseStu
   );
 }
 
-function Body() {
-  const { t, isRTL } = useI18n();
-  const p = t.caseStudiesPage;
-  const all = useCaseStudies();
-  const featured = all.slice(0, 5);
-  const root = useRef<HTMLDivElement>(null);
-  useReveal(root);
+const Dots = ({ n }: { n: number }) => (
+  <span aria-hidden="true" className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${n}, 4px)` }}>
+    {Array.from({ length: n * 2 }, (_, i) => <span key={i} className="h-1 w-1 rounded-[1px] bg-current" />)}
+  </span>
+);
 
+function Body() {
+  const { t, isRTL, lang } = useI18n();
+  const c = useCopy();
+  const w = WORDS[lang === "ar" ? "ar" : "en"];
+  const p = t.caseStudiesPage;
+  const terms = t.projectPage.terms as Record<string, string>;
+  const all = useCaseStudies();
+  const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const flip = useRef<Flip.FlipState | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState(0);
+  const [cat, setCat] = useState("");
+  const [cols, setCols] = useState(3);
+  const [open, setOpen] = useState(false);
+
+  const cats = useMemo(() => Array.from(new Set(all.map((s) => s.category).filter(Boolean))) as string[], [all]);
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const hit = all.filter((s) => (!cat || s.category === cat) && (!q || [s.title, s.tagline, s.client, ...s.services].join(" ").toLowerCase().includes(q)));
+    if (sort === 1) return [...hit].sort((a, b) => Number(b.year) - Number(a.year));
+    if (sort === 2) return [...hit].sort((a, b) => a.title.localeCompare(b.title));
+    return hit;
+  }, [all, query, sort, cat]);
+
+  // Remember where every card is before the list changes, then let Flip carry each one to its new place.
+  const change = (fn: () => void) => { if (!prefersReduced() && root.current) flip.current = Flip.getState(root.current.querySelectorAll("[data-card]")); fn(); };
+  useLayoutEffect(() => {
+    const state = flip.current;
+    flip.current = null;
+    if (!state) return;
+    Flip.from(state, {
+      duration: 0.75, ease: "ncInOut", stagger: 0.018, absolute: true, scale: true,
+      onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "ncOut", stagger: 0.03 }),
+      onComplete: () => ScrollTrigger.refresh(),
+    });
+  }, [list, cols]);
+
+  // The filter sheet drops out of the tool bar.
+  useGSAP(() => {
+    const el = panel.current;
+    if (!el) return;
+    if (open) gsap.fromTo(el, { display: "block", autoAlpha: 0, y: -14, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: prefersReduced() ? 0 : 0.45, ease: "ncOut" });
+    else gsap.to(el, { autoAlpha: 0, y: -10, scale: 0.97, duration: prefersReduced() ? 0 : 0.22, ease: "power2.in", onComplete: () => gsap.set(el, { display: "none" }) });
+  }, { dependencies: [open] });
+
+  // While the page moves, each column trails by its own amount and its frames stretch a little, then everything settles.
   useGSAP(() => {
     const el = root.current;
-    if (!el || prefersReduced()) return;
-    // Featured rows: the frame opens like a shutter and the giant number slides past behind it.
-    gsap.utils.toArray<HTMLElement>("[data-row]", el).forEach((row) => {
-      const frame = row.querySelector<HTMLElement>("[data-frame]");
-      const num = row.querySelector<HTMLElement>("[data-num]");
-      if (frame) gsap.fromTo(frame, { clipPath: "inset(14% 8% 14% 8% round 30px)" }, { clipPath: "inset(0% 0% 0% 0% round 30px)", ease: "none", scrollTrigger: { trigger: row, start: "top 92%", end: "top 40%", scrub: 0.6 } });
-      if (num) gsap.fromTo(num, { yPercent: 40 }, { yPercent: -40, ease: "none", scrollTrigger: { trigger: row, start: "top bottom", end: "bottom top", scrub: 0.6 } });
+    if (!el || prefersReduced() || window.innerWidth < 768) return;
+    const cards = gsap.utils.toArray<HTMLElement>("[data-lag]", el);
+    const weight = [0.55, 1.2, 0.85];
+    const move = cards.map((card) => gsap.quickTo(card, "y", { duration: 0.7, ease: "power3.out" }));
+    const pull = cards.map((card) => gsap.quickTo(card.firstElementChild, "scaleY", { duration: 0.55, ease: "power3.out" }));
+    const rest = () => cards.forEach((_, i) => { move[i](0); pull[i](1); });
+    const st = ScrollTrigger.create({
+      trigger: el.querySelector("[data-grid]"), start: "top bottom", end: "bottom top",
+      onUpdate: (self) => {
+        const v = self.getVelocity();
+        cards.forEach((card, i) => {
+          const k = weight[(i % cols) % 3];
+          card.firstElementChild?.setAttribute("style", `transform-origin:50% ${v > 0 ? 0 : 100}%;will-change:transform`);
+          move[i](Math.max(-110, Math.min(110, v * 0.03 * k)));
+          pull[i](1 + Math.min(0.14, (Math.abs(v) / 12000) * k));
+        });
+      },
     });
-  }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
+    ScrollTrigger.addEventListener("scrollEnd", rest);
+    return () => { st.kill(); ScrollTrigger.removeEventListener("scrollEnd", rest); };
+  }, { scope: root, dependencies: [list, cols], revertOnUpdate: true });
+
+  // Arrival: the tool bar first, then the cards grow up from small, and the title rises over them.
+  useEntrance(root, (tl) => {
+    tl.fromTo("[data-bar]", { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "ncOut" }, 0)
+      .fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0.15)
+      .fromTo("[data-card]", { autoAlpha: 0, scale: 0.22, y: 160, transformOrigin: "50% 100%" }, { autoAlpha: 1, scale: 1, y: 0, duration: 1.2, ease: "ncOut", stagger: 0.08, clearProps: "transform" }, 0.25)
+      .fromTo("[data-big] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.5)
+      .fromTo("[data-count]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2.4)" }, 1.15)
+      .fromTo("[data-lede]", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut" }, 1.05);
+  });
+
+  const active = (cat ? 1 : 0) + (sort ? 1 : 0);
+  const chip = (on: boolean) => `nc-mono flex h-9 cursor-pointer items-center !rounded-full px-3.5 text-[10px] font-medium uppercase transition-colors duration-200 md:text-[11px] ${on ? "bg-black text-white" : "bg-black/[0.06] text-black/70 hover:bg-black/[0.12]"}`;
 
   return (
     <div ref={root}>
-      <PageHero crumb={t.nav.caseStudies} titleClass="text-[clamp(3.2rem,11vw,11rem)] leading-[0.95]" title={<><span className="block">{p.heroTitleA}</span><span className="block"><Pill>{p.heroTitleB}</Pill></span></>}>
-        <div className="mt-10 grid gap-8 md:mt-14 md:grid-cols-[0.7fr_1fr_1fr] md:gap-12">
-          <div className="nc-late">
-            <p className="flex items-baseline gap-3">
-              <span dir="ltr" className="nc-tight text-[4.4rem] font-medium leading-[0.8] md:text-[6.4rem]">{pad2(all.length)}</span>
-              <span className="nc-mono text-[11px] font-medium uppercase text-black/60 md:text-xs">{p.heroEyebrow}</span>
-            </p>
-            <p className="mt-5 max-w-[18rem] text-[15px] font-medium leading-snug">{p.heroCaption}</p>
+      <section className="relative z-10 px-5 pb-6 pt-28 md:px-12 md:pb-8 md:pt-40">
+        <div className="mx-auto max-w-[1500px]">
+          <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: t.nav.caseStudies }]} />
+          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 md:mt-7">
+            <BigTitle text={t.nav.caseStudies} count={pad2(all.length)} className={isRTL ? "text-[clamp(3rem,10vw,10.5rem)] !leading-[1.25]" : "text-[clamp(2.9rem,10vw,10.5rem)]"} />
+            <p data-in="" data-lede="" className="max-w-[19rem] pb-2 text-[13px] leading-snug text-black/65 md:pb-5 md:text-sm">{p.heroCaption}</p>
           </div>
-          <p className="nc-late text-[15px] leading-snug text-black/70 md:text-[17px]">{p.heroP1}</p>
-          <p className="nc-late text-[15px] leading-snug text-black/70 md:text-[17px]">{p.heroP2}</p>
-        </div>
-      </PageHero>
 
-      {/* 01 Selected work */}
-      <section className="relative z-10 px-6 py-16 md:px-12 md:py-24 [overflow-x:clip]">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div data-reveal=""><SectionTag n={1}>{p.selectedEyebrow}</SectionTag></div>
-              <Split className="nc-tight mt-6 text-[clamp(2.8rem,6.6vw,6.2rem)] font-normal leading-[0.98]">
-                <span className="block">{p.selectedTitleA}</span>
-                <span className="block" style={{ color: ORANGE }}>{p.selectedTitleB}</span>
-              </Split>
+          {/* Tool bar */}
+          <div data-in="" data-bar="" className="relative z-30 mt-7 md:mt-9">
+            <div className="flex flex-wrap items-center gap-2 rounded-[26px] bg-black/[0.05] p-1.5 md:flex-nowrap md:rounded-full">
+              <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-black/[0.06] px-4 md:max-w-[300px]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-black/45" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+                <input type="search" value={query} onChange={(e) => change(() => setQuery(e.target.value))} placeholder={w.search} aria-label={w.search} className="h-full w-full min-w-0 bg-transparent text-[13px] text-black placeholder:text-black/40 focus:outline-none" />
+              </label>
+              <p className="nc-mono flex items-center gap-2 px-2 text-[10px] font-medium uppercase text-black/60 md:text-[11px]">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: ORANGE }} />
+                <span dir="ltr">{pad2(list.length)}</span> {w.unit}
+              </p>
+              <span className="flex-1 max-md:hidden" />
+              <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="nc-mono flex h-11 cursor-pointer items-center gap-2.5 !rounded-full px-4 text-[10px] font-medium uppercase text-black transition-colors duration-200 hover:bg-black/[0.07] md:text-[11px]">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h2M10 16h10" /><circle cx="16" cy="8" r="2" /><circle cx="8" cy="16" r="2" /></svg>
+                {w.filter}
+                {active > 0 && <span className="nc-keep flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] text-white" style={{ background: ORANGE }}>{active}</span>}
+              </button>
+              <div className="flex items-center gap-1 max-md:hidden" role="group" aria-label={w.two + " / " + w.three}>
+                {[2, 3].map((n) => (
+                  <button key={n} type="button" onClick={() => change(() => setCols(n))} aria-pressed={cols === n} aria-label={n === 2 ? w.two : w.three} className={`flex h-11 w-11 cursor-pointer items-center justify-center !rounded-full transition-colors duration-200 ${cols === n ? "bg-black text-white" : "text-black/55 hover:bg-black/[0.07]"}`}><Dots n={n} /></button>
+                ))}
+              </div>
             </div>
-            <p data-reveal="" className="max-w-[24rem] text-[15px] leading-snug text-black/70 md:pb-3 md:text-[17px]">{p.selectedDesc}</p>
+            <div ref={panel} className="absolute end-0 top-full z-30 mt-2 hidden w-[min(100%,440px)] rounded-[26px] border border-black/10 bg-white p-5 shadow-[0_30px_60px_-24px_rgba(0,0,0,.35)]" style={{ transformOrigin: isRTL ? "0% 0%" : "100% 0%" }}>
+              <p className="nc-mono text-[10px] font-medium uppercase text-black/50">{w.sort}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {w.sorts.map((label, i) => <button key={label} type="button" onClick={() => change(() => setSort(i))} aria-pressed={sort === i} className={chip(sort === i)}>{label}</button>)}
+              </div>
+              <p className="nc-mono mt-5 text-[10px] font-medium uppercase text-black/50">{w.category}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <button type="button" onClick={() => change(() => setCat(""))} aria-pressed={!cat} className={chip(!cat)}>{w.all}</button>
+                {cats.map((key) => <button key={key} type="button" onClick={() => change(() => setCat(key))} aria-pressed={cat === key} className={chip(cat === key)}>{terms[key] ?? key}</button>)}
+              </div>
+              <button type="button" onClick={() => change(() => { setCat(""); setSort(0); setQuery(""); })} className="nc-mono mt-5 cursor-pointer text-[10px] font-medium uppercase text-black/55 underline decoration-black/25 underline-offset-4 transition-colors duration-200 hover:text-black">{w.reset}</button>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <div className="mt-12 flex flex-col gap-16 md:mt-20 md:gap-28">
-            {featured.map((study, i) => (
-              <article key={study.slug} data-row="" className={`relative grid items-center gap-7 md:gap-14 ${i % 2 ? "md:grid-cols-[0.8fr_1.2fr]" : "md:grid-cols-[1.2fr_0.8fr]"}`}>
-                <span data-num="" aria-hidden="true" dir="ltr" className={`nc-tight pointer-events-none absolute -top-10 z-0 text-[clamp(8rem,22vw,20rem)] font-semibold leading-none text-black/[0.06] max-md:hidden ${i % 2 ? "start-[-2%]" : "end-[-2%]"}`}>{pad2(i + 1)}</span>
-                <Link href={to(`/case-studies/${study.slug}`)} aria-label={study.title} className={`group relative z-10 block cursor-pointer ${i % 2 ? "md:order-2" : ""}`}>
-                  <span data-frame="" className="block" style={{ clipPath: "inset(0% 0% 0% 0% round 30px)" }}>
-                    <Cover study={study} eager={i === 0} className="aspect-[16/11]" />
-                  </span>
-                  <span className="nc-keep nc-mono pointer-events-none absolute bottom-4 end-4 flex h-12 items-center gap-2 rounded-full px-5 text-[11px] font-medium uppercase text-white opacity-0 transition-[opacity,translate] duration-300 group-hover:translate-y-0 group-hover:opacity-100 max-md:hidden md:translate-y-2" style={{ background: ORANGE }}>{p.viewCaseStudy} <span className="rtl:-scale-x-100">→</span></span>
-                </Link>
-                <div data-reveal="" className="relative z-10">
-                  <p className="nc-mono flex items-center gap-2.5 text-[11px] font-medium uppercase text-black/55">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: study.brandColor }} />
-                    {pad2(i + 1)} / {pad2(featured.length)}
-                  </p>
-                  <h3 className="nc-tight mt-4 text-[clamp(2.2rem,4.6vw,4.4rem)] font-medium leading-[1.02]"><Name>{study.title}</Name></h3>
-                  <p className="mt-3 text-lg font-medium leading-snug md:text-xl" style={{ color: PURPLE }}>{study.tagline}</p>
-                  <p className="mt-4 line-clamp-4 max-w-[30rem] text-[15px] leading-snug text-black/70">{study.overview}</p>
-                  <ul className="mt-5 flex flex-wrap gap-1.5">
-                    {study.services.slice(0, 4).map((service) => <li key={service} className="nc-mono rounded-full border border-black/25 px-3 py-2 text-[10px] font-medium uppercase md:text-[11px]">{service}</li>)}
-                  </ul>
-                  <Link href={to(`/case-studies/${study.slug}`)} className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
-                    {p.viewCaseStudy}
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
-                  </Link>
+      {/* Shelf */}
+      <section className="relative z-10 px-5 pb-20 md:px-12 md:pb-28">
+        <div data-grid="" className={`mx-auto grid max-w-[1500px] grid-cols-1 gap-x-4 gap-y-9 md:gap-x-5 md:gap-y-12 ${cols === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+          {list.map((study, i) => (
+            <Link key={study.slug} href={to(`/case-studies/${study.slug}`)} data-in="" data-card="" data-flip-id={study.slug} data-cursor={c.open} className="group block min-w-0 cursor-pointer">
+              <div data-lag="">
+                <div style={{ willChange: "transform" }}>
+                  <div className="relative overflow-hidden rounded-[18px] md:rounded-[22px]" style={{ background: study.brandColor, aspectRatio: "1.6" }}>
+                    <img src={study.image} alt="" loading={i < 6 ? "eager" : "lazy"} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06]" />
+                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    {study.category && <span className="nc-keep nc-mono absolute start-3 top-3 -translate-y-2 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-medium uppercase text-black opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 md:text-[10px]">{terms[study.category] ?? study.category}</span>}
+                    <span className="nc-keep nc-mono absolute bottom-3 start-3 flex h-9 translate-y-3 items-center gap-2 rounded-full bg-white pe-1.5 ps-3.5 text-[10px] font-medium uppercase text-black opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                      {w.explore}
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: ORANGE }}>{isRTL ? "↖" : "↗"}</span>
+                    </span>
+                    <span dir="ltr" className="nc-keep nc-mono absolute bottom-3 end-3 flex h-9 min-w-9 translate-y-3 items-center justify-center rounded-full bg-black px-2.5 text-[10px] font-medium text-white opacity-0 transition-[opacity,transform] delay-75 duration-300 group-hover:translate-y-0 group-hover:opacity-100">{pad2(Number(study.num))}</span>
+                  </div>
                 </div>
-              </article>
-            ))}
-          </div>
+                <div className="mt-3.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="relative h-[1.45em] overflow-hidden text-[17px] font-medium leading-[1.45] md:text-[19px]">
+                      <span className="block truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full"><Name>{study.title}</Name></span>
+                      <span aria-hidden="true" className="absolute inset-x-0 top-full block truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full" style={{ color: ORANGE }}>{p.viewCaseStudy}</span>
+                    </h2>
+                    <p className="nc-mono mt-1 truncate text-[10px] uppercase text-black/50 md:text-[11px]">{study.services.slice(0, 3).join(" · ")}</p>
+                  </div>
+                  <span dir="ltr" className="nc-keep nc-mono mt-0.5 flex h-8 shrink-0 items-center gap-2 rounded-full bg-black pe-3 ps-1.5 text-[11px] font-medium text-white">
+                    <span className="h-5 w-5 rounded-[6px]" style={{ background: ORANGE }} />
+                    {study.year}
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
         </div>
+        {!list.length && <p className="mx-auto max-w-[1500px] py-20 text-center text-lg text-black/55">{w.none}</p>}
       </section>
 
-      {/* 02 The complete work */}
-      <section className="relative z-10 px-6 pb-28 pt-16 md:px-12 md:pb-40 md:pt-24">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div data-reveal=""><SectionTag n={2}>{p.allEyebrow}</SectionTag></div>
-              <Split className="nc-tight mt-6 text-[clamp(2.8rem,6.6vw,6.2rem)] font-normal leading-[0.98]">
-                <span className="block">{p.allTitleA}</span>
-                <span className="block" style={{ color: PURPLE }}>{p.allTitleB}</span>
-              </Split>
-            </div>
-            <p data-reveal="" className="max-w-[24rem] text-[15px] leading-snug text-black/70 md:pb-3 md:text-[17px]">{p.allDesc}</p>
-          </div>
-          <div className="mt-10 grid gap-x-4 gap-y-9 sm:grid-cols-2 md:mt-16 md:gap-x-5 md:gap-y-12 lg:grid-cols-3">
-            {all.map((study, i) => (
-              <Link key={study.slug} data-reveal="" href={to(`/case-studies/${study.slug}`)} className="group block cursor-pointer">
-                <span className="relative block">
-                  <Cover study={study} className="aspect-[4/3] rounded-[26px]" />
-                  <span aria-hidden="true" className="nc-keep absolute end-3 top-3 flex h-11 w-11 scale-0 items-center justify-center rounded-full text-white transition-transform duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] group-hover:scale-100 group-focus-visible:scale-100" style={{ background: ORANGE }}>{isRTL ? "↖" : "↗"}</span>
-                </span>
-                <span className="mt-4 flex items-start gap-3">
-                  <span dir="ltr" className="nc-mono pt-1.5 text-[11px] font-medium text-black/50">{pad2(i + 1)}</span>
-                  <span className="min-w-0">
-                    <span className="nc-tight block text-[1.5rem] font-medium leading-[1.1] md:text-[1.75rem]"><Name>{study.title}</Name></span>
-                    <span className="mt-1.5 block text-sm leading-snug text-black/60 md:text-[15px]">{study.tagline}</span>
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Faq n={1} />
     </div>
   );
 }
 
 export default function WorkNew() {
-  return <Shell reach={3}><Body /></Shell>;
+  return <Shell reach={2} scene="work"><Body /></Shell>;
 }
