@@ -155,7 +155,7 @@ export function ServicesSection() {
           {/* ── Stage: the service's name, stack and number fall and pile up ── */}
           <div
             ref={stageRef}
-            className="relative h-[300px] overflow-hidden border-b border-white/20 lg:h-auto lg:min-h-[420px]"
+            className="relative h-[250px] overflow-hidden border-b border-white/20 lg:h-auto lg:min-h-[420px]"
             aria-live="polite"
           >
             <p className="sr-only">

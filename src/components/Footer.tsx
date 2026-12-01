@@ -22,8 +22,8 @@ export const Footer = forwardRef<HTMLElement>((_props, ref) => {
       data-testid="footer"
     >
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-brand opacity-50" />
-      <div className="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
-        <div className="col-span-1 md:col-span-2">
+      <div className="container mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10 md:gap-12 mb-12">
+        <div className="col-span-2">
           <Link href="/">
             <img
               src={logoPath}
@@ -57,7 +57,7 @@ export const Footer = forwardRef<HTMLElement>((_props, ref) => {
           <h4 className="text-white font-bold mb-4 tracking-wider uppercase text-sm">
             {t.footer.quickLinks}
           </h4>
-          <div className="flex flex-col gap-3 text-sm text-white/50">
+          <div className="flex flex-col gap-0 md:gap-3 text-sm text-white/50">
             {quickLinks.map((link) => (
               <Link
                 key={link.href}
@@ -74,7 +74,7 @@ export const Footer = forwardRef<HTMLElement>((_props, ref) => {
           <h4 className="text-white font-bold mb-4 tracking-wider uppercase text-sm">
             {t.footer.servicesTitle}
           </h4>
-          <div className="flex flex-col gap-3 text-sm text-white/50">
+          <div className="flex flex-col gap-0 md:gap-3 text-sm text-white/50">
             {t.footer.serviceLinks.map((label) => (
               <Link
                 key={label}

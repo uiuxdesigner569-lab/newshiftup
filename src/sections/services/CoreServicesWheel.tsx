@@ -54,7 +54,9 @@ export function CoreServicesWheel({
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const st = ScrollTrigger.create({
         trigger: root.current,
-        start: "center center",
+        // Phones: the section is nearly a full screen tall, so pin it just below the
+        // fixed navbar instead of centring it (which pushed the heading under the bar).
+        start: () => (window.innerWidth < 768 ? "top 88px" : "center center"),
         end: () => `+=${items.length * window.innerHeight * 0.3}`,
         pin: true,
         scrub: reduced ? true : 0.5,
@@ -99,22 +101,22 @@ export function CoreServicesWheel({
   return (
     <section
       ref={root}
-      className="relative overflow-hidden border-y border-border bg-card/20 py-16 md:py-20"
+      className="relative overflow-hidden border-y border-border bg-card/20 py-8 md:py-20"
     >
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.12] blur-[140px]"
         style={{ background: GRAD }}
         aria-hidden="true"
       />
-      <div className="container relative mx-auto flex flex-col justify-center gap-6 px-6 lg:grid lg:grid-cols-[0.75fr_1.4fr_0.95fr] lg:items-center lg:gap-10 lg:px-20">
+      <div className="container relative mx-auto flex flex-col justify-center gap-4 px-6 md:gap-6 lg:grid lg:grid-cols-[0.75fr_1.4fr_0.95fr] lg:items-center lg:gap-10 lg:px-20">
         <header>
-          <div className="mb-5 flex items-center gap-3 text-accent">
+          <div className="mb-5 hidden items-center gap-3 text-accent md:flex">
             <span className="h-px w-10 bg-current" aria-hidden="true" />
             <span className="text-xs font-bold uppercase tracking-[0.4em]">{copy.eyebrow}</span>
           </div>
-          <h2 className="text-4xl font-black leading-[0.92] tracking-tighter md:text-6xl xl:text-7xl">
-            <span className="block">{copy.headingTop}</span>
-            <span className="text-gradient block">{copy.headingBottom}</span>
+          <h2 className="text-3xl font-black leading-[0.92] tracking-tighter md:text-6xl xl:text-7xl">
+            <span className="md:block">{copy.headingTop}</span>{" "}
+            <span className="text-gradient md:block">{copy.headingBottom}</span>
           </h2>
           <p className="mt-6 hidden max-w-xs text-base leading-relaxed text-muted-foreground xl:block">
             {copy.lede}
@@ -123,7 +125,7 @@ export function CoreServicesWheel({
 
         {/* Wheel */}
         <div
-          className="relative h-[34vh] lg:h-[54vh]"
+          className="relative h-[26vh] md:h-[34vh] lg:h-[54vh]"
           style={{
             perspective: "900px",
             maskImage: "linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent)",
@@ -153,15 +155,15 @@ export function CoreServicesWheel({
               <span className="text-white/25"> / {n2(items.length)}</span>
             </span>
           </div>
-          <h3 className="wc-in mt-6 text-3xl font-black leading-[1.05] tracking-tight md:text-4xl">
+          <h3 className="wc-in mt-4 text-2xl font-black leading-[1.05] tracking-tight md:mt-6 md:text-4xl">
             {A.name}
           </h3>
-          <p className="wc-in mt-4 min-h-[5.5rem] max-w-sm text-base leading-relaxed text-white/60 md:text-lg">
+          <p className="wc-in mt-3 min-h-[4.5rem] max-w-sm text-base leading-relaxed text-white/60 md:mt-4 md:min-h-[5.5rem] md:text-lg">
             {A.desc}
           </p>
           <Link
             href="/contact"
-            className="mt-6 inline-flex items-center gap-2 border-b border-[#FF6B35] pb-1 text-sm font-bold text-[#FF6B35]"
+            className="mt-4 inline-flex items-center gap-2 border-b border-[#FF6B35] pb-1 text-sm font-bold text-[#FF6B35] md:mt-6"
           >
             {ctaLabel}
             <ArrowForward className="size-4" />

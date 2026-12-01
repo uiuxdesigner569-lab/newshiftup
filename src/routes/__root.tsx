@@ -222,6 +222,24 @@ function AppShell() {
     ScrollTrigger.refresh();
   }, [lang]);
 
+  // Web fonts (the Arabic set above all) can finish loading after the pinned
+  // sections were measured, which moves everything below them. Measure again
+  // whenever a batch of fonts lands so pins start exactly where they should.
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts?.addEventListener) return;
+    let timer = 0;
+    const onFontsLoaded = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+    };
+    fonts.addEventListener("loadingdone", onFontsLoaded);
+    return () => {
+      window.clearTimeout(timer);
+      fonts.removeEventListener("loadingdone", onFontsLoaded);
+    };
+  }, []);
+
   return (
     <DirectionProvider dir={dir}>
       <TooltipProvider>

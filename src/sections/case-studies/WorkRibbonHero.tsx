@@ -260,12 +260,16 @@ export function WorkRibbonHero() {
     const l1 = l1Ref.current, l2 = l2Ref.current, cap = capRef.current, bot = stage.querySelector<HTMLElement>(".wr-bot");
     const render = () => {
       const rise = 1 - out(span(p, 0, 0.12));
-      const run = mix(-50, 76, span(p, 0, 0.58));
-      if (l1) l1.style.transform = `translate3d(${run}vw,${rise * 34}vh,0)`;
-      if (l2) l2.style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
+      // Phones: start with the title readable and close to its resting place, so the
+      // first screen is not half-empty and the caption stays clear of the bottom bar.
+      const narrow = asp < 0.9;
+      const drop = rise * (narrow ? 12 : 34);
+      const run = mix(narrow ? -12 : -50, narrow ? 112 : 76, span(p, 0, 0.58));
+      if (l1) l1.style.transform = `translate3d(${run}vw,${drop}vh,0)`;
+      if (l2) l2.style.transform = `translate3d(${-run}vw,${drop}vh,0)`;
       if (cap) {
         cap.style.opacity = String(1 - span(p, 0.52, 0.57));
-        cap.style.transform = `translate(0,calc(-50% + ${rise * 34}vh))`;
+        cap.style.transform = `translate(0,calc(-50% + ${drop}vh))`;
       }
       if (bot) {
         const o = extra > 0 ? 1 - span(p, 0.6, 0.7) : 1;

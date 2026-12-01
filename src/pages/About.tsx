@@ -237,7 +237,7 @@ export default function About() {
 
       {/* ─── HERO ─── */}
       <section
-        className="relative min-h-[72vh] md:min-h-[100dvh] flex flex-col justify-end overflow-hidden"
+        className={`relative ${isRTL ? "min-h-[560px]" : "min-h-[660px]"} md:min-h-[100dvh] flex flex-col justify-end overflow-hidden`}
         data-testid="section-about-hero"
       >
         {/* Floating photo cards — overlapping the wordmark */}
@@ -245,8 +245,7 @@ export default function About() {
 
           {/* Card TL — small portrait */}
           <div
-            className="photo-card absolute"
-            style={{ top: "13%", left: "5%", width: 130, height: 170 }}
+            className="photo-card absolute left-[5%] top-[172px] h-[124px] w-[94px] md:top-[13%] md:h-[170px] md:w-[130px]"
           >
             <div className="w-full h-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative"
               style={{ background: "linear-gradient(145deg, #1a0a2e 0%, #3D136C 40%, #050505 100%)" }}>
@@ -264,8 +263,8 @@ export default function About() {
 
           {/* Card Center — tall portrait, behind title */}
           <div
-            className="photo-card absolute"
-            style={{ top: "6%", left: "50%", transform: "translateX(-50%)", width: 200, height: 300 }}
+            className="photo-card absolute left-1/2 top-[150px] h-[216px] w-[150px] md:top-[6%] md:h-[300px] md:w-[200px]"
+            style={{ transform: "translateX(-50%)" }}
           >
             <div className="w-full h-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative"
               style={{ background: "linear-gradient(160deg, #713DAD 0%, #3D136C 45%, #050505 100%)" }}>
@@ -273,9 +272,9 @@ export default function About() {
                 background: "repeating-linear-gradient(-45deg, transparent, transparent 6px, rgba(255,255,255,0.02) 6px, rgba(255,255,255,0.02) 12px)"
               }} />
               {/* Abstract face/figure shape */}
-              <div className="absolute top-12 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full border border-white/10"
+              <div className="absolute top-8 md:top-12 left-1/2 -translate-x-1/2 w-12 h-12 md:w-16 md:h-16 rounded-full border border-white/10"
                 style={{ background: "radial-gradient(circle, rgba(113,61,173,0.4) 0%, transparent 70%)" }} />
-              <div className="absolute top-[calc(48px+64px+8px)] left-1/2 -translate-x-1/2 w-20 h-28 rounded-t-full border border-white/10"
+              <div className="absolute top-[88px] md:top-[calc(48px+64px+8px)] left-1/2 -translate-x-1/2 w-16 h-24 md:w-20 md:h-28 rounded-t-full border border-white/10"
                 style={{ background: "linear-gradient(180deg, rgba(113,61,173,0.2) 0%, transparent 100%)" }} />
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/70" />
               <div className="absolute bottom-3 inset-x-3">
@@ -288,8 +287,7 @@ export default function About() {
 
           {/* Card TR — landscape */}
           <div
-            className="photo-card absolute"
-            style={{ top: "10%", right: "5%", width: 170, height: 120 }}
+            className="photo-card absolute right-[5%] top-[158px] h-[88px] w-[124px] md:top-[10%] md:h-[120px] md:w-[170px]"
           >
             <div className="w-full h-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative"
               style={{ background: "linear-gradient(125deg, #FF6B35 0%, #FFB100 50%, #050505 100%)" }}>
@@ -346,20 +344,19 @@ export default function About() {
         {/* Gradient echo */}
         <div className="absolute bottom-0 left-0 right-0 pb-6 md:pb-0 select-none pointer-events-none z-0">
           <h1
-            className="ar-wordmark px-6 md:px-0 text-[26vw] md:text-[22vw] font-black leading-[0.85] md:leading-none tracking-tighter whitespace-normal md:whitespace-nowrap w-full"
+            className="ar-wordmark opacity-70 md:opacity-[0.18] px-6 md:px-0 text-[26vw] md:text-[22vw] font-black leading-[0.85] md:leading-none tracking-tighter whitespace-normal md:whitespace-nowrap w-full"
             style={{
               letterSpacing: "-0.04em",
               WebkitTextFillColor: "transparent",
               background: "linear-gradient(90deg, #3D136C, #713DAD 40%, #FF6B35 70%, #FFB100)",
               WebkitBackgroundClip: "text",
-              opacity: 0.18,
             }}
             aria-hidden
           >
             {t.about.wordmark}
           </h1>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-[#050505] to-transparent pointer-events-none z-10" />
+        <div className="absolute bottom-0 left-0 right-0 h-10 md:h-48 bg-gradient-to-t from-[#050505] to-transparent pointer-events-none z-10" />
       </section>
 
       {/* ─── MARQUEE ─── */}

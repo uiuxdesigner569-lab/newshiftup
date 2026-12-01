@@ -387,6 +387,7 @@ export default function Projects() {
   const sectionRef    = useRef<HTMLDivElement>(null);
   const sceneRef      = useRef<HTMLDivElement>(null);
   const parallaxRef   = useRef<HTMLDivElement>(null);
+  const fitRef        = useRef<HTMLDivElement>(null);
   const hudRef        = useRef<HTMLDivElement>(null);
   const progressRef   = useRef<HTMLDivElement>(null);
 
@@ -412,6 +413,23 @@ export default function Projects() {
     };
     window.addEventListener("mousemove", onMove, { passive: true });
     return () => window.removeEventListener("mousemove", onMove);
+  }, []);
+
+  // ── Phones: shrink the orbit and lift it into the top half ────────────────
+  // At full size the front card is wider than a phone screen and sits under the
+  // project text. Scaled down it fits above the text and its neighbours stay in view.
+  useEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const fit = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (w >= 768) { el.style.transform = ""; return; }
+      const scale = Math.min(0.5, (w * 0.6) / 460, (h * 0.42) / 620);
+      el.style.transform = `translateY(${-h * 0.085}px) scale(${scale})`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, []);
 
   useGSAP(() => {
@@ -575,7 +593,7 @@ export default function Projects() {
           <div className="absolute bottom-1/3 right-1/4 w-[400px] h-[400px] bg-[#713DAD] rounded-full blur-[250px] opacity-[0.06]" />
         </div>
 
-        <div className="absolute top-8 left-0 right-0 flex items-center justify-center z-20">
+        <div className="absolute top-8 left-0 right-0 hidden md:flex items-center justify-center z-20">
           <span className="text-xs font-bold tracking-[0.4em] uppercase text-white/20">
             {t.projects.sphereLabel}
           </span>
@@ -586,6 +604,7 @@ export default function Projects() {
           className="sphere-viewport absolute inset-0 flex items-center justify-center"
           style={{ perspective: "1500px", perspectiveOrigin: "50% 50%" }}
         >
+          <div ref={fitRef} style={{ transformStyle: "preserve-3d", position: "relative" }}>
           <div ref={parallaxRef} style={{ transformStyle: "preserve-3d", position: "relative" }}>
 
             {/* Orbit rings — CSS animations, compositor thread */}
@@ -635,23 +654,24 @@ export default function Projects() {
               ))}
             </div>
           </div>
+          </div>
         </div>
 
         {/* ── HUD ── */}
         <div
           ref={hudRef}
-          className="absolute bottom-0 left-0 right-0 pb-16 px-8 md:px-16 z-20 flex items-end justify-between"
+          className="absolute bottom-0 left-0 right-0 pb-7 px-6 md:pb-16 md:px-16 z-20 flex items-end justify-between gap-4"
         >
-          <div className="max-w-sm">
-            <div className="flex items-center gap-3 mb-3">
+          <div className="max-w-sm min-w-0">
+            <div className="flex items-center gap-3 mb-2 md:mb-3">
               <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: activeProject.color }} />
               <span className="text-xs font-bold tracking-[0.3em] uppercase" style={{ color: activeProject.color }}>
                 {activeProject.category}
               </span>
             </div>
-            <h2 className="text-3xl md:text-4xl font-black tracking-tighter mb-2">{activeProject.name}</h2>
-            <p className="text-white/50 text-sm leading-relaxed mb-4 max-w-xs">{activeProject.desc}</p>
-            <div className="flex flex-wrap gap-2 mb-5">
+            <h2 className="text-2xl md:text-4xl font-black tracking-tighter mb-2">{activeProject.name}</h2>
+            <p className="text-white/60 md:text-white/50 text-sm leading-relaxed mb-4 max-w-xs line-clamp-3 md:line-clamp-none">{activeProject.desc}</p>
+            <div className="hidden md:flex flex-wrap gap-2 mb-5">
               {activeProject.tags.map(tag => (
                 <span key={tag} className="text-xs font-medium px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white/60">
                   {tag}
@@ -660,7 +680,7 @@ export default function Projects() {
             </div>
             <button
               onClick={() => navigate(`/projects/${activeProject.id}`)}
-              className="inline-flex items-center gap-2 px-6 lg:px-20 py-3 rounded-full font-bold text-sm text-white transition-all duration-300 hover:scale-105"
+              className="inline-flex items-center gap-2 whitespace-nowrap px-6 lg:px-20 py-3 rounded-full font-bold text-sm text-white transition-all duration-300 hover:scale-105"
               style={{
                 background: `linear-gradient(135deg, ${activeProject.color}cc, ${activeProject.color}80)`,
                 border: `1px solid ${activeProject.color}50`,
@@ -672,7 +692,7 @@ export default function Projects() {
           </div>
 
           {/* Counter + progress */}
-          <div className="flex flex-col items-end gap-4">
+          <div className="hidden sm:flex flex-col items-end gap-4">
             <div className="text-end">
               <div dir="ltr" className="text-6xl font-black text-white/5 leading-none" style={{ fontFamily: "monospace" }}>
                 {activeProject.num}
@@ -704,7 +724,7 @@ export default function Projects() {
         </div>
 
         {/* Right: vertical nav pills */}
-        <div className="absolute end-6 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
+        <div className="absolute end-2 md:end-6 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
           {SPHERE_PROJECT_STYLES.map((p, i) => (
             <div key={i} style={{
               width:  i === activeIdx ? 6 : 3,
@@ -718,18 +738,17 @@ export default function Projects() {
       </section>
 
       {/* ── ALL WORK GRID ── */}
-      <section className="py-32 container mx-auto px-6 lg:px-20">
-        <div className="flex items-end justify-between mb-16">
+      <section className="py-20 md:py-32 container mx-auto px-6 lg:px-20">
+        <div className="flex items-end justify-between mb-10 md:mb-16">
           <h2 className="text-4xl md:text-5xl font-black tracking-tighter">{t.projects.allWork}</h2>
           <span className="text-white/30 text-sm">{interpolate(t.projects.projectCount, { count: N })}</span>
         </div>
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid md:grid-cols-2 gap-5 md:gap-8">
           {projects.map((project, i) => (
             <div
               key={project.id}
               onClick={() => navigate(`/projects/${project.id}`)}
-              className="group relative overflow-hidden rounded-3xl cursor-pointer"
-              style={{ aspectRatio: "16/9" }}
+              className="group relative overflow-hidden rounded-3xl cursor-pointer aspect-[4/3] sm:aspect-video"
               data-cursor-grow=""
             >
               <img
@@ -744,14 +763,14 @@ export default function Projects() {
                 className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                 style={{ background: `linear-gradient(135deg, ${project.color}20, transparent)` }}
               />
-              <div className="absolute inset-0 p-8 flex flex-col justify-end">
+              <div className="absolute inset-0 p-5 md:p-8 flex flex-col justify-end">
                 <span className="text-xs font-bold tracking-widest mb-2 uppercase" style={{ color: project.color }}>
                   {project.category}
                 </span>
-                <h3 className="text-3xl font-black tracking-tighter mb-1">{project.name}</h3>
-                <p className="text-white/60 text-sm mb-4">{project.tagline}</p>
+                <h3 className="text-2xl md:text-3xl font-black tracking-tighter mb-1">{project.name}</h3>
+                <p className="text-white/60 text-sm md:mb-4">{project.tagline}</p>
                 <div
-                  className="flex items-center gap-2 text-sm font-bold opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-300"
+                  className="hidden md:flex items-center gap-2 text-sm font-bold opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-300"
                   style={{ color: project.color }}
                 >
                   {t.projects.viewCaseStudy} <ArrowForward size={14} />

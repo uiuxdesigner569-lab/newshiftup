@@ -88,8 +88,8 @@ export function ProjectFeaturesTrack({ features, color }: { features: string[]; 
   );
 
   return (
-    <section ref={root} className="flex h-[100dvh] flex-col justify-center overflow-hidden">
-      <div className="ft-head container mx-auto mb-10 flex w-full flex-wrap items-end justify-between gap-6 px-6 md:px-12 lg:px-20">
+    <section ref={root} className="flex h-[100dvh] flex-col justify-center overflow-hidden pt-20 supports-[overflow:clip]:overflow-clip md:pt-0">
+      <div className="ft-head container mx-auto mb-7 md:mb-10 flex w-full flex-wrap items-end justify-between gap-6 px-6 md:px-12 lg:px-20">
         <div>
           <div className="flex items-center gap-3">
             <div className="h-px w-8" style={{ background: color }} />
@@ -97,7 +97,7 @@ export function ProjectFeaturesTrack({ features, color }: { features: string[]; 
               {t.projectPage.featuresTitle}
             </span>
           </div>
-          <h3 className="mt-5 text-4xl font-medium text-white md:text-6xl">
+          <h3 className="mt-4 text-3xl font-medium text-white md:mt-5 md:text-6xl">
             {interpolate(t.projectPage.featuresHeading, { count: pad(features.length) })}
           </h3>
         </div>
@@ -110,7 +110,7 @@ export function ProjectFeaturesTrack({ features, color }: { features: string[]; 
         <div className="ft-track flex w-max gap-5">
           {features.map((feature, i) => (
             <div key={feature} className="ft-card w-[78vw] sm:w-[46vw] lg:w-[30vw] lg:max-w-[460px]">
-              <div className="ft-card-inner relative flex h-[50vh] min-h-[320px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d0d0d] p-7 md:p-9">
+              <div className="ft-card-inner relative flex h-[44vh] min-h-[270px] flex-col md:h-[50vh] md:min-h-[320px] justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d0d0d] p-7 md:p-9">
                 <span
                   className="self-start bg-clip-text font-display text-7xl font-black leading-[1.1] text-transparent md:text-8xl"
                   style={{ backgroundImage: `linear-gradient(160deg, ${color}, ${color}99)` }}

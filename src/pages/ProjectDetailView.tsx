@@ -658,7 +658,7 @@ export function ProjectDetailView({ project }: { project: ProjectDetailModel }) 
             </div>
 
             {/* Horizontal editorial timeline */}
-            <div className="research-track grid grid-cols-2 md:grid-cols-4 border-t border-white/[0.08]">
+            <div className="research-track grid grid-cols-2 gap-x-6 md:grid-cols-4 md:gap-x-0 border-t border-white/[0.08]">
               {t.projectDetail.researchSteps.map((step, i) => (
                 <div
                   key={i}

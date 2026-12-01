@@ -64,15 +64,18 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
           gsap.set(
             p,
             i === 0
-              ? { yPercent: 0, scale: 1, autoAlpha: 1, zIndex: n - i }
-              : { yPercent: 100, scale: 1, autoAlpha: 1, zIndex: n - i },
+              ? { yPercent: 0, scale: 1, autoAlpha: 1, zIndex: i + 1 }
+              : { yPercent: 100, scale: 1, autoAlpha: 1, zIndex: i + 1 },
           );
         });
 
         // ── Scroll-driven timeline ────────────────────────────────────────
-        // Each transition (i→i+1) occupies 1 unit of the timeline.
-        // Total: n-1 transitions.
+        // Each project owns 1 unit of the timeline: it rests for a while, then
+        // the next one slides over it (later panels sit above earlier ones, so
+        // two projects never show through each other).
         const tl = gsap.timeline({ defaults: { ease: "none" } });
+        const REST = 0.2;
+        const MOVE = 1 - REST * 2;
 
         for (let i = 0; i < n - 1; i++) {
           const curr = panels[i];
@@ -83,19 +86,26 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
           tl.fromTo(
             next,
             { yPercent: 100, scale: 1.02, autoAlpha: 1 },
-            { yPercent: 0, scale: 1, autoAlpha: 1, duration: 1 },
-            i,
+            { yPercent: 0, scale: 1, autoAlpha: 1, duration: MOVE },
+            i + REST,
           );
 
-          // Outgoing panel shrinks and fades into the "deck" above
-          tl.to(curr, { yPercent: -10, scale: 0.9, autoAlpha: 0, duration: 1 }, i);
+          // The panel two steps back is fully covered by now; hide it so it
+          // cannot show through the one that is about to dim.
+          const prev = i > 0 ? panels[i - 1] : null;
+          if (prev) tl.set(prev, { autoAlpha: 0 }, i + REST);
+
+          // Outgoing panel shrinks and dims behind the incoming one
+          tl.to(curr, { yPercent: -8, scale: 0.92, autoAlpha: 0.25, duration: MOVE }, i + REST);
 
           // Parallax on the incoming background image
           const bgImg = imgBgRefs.current[i + 1];
           if (bgImg) {
-            tl.fromTo(bgImg, { yPercent: 18 }, { yPercent: 0, duration: 1 }, i);
+            tl.fromTo(bgImg, { yPercent: 18 }, { yPercent: 0, duration: MOVE }, i + REST);
           }
         }
+        // Keep the timeline exactly n-1 units long so progress maps to projects.
+        tl.to({}, { duration: REST }, n - 1 - REST);
 
         // ── Bind timeline to scroll ───────────────────────────────────────
         ScrollTrigger.create({
@@ -173,7 +183,7 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
                 ref={(el) => {
                   panelRefs.current[i] = el;
                 }}
-                className="absolute inset-0 overflow-hidden"
+                className="absolute inset-0 overflow-hidden bg-[#050505]"
               >
                 {/* Full-bleed background — heavily darkened + desaturated */}
                 <img
@@ -205,14 +215,30 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
                 />
 
                 {/* ── Panel content: left info + right image ─────────────── */}
-                <div className="relative z-10 h-full flex items-center">
+                <div className="relative z-10 h-full flex items-center pt-24 pb-12 md:py-0">
                   <div className="container mx-auto px-6 lg:px-20 md:px-12">
                     <div className="grid md:grid-cols-[42fr_58fr] gap-10 xl:gap-20 items-center">
                       {/* ── LEFT: info ────────────────────────────────────── */}
                       <div>
+                        {/* Phones get the cover above the text; larger screens show it beside */}
+                        <Link
+                          href={caseStudyHref(project.id)}
+                          aria-hidden
+                          tabIndex={-1}
+                          className="mb-6 block h-[24svh] max-h-[210px] overflow-hidden rounded-2xl border border-white/10 md:hidden"
+                        >
+                          <img
+                            src={project.image}
+                            alt=""
+                            loading={i === 0 ? "eager" : "lazy"}
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
+                        </Link>
+
                         {/* Number + category */}
-                        <div className="flex items-center gap-3 mb-10">
-                          <span className="text-xs font-mono text-white/18 tracking-[0.2em]">
+                        <div className="flex items-center gap-3 mb-4 md:mb-10">
+                          <span className="text-xs font-mono text-white/45 md:text-white/18 tracking-[0.2em]">
                             {project.num}
                           </span>
                           <span className="w-8 h-px bg-white/12" />
@@ -226,19 +252,19 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
 
                         {/* Title */}
                         <h2
-                          className="font-black tracking-tighter leading-[0.84] mb-7"
-                          style={{ fontSize: "clamp(3.2rem, 6.5vw, 6.5rem)" }}
+                          className="font-black tracking-tighter leading-[0.95] md:leading-[0.84] mb-3 md:mb-7"
+                          style={{ fontSize: "clamp(2.25rem, 6.5vw, 6.5rem)" }}
                         >
                           {project.name}
                         </h2>
 
                         {/* Tagline */}
-                        <p className="text-white/48 text-lg leading-relaxed font-light mb-10 max-w-xs xl:max-w-sm">
+                        <p className="text-white/70 md:text-white/48 text-base md:text-lg leading-relaxed font-light mb-5 md:mb-10 max-w-xs xl:max-w-sm">
                           {project.tagline}
                         </p>
 
                         {/* Tags */}
-                        <div className="flex flex-wrap gap-2 mb-12">
+                        <div className="hidden md:flex flex-wrap gap-2 mb-12">
                           {project.tags.slice(0, 3).map((tag) => (
                             <span
                               key={tag}
@@ -255,7 +281,7 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
                           className="group inline-flex items-center gap-4"
                         >
                           <span
-                            className="inline-flex items-center justify-center w-14 h-14 rounded-full border-2 transition-all duration-400 group-hover:scale-110 group-hover:shadow-xl flex-shrink-0"
+                            className="inline-flex items-center justify-center w-11 h-11 md:w-14 md:h-14 rounded-full border-2 transition-all duration-400 group-hover:scale-110 group-hover:shadow-xl flex-shrink-0"
                             style={{
                               borderColor: `${project.color}55`,
                               background: `${project.color}10`,
@@ -344,7 +370,7 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
             ))}
 
             {/* ── HUD: top bar ──────────────────────────────────────────────── */}
-            <div className="work-hud absolute top-0 left-0 right-0 z-50 flex items-start justify-between px-6 lg:px-20 md:px-12 pt-8 pointer-events-none">
+            <div className="work-hud absolute top-0 left-0 right-0 z-50 flex items-start justify-between px-6 lg:px-20 md:px-12 pt-8 pointer-events-none max-md:hidden">
               <div className="pointer-events-auto">
                 <p className="text-[9px] font-bold tracking-[0.45em] uppercase text-white/18 mb-0.5">
                   {t.work.eyebrow}
@@ -366,7 +392,7 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
             </div>
 
             {/* ── Right edge: navigation dots ──────────────────────────────── */}
-            <div className="absolute end-5 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none">
+            <div className="absolute end-2 md:end-5 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-2 items-center pointer-events-none">
               {SPHERE_PROJECT_STYLES.map((p, i) => (
                 <div
                   key={i}
@@ -399,7 +425,7 @@ export const WorkSection = forwardRef<HTMLElement, Record<string, never>>(
             <div className="absolute bottom-5 end-6 md:end-12 z-50">
               <Link
                 href="/case-studies"
-                className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.32em] uppercase text-white/22 hover:text-white/55 transition-colors duration-300"
+                className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.32em] uppercase text-white/55 md:text-white/22 hover:text-white/55 transition-colors duration-300"
               >
                 {t.work.allProjects} <ArrowForward size={10} />
               </Link>
