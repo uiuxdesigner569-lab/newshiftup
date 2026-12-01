@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
-import { INK, ORANGE, PAPER, PURPLE, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy } from "./shared";
+import { INK, ORANGE, PURPLE, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, SectionTag } from "./shared";
 
 /**
  * The opening of the page: the hero, then a pinned walk through the seven stages of
@@ -157,6 +157,7 @@ export function Journey() {
 
       // Dial: swings from under the hero to the side, turning a quarter on the way.
       dial.style.transform = `translate3d(${cx - D / 2}px,${cy - D / 2}px,0)`;
+      dial.style.opacity = mobile ? String(1 - e) : "1"; // on phones the dial would ride up through the next section
       ring.setAttribute("transform", `rotate(${beta - dir * cur * STEP})`);
       needle.setAttribute("transform", `rotate(${beta})`);
       const show = clamp01((m - 0.5) / 0.5);
@@ -164,7 +165,7 @@ export function Journey() {
         if (!el) return;
         const d = i - cur;
         const a = ((beta + dir * d * STEP) * Math.PI) / 180;
-        const o = show * clamp01(1.3 - Math.abs(d) * 0.3);
+        const o = show * clamp01(1.3 - Math.abs(d) * 0.3) * (mobile ? 1 - e : 1);
         const near = clamp01(1 - Math.abs(d));
         el.style.transform = `translate3d(${cx + (R + tagOff) * Math.cos(a)}px,${cy + (R + tagOff) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${dir * d * STEP * (mobile ? 1 : 0.8)}deg) scale(${0.9 + near * 0.28})`;
         el.style.opacity = String(o);
@@ -260,21 +261,21 @@ export function Journey() {
             <svg viewBox="-600 -600 1200 1200" className="h-full w-full overflow-visible">
               <defs>
                 <linearGradient id="nc-needle" x1="0" x2="1" gradientUnits="objectBoundingBox">
-                  <stop offset="0" stopColor={INK} stopOpacity="0" />
-                  <stop offset=".55" stopColor={INK} stopOpacity=".85" />
+                  <stop offset="0" style={{ stopColor: "var(--nc-ink)" }} stopOpacity="0" />
+                  <stop offset=".55" style={{ stopColor: "var(--nc-ink)" }} stopOpacity=".85" />
                 </linearGradient>
               </defs>
-              <circle r={UNIT * 0.8} fill="none" stroke="rgba(0,0,0,.09)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <circle r={UNIT * 0.8} fill="none" style={{ stroke: "var(--nc-faint)" }} strokeWidth="1" vectorEffect="non-scaling-stroke" />
               <g ref={ringRef}>
-                <circle r={UNIT} fill="none" stroke="#c6c6c3" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                <circle r={UNIT} fill="none" style={{ stroke: "var(--nc-ring)" }} strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
                 {ticks.map((i) => {
                   const major = i % 5 === 0;
-                  return <line key={i} x1={UNIT - (major ? 18 : 8)} x2={UNIT + (major ? 4 : 0)} y1="0" y2="0" transform={`rotate(${i * 3.6})`} stroke={major ? "#4a4a48" : "#b3b3b0"} strokeWidth={major ? 2 : 1.2} vectorEffect="non-scaling-stroke" />;
+                  return <line key={i} x1={UNIT - (major ? 18 : 8)} x2={UNIT + (major ? 4 : 0)} y1="0" y2="0" transform={`rotate(${i * 3.6})`} style={{ stroke: major ? "var(--nc-tick)" : "var(--nc-tick2)" }} strokeWidth={major ? 2 : 1.2} vectorEffect="non-scaling-stroke" />;
                 })}
               </g>
               <g ref={needleRef}>
                 <rect x="0" y="-1" width={UNIT * 0.875} height="2" fill="url(#nc-needle)" />
-                <circle cx={UNIT * 0.89} r="6.5" fill={PAPER} stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+                <circle cx={UNIT * 0.89} r="6.5" style={{ fill: "var(--nc-paper)" }} stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
                 <line x1={UNIT * 0.925} x2={UNIT * 0.99} y1="0" y2="0" stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
               </g>
             </svg>
@@ -289,7 +290,7 @@ export function Journey() {
               type="button"
               onClick={() => scrollToStage(i)}
               aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
-              className="nc-mono absolute left-0 top-0 flex h-8 w-10 cursor-pointer items-center justify-center !rounded-[9px] text-sm font-semibold text-white shadow-[0_6px_14px_-4px_rgba(255,107,53,.55)] md:h-[38px] md:w-[46px] md:!rounded-[10px] md:text-[17px]"
+              className="nc-keep nc-mono absolute left-0 top-0 flex h-8 w-10 cursor-pointer items-center justify-center !rounded-[9px] text-sm font-semibold text-white shadow-[0_6px_14px_-4px_rgba(255,107,53,.55)] md:h-[38px] md:w-[46px] md:!rounded-[10px] md:text-[17px]"
               style={{ background: ORANGE, willChange: "transform,opacity", opacity: 0 }}
             >
               {pad2(i + 1)}
@@ -306,7 +307,7 @@ export function Journey() {
           <h1 className={`nc-tight font-normal leading-[1.02] ${isRTL ? "text-[clamp(2.5rem,5.2vw,5.4rem)]" : "text-[clamp(2.7rem,6.1vw,6.4rem)]"}`}>
             <span className="block">
               <span className="nc-rise"><span>{c.h1a}&nbsp;</span></span>
-              <span className="nc-rise"><span style={{ transitionDelay: ".08s" }}><span ref={pillRef} className="inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}>{c.pill}</span></span></span>
+              <span className="nc-rise"><span style={{ transitionDelay: ".08s" }}><span ref={pillRef} className="nc-keep inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}>{c.pill}</span></span></span>
             </span>
             <span className="block">
               <span className="nc-rise"><span style={{ transitionDelay: ".16s" }}>{c.h1b}&nbsp;</span></span>
@@ -321,8 +322,9 @@ export function Journey() {
 
         {/* Stage copy */}
         <div ref={panelRef} className="absolute inset-x-6 top-[15%] z-10 md:inset-y-0 md:end-[5%] md:start-[53%] md:top-0" style={{ opacity: 0, willChange: "transform,opacity" }}>
-          <span ref={anchorRef} aria-hidden="true" className={`absolute start-0 top-0 h-3 w-3 md:-start-8 md:h-3.5 md:w-3.5 ${isRTL ? "md:top-[calc(38%+4.5rem)]" : "md:top-[calc(38%+3.95rem)]"}`} />
-          <div className="relative max-md:mt-8 md:absolute md:inset-x-0 md:top-[38%]">
+          <span ref={anchorRef} aria-hidden="true" className={`absolute start-0 top-2 h-3 w-3 md:-start-8 md:h-3.5 md:w-3.5 ${isRTL ? "md:top-[calc(38%+4.5rem)]" : "md:top-[calc(38%+3.95rem)]"}`} />
+          <div className="max-md:ms-6 md:absolute md:start-0 md:top-[27%]"><SectionTag n={1}>{t.headings.engine.eyebrow}</SectionTag></div>
+          <div className="relative max-md:mt-4 md:absolute md:inset-x-0 md:top-[38%]">
             {stages.map((s, i) => (
               <div key={i} ref={(el) => { chapRefs.current[i] = el; }} className={i === 0 ? "relative" : "absolute inset-x-0 top-0"} style={{ opacity: i === 0 ? 1 : 0, willChange: "transform,opacity" }}>
                 <div className="mb-3 flex items-center gap-3 md:mb-4">

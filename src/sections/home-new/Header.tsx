@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiWhatsapp } from "react-icons/si";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { PURPLE, WHATSAPP, gsap, prefersReduced, useCopy } from "./shared";
+import { PURPLE, WHATSAPP, gsap, prefersReduced, useCopy, ThemeToggle } from "./shared";
 
 /**
  * The frame of the new home: a thin black bar across the top with two tabs hanging from it
@@ -69,6 +69,7 @@ export function Header() {
             ))}
           </nav>
           {langButton}
+          <ThemeToggle />
           <Link href="/contact" className="ms-1 hidden h-10 cursor-pointer items-center rounded-full px-5 text-[13px] font-medium text-white transition-transform duration-200 hover:scale-[1.04] md:inline-flex" style={{ background: PURPLE }}>
             {t.nav.cta}
           </Link>

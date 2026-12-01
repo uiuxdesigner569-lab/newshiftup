@@ -4,74 +4,165 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
-import { INK, ORANGE, PAPER, PURPLE, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useParallax, useReveal } from "./shared";
+import { INK, ORANGE, PAPER, PURPLE, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
+const smooth = (v: number) => { const k = v < 0 ? 0 : v > 1 ? 1 : v; return k * k * (3 - 2 * k); };
+
+/**
+ * The outline of one card. Each card owns half of the gap on either side, and normally sits
+ * inset by that half gap with round corners. `sl` / `sr` (0…1) pull the left / right edge out
+ * to the divider around height `cy`, so two neighbours meet and read as one sheet.
+ */
+function cardPath(T: number, H: number, g: number, r: number, sl: number, sr: number, cy: number) {
+  const ys: number[] = [];
+  for (let i = 0; i <= 8; i++) ys.push((r * i) / 8);
+  for (let i = 1; i < 18; i++) ys.push(r + ((H - 2 * r) * i) / 18);
+  for (let i = 0; i <= 8; i++) ys.push(H - r + (r * i) / 8);
+  const inset = (y: number, s: number) => {
+    const d = y < r ? r - y : y > H - r ? y - (H - r) : 0;
+    const corner = d ? r - Math.sqrt(Math.max(0, r * r - d * d)) : 0;
+    if (s <= 0.001) return g + corner;
+    const reach = H * (0.18 + 1.15 * s);
+    return (g + corner) * (1 - s * smooth(1 - Math.abs(y - cy) / reach));
+  };
+  let d = "";
+  for (let i = 0; i < ys.length; i++) d += `${i ? "L" : "M"}${(T - inset(ys[i], sr)).toFixed(1)} ${ys[i].toFixed(1)}`;
+  for (let i = ys.length - 1; i >= 0; i--) d += `L${inset(ys[i], sl).toFixed(1)} ${ys[i].toFixed(1)}`;
+  return `path("${d}Z")`;
+}
+
 export function Showcase() {
-  const { isRTL } = useI18n();
+  const { t, isRTL } = useI18n();
   const c = useCopy();
   const items = useCaseStudies().slice(0, 10);
   const n = items.length;
   const root = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const caption = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const faces = useRef<(HTMLAnchorElement | null)[]>([]);
+  const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const [active, setActive] = useState(0);
   useReveal(root);
 
-  useEffect(() => {
+  useGSAP(() => {
     const vp = viewport.current;
     if (!vp) return;
+    const reduced = prefersReduced();
     const dir = isRTL ? -1 : 1;
     const st = { pos: 0 };
-    let span = 1, shown = -1, dragging = false, hover = false, inView = false;
-    let startX = 0, startPos = 0, moved = 0, lastX = 0, lastT = 0, vel = 0;
+    const PAD = 16;
+    let cardW = 1, gap = 1, span = 1, H = 1, vpW = 1, radius = 26, shown = -1;
+    let dragging = false, startX = 0, startPos = 0, moved = 0, lastX = 0, lastT = 0, vel = 0;
+    let px = -1, py = 0, inside = false, cy = 0, lastPos = 0, tilt = 0, press = 0;
+    const off = new Array<number>(n).fill(0);
+    const pullL = new Array<number>(n).fill(0);
+    const pullR = new Array<number>(n).fill(0);
+    const cap = new Array<number>(n).fill(0);
+    const drawn = new Array<string>(n).fill("");
 
-    const layout = () => {
-      cards.current.forEach((el, i) => {
-        if (!el) return;
-        let o = (((i - st.pos) % n) + n) % n;
-        if (o > n / 2) o -= n;
-        el.style.transform = `translate3d(${dir * o * span}px,0,0)`;
-        el.style.visibility = Math.abs(o) > 2.6 ? "hidden" : "visible";
-      });
+    const wrap = (v: number) => { let o = ((v % n) + n) % n; if (o > n / 2) o -= n; return o; };
+    const place = () => {
+      for (let i = 0; i < n; i++) {
+        const el = cards.current[i];
+        if (!el) continue;
+        off[i] = wrap(i - st.pos);
+        el.style.transform = `translate3d(${dir * off[i] * span}px,0,0) rotate(${tilt.toFixed(3)}deg) scale(${(1 - press * 0.035).toFixed(4)})`;
+        el.style.visibility = Math.abs(off[i]) > 2.6 ? "hidden" : "visible";
+      }
       const a = ((Math.round(st.pos) % n) + n) % n;
       if (a !== shown) { shown = a; setActive(a); }
     };
     const measure = () => {
-      const w = cards.current[0]?.offsetWidth ?? 1;
-      span = w + (window.innerWidth < 768 ? 14 : window.innerWidth * 0.045);
-      layout();
+      const w = window.innerWidth;
+      const mobile = w < 768;
+      vpW = vp.clientWidth;
+      cardW = w * (mobile ? 0.82 : 0.46);
+      gap = mobile ? 16 : w * 0.045;
+      radius = mobile ? 18 : 26;
+      span = cardW + gap;
+      H = (cardW * 10) / 16;
+      vp.style.height = `${H + PAD * 2}px`;
+      cards.current.forEach((el) => { if (el) { el.style.width = `${span}px`; el.style.height = `${H}px`; el.style.marginLeft = `${-span / 2}px`; el.style.top = `${PAD}px`; } });
+      drawn.fill("");
+      place();
     };
-    const go = (target: number, duration = 0.9, ease = "power3.out") => gsap.to(st, { pos: target, duration: prefersReduced() ? 0 : duration, ease, overwrite: true, onUpdate: layout });
+    const go = (target: number, duration = 1, ease = "power3.out") => gsap.to(st, { pos: target, duration: reduced ? 0 : duration, ease, overwrite: true });
 
-    const auto = gsap.delayedCall(3.6, () => {
-      if (!dragging && !hover && inView && !prefersReduced()) go(Math.round(st.pos) + 1, 1.2, "power3.inOut");
-      auto.restart(true);
-    });
-    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.3 });
-    io.observe(vp);
+    // One ticker frame: tilt from the strip's real speed, the pull of each edge toward the pointer, then the outlines.
+    const tick = (_time: number, delta: number) => {
+      const dt = Math.max(1, Math.min(50, delta));
+      const speed = (-dir * (st.pos - lastPos) * span) / dt; // px per ms on screen
+      lastPos = st.pos;
+      const k = 1 - Math.exp(-dt / 110);
+      tilt += ((reduced ? 0 : Math.max(-4.5, Math.min(4.5, -speed * 2.6))) - tilt) * k;
+      press += ((dragging ? 1 : 0) - press) * k;
+      cy += (py - PAD - cy) * (1 - Math.exp(-dt / 90));
+      place();
+      const calm = 1 - Math.min(1, Math.abs(speed) * 3 + press);
+      const range = Math.max(gap * 1.6, vpW * 0.1);
+      const capRange = span * 0.62;
+      for (let i = 0; i < n; i++) {
+        const bar = bars.current[i];
+        if (Math.abs(off[i]) > 2.6) { if (bar) bar.style.visibility = "hidden"; continue; }
+        const cx = vpW / 2 + dir * off[i] * span;
+        const live = inside && !reduced ? calm : 0;
+        const tl = live * smooth(1 - Math.abs(px - (cx - span / 2)) / range);
+        const tr = live * smooth(1 - Math.abs(px - (cx + span / 2)) / range);
+        pullL[i] += (tl - pullL[i]) * k;
+        pullR[i] += (tr - pullR[i]) * k;
+        const face = faces.current[i];
+        if (face) {
+          const key = pullL[i] < 0.004 && pullR[i] < 0.004 ? "rest" : `${pullL[i].toFixed(3)}|${pullR[i].toFixed(3)}|${cy.toFixed(0)}`;
+          if (key !== drawn[i]) { drawn[i] = key; face.style.clipPath = cardPath(span, H, gap / 2, radius, key === "rest" ? 0 : pullL[i], key === "rest" ? 0 : pullR[i], cy); }
+        }
+        // The divider on this card's far side: a hairline that swells into a white capsule as the pointer comes near.
+        if (bar) {
+          const bx = dir * (off[i] + 0.5) * span;
+          cap[i] += (live * smooth(1 - Math.abs(px - (vpW / 2 + bx)) / capRange) - cap[i]) * k;
+          const s = cap[i];
+          const bw = 1 + s * (gap * 0.52 - 1);
+          bar.style.visibility = "visible";
+          bar.style.width = `${bw.toFixed(1)}px`;
+          bar.style.transform = `translate3d(${(bx - bw / 2).toFixed(1)}px,0,0)`;
+          bar.style.backgroundColor = s > 0.03 ? "var(--nc-cap)" : "var(--nc-hair)";
+          bar.style.boxShadow = s > 0.03 ? `0 8px ${(22 * s).toFixed(0)}px rgba(0,0,0,${(0.14 * s).toFixed(3)})` : "none";
+        }
+      }
+    };
+
+    const pillX = pill.current ? gsap.quickTo(pill.current, "x", { duration: 0.35, ease: "power3.out" }) : null;
+    const pillY = pill.current ? gsap.quickTo(pill.current, "y", { duration: 0.35, ease: "power3.out" }) : null;
+    const showPill = (on: boolean) => { if (pill.current) gsap.to(pill.current, { scale: on ? 1 : 0, autoAlpha: on ? 1 : 0, duration: 0.3, ease: on ? "back.out(2)" : "power2.in", overwrite: "auto" }); };
+    const track = (e: PointerEvent) => {
+      const r = vp.getBoundingClientRect();
+      px = e.clientX - r.left; py = e.clientY - r.top;
+      pillX?.(px + 16); pillY?.(py + 18);
+    };
 
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
+      track(e);
       const dx = e.clientX - startX;
       moved = Math.max(moved, Math.abs(dx));
       const now = performance.now();
-      if (now > lastT) vel = (e.clientX - lastX) / (now - lastT);
+      if (now > lastT) vel = vel * 0.6 + ((e.clientX - lastX) / (now - lastT)) * 0.4;
       lastX = e.clientX; lastT = now;
       st.pos = startPos - (dir * dx) / span;
-      layout();
     };
     const onUp = () => {
       if (!dragging) return;
       dragging = false;
       vp.style.cursor = "grab";
+      if (pill.current) gsap.to(pill.current, { scale: 1, duration: 0.25, overwrite: "auto" });
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      go(Math.round(st.pos - (dir * vel * 260) / span));
-      auto.restart(true);
+      const stale = performance.now() - lastT > 90;
+      go(Math.round(st.pos - (dir * (stale ? 0 : vel) * 300) / span), 1.2, "ncSnap");
     };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -79,6 +170,7 @@ export function Showcase() {
       startX = lastX = e.clientX; lastT = performance.now(); startPos = st.pos;
       gsap.killTweensOf(st);
       vp.style.cursor = "grabbing";
+      if (pill.current) gsap.to(pill.current, { scale: 0.86, duration: 0.2, overwrite: "auto" });
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
@@ -87,31 +179,35 @@ export function Showcase() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       go(Math.round(st.pos) + (e.key === "ArrowRight" ? 1 : -1) * dir);
-      auto.restart(true);
     };
-    const onEnter = () => { hover = true; };
-    const onLeave = () => { hover = false; };
+    const onHover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; track(e); };
+    const onEnter = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; track(e); cy = py - PAD; showPill(true); };
+    const onLeave = () => { inside = false; showPill(false); };
 
     measure();
+    lastPos = st.pos;
+    gsap.ticker.add(tick);
     vp.addEventListener("pointerdown", onDown);
+    vp.addEventListener("pointermove", onHover);
+    vp.addEventListener("pointerenter", onEnter);
+    vp.addEventListener("pointerleave", onLeave);
     vp.addEventListener("click", onClick, true);
     vp.addEventListener("keydown", onKey);
-    vp.addEventListener("mouseenter", onEnter);
-    vp.addEventListener("mouseleave", onLeave);
     window.addEventListener("resize", measure);
     return () => {
-      auto.kill(); io.disconnect(); gsap.killTweensOf(st);
+      gsap.ticker.remove(tick); gsap.killTweensOf(st);
       vp.removeEventListener("pointerdown", onDown);
+      vp.removeEventListener("pointermove", onHover);
+      vp.removeEventListener("pointerenter", onEnter);
+      vp.removeEventListener("pointerleave", onLeave);
       vp.removeEventListener("click", onClick, true);
       vp.removeEventListener("keydown", onKey);
-      vp.removeEventListener("mouseenter", onEnter);
-      vp.removeEventListener("mouseleave", onLeave);
       window.removeEventListener("resize", measure);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [isRTL, n]);
+  }, { dependencies: [isRTL, n], scope: root });
 
   useEffect(() => {
     if (caption.current && !prefersReduced()) gsap.fromTo(caption.current.children, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: "power3.out", stagger: 0.06 });
@@ -121,23 +217,27 @@ export function Showcase() {
   return (
     <section ref={root} id="work" className="relative z-20 -mt-[34vh] pb-20 md:pb-28">
       <div className="px-6 text-center">
-        <h2 data-reveal="" className="nc-tight mx-auto text-[clamp(2.3rem,5vw,4.6rem)] font-normal leading-[1.03]">
+        <div data-reveal=""><SectionTag n={2}>{t.headings.work.eyebrow}</SectionTag></div>
+        <Split className="nc-tight mx-auto mt-6 text-[clamp(2.3rem,5vw,4.6rem)] font-normal leading-[1.03]">
           {c.workTitle.map((line) => <span key={line} className="block">{line}</span>)}
-        </h2>
+        </Split>
         <p data-reveal="" className="mx-auto mt-5 max-w-[30rem] text-[15px] leading-snug text-black/70 md:text-base">{c.workSub}</p>
       </div>
-      <div data-reveal="" className="mt-12 md:mt-16">
-        <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} data-cursor-drag="" className="relative h-[51.25vw] select-none overflow-hidden md:h-[28.75vw]" style={{ cursor: "grab", touchAction: "pan-y" }}>
+      <div data-reveal="" className="mt-10 md:mt-14">
+        <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} className="relative select-none overflow-hidden" style={{ cursor: "grab", touchAction: "pan-y" }}>
           {items.map((it, i) => (
-            <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2 top-0 -ml-[41vw] h-full w-[82vw] md:-ml-[23vw] md:w-[46vw]" style={{ willChange: "transform" }}>
-              <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} className="group block h-full w-full cursor-pointer overflow-hidden rounded-[18px] bg-black/5 md:rounded-[26px]">
-                <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+            <span key={`bar-${it.slug}`} ref={(el) => { bars.current[i] = el; }} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-full rounded-full max-md:hidden" style={{ width: 1, backgroundColor: "var(--nc-hair)", willChange: "transform,width" }} />
+          ))}
+          {items.map((it, i) => (
+            <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2" style={{ willChange: "transform" }}>
+              <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} ref={(el) => { faces.current[i] = el; }} className="absolute inset-0 block cursor-pointer bg-black/5">
+                <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" />
               </Link>
-              <span aria-hidden="true" className="absolute inset-y-0 -end-[2.25vw] w-px bg-black/15 max-md:hidden" />
             </div>
           ))}
+          <div ref={pill} aria-hidden="true" className="nc-keep nc-mono pointer-events-none invisible absolute left-0 top-0 z-10 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-[0_8px_18px_-6px_rgba(255,107,53,.8)]" style={{ background: ORANGE, scale: 0 }}>{c.drag}</div>
         </div>
-        <div ref={caption} className="mt-6 flex flex-col items-center gap-3 px-6 text-center" aria-live="polite">
+        <div ref={caption} className="mt-4 flex flex-col items-center gap-3 px-6 text-center" aria-live="polite">
           <p className="text-sm font-medium md:text-base">{item.title} <span className="text-black/45">· {item.tagline}</span></p>
           <div className="flex flex-wrap justify-center gap-2">
             {item.services.map((s) => <span key={s} className="nc-mono rounded-md border border-black/15 bg-black/[0.04] px-2.5 py-1 text-[10px] uppercase text-black/60">{s}</span>)}
@@ -163,17 +263,17 @@ export function Faq() {
   useEffect(() => {
     const instant = first.current || prefersReduced();
     first.current = false;
-    bodies.current.forEach((el, i) => { if (el) gsap.to(el, { height: i === open ? "auto" : 0, duration: instant ? 0 : 0.5, ease: "power3.inOut", overwrite: true }); });
+    bodies.current.forEach((el, i) => { if (el) gsap.to(el, { height: i === open ? "auto" : 0, duration: instant ? 0 : 0.55, ease: "ncInOut", overwrite: true }); });
   }, [open]);
 
   return (
     <section ref={root} id="faq" className="relative z-10 px-6 pb-28 pt-10 md:px-12 md:pb-36 md:pt-16">
       <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[0.8fr_1fr] md:gap-20">
         <div className="md:sticky md:top-28 md:self-start">
-          <span data-reveal="" className="nc-mono inline-block rounded-full px-3 py-1.5 text-[10px] font-medium uppercase text-white" style={{ background: ORANGE }}>{c.faqTag}</span>
-          <h2 data-reveal="" className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
+          <div data-reveal=""><SectionTag n={7}>{t.headings.faq.eyebrow}</SectionTag></div>
+          <Split className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
             {c.faqTitle.map((line) => <span key={line} className="block">{line}</span>)}
-          </h2>
+          </Split>
           <p data-reveal="" className="mt-5 max-w-[22rem] text-[15px] leading-snug text-black/70">{t.headings.faq.supporting}</p>
           <Link data-reveal="" href="/contact" className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
             {c.ask}
@@ -186,12 +286,12 @@ export function Faq() {
             return (
               <div key={i} className="relative overflow-hidden rounded-[24px] transition-colors duration-300 md:rounded-[28px]" style={{ background: isOpen ? ORANGE : "transparent" }}>
                 <button type="button" onClick={() => setOpen(isOpen ? -1 : i)} aria-expanded={isOpen} className="flex w-full cursor-pointer items-center gap-4 !rounded-none px-3 py-3 text-start md:px-4 md:py-3.5">
-                  <span className="nc-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-medium text-white transition-colors duration-300 md:h-10 md:w-10" style={{ background: isOpen ? INK : ORANGE }}>{pad2(i + 1)}</span>
+                  <span className="nc-keep nc-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-medium text-white transition-colors duration-300 md:h-10 md:w-10" style={{ background: isOpen ? INK : ORANGE }}>{pad2(i + 1)}</span>
                   <span className={`text-[15px] font-medium leading-snug transition-colors duration-300 md:text-[17px] ${isOpen ? "text-white" : "text-black"}`}>{it.q}</span>
                 </button>
                 <div ref={(el) => { bodies.current[i] = el; }} className="h-0 overflow-hidden" aria-hidden={!isOpen}>
                   <div className="pb-4 pe-4 ps-[4.25rem] md:pb-5 md:pe-28 md:ps-[4.75rem]">
-                    <p className="rounded-[18px] px-4 py-3.5 text-sm leading-relaxed text-black/80 md:text-[15px]" style={{ background: PAPER }}>{it.a}</p>
+                    <p className="rounded-[18px] px-4 py-3.5 text-sm leading-relaxed text-black/80 md:text-[15px]" style={{ background: "var(--nc-paper)" }}>{it.a}</p>
                   </div>
                 </div>
                 <span aria-hidden="true" className="nc-mono pointer-events-none absolute end-5 top-2 text-[84px] font-medium leading-none text-black/15 transition-opacity duration-300 max-md:hidden" style={{ opacity: isOpen ? 1 : 0 }}>{pad2(i + 1)}</span>
@@ -235,7 +335,8 @@ export function Reach() {
           </div>
         ))}
 
-        <h2 className="nc-tight relative z-20 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02] md:pt-24">
+        <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={8}>{c.touch}</SectionTag></div>
+        <h2 className="nc-tight relative z-20 mt-6 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02]">
           <span data-reveal="" className="block">
             {c.reachTitle.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
           </span>

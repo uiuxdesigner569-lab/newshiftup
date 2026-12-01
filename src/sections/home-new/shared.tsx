@@ -1,12 +1,22 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/i18n";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { useGSAP } from "@gsap/react";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
+import { SplitText } from "gsap/SplitText";
+import { CustomEase } from "gsap/CustomEase";
+import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 
 // Browser only, same reason as in lib/gsap: registering wakes GSAP's ticker.
-if (typeof window !== "undefined") gsap.registerPlugin(ScrollToPlugin, ScrambleTextPlugin);
-export { gsap, ScrollTrigger };
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(useGSAP, ScrollToPlugin, ScrambleTextPlugin, SplitText, CustomEase, MorphSVGPlugin);
+  // The page's own curves: a long soft landing, a symmetric glide, and a settle that overshoots once.
+  CustomEase.create("ncOut", "0.16,1,0.3,1");
+  CustomEase.create("ncInOut", "0.76,0,0.24,1");
+  CustomEase.create("ncSnap", "M0,0 C0.14,0.36 0.2,1.09 0.42,1.05 0.62,1.015 0.72,1 1,1");
+}
+export { gsap, ScrollTrigger, useGSAP, SplitText, MorphSVGPlugin };
 
 /**
  * Shared pieces of the new home page: palette, copy that is not in the dictionary yet,
@@ -19,6 +29,29 @@ export const INK = "#0a0a0a";
 export const PURPLE = "#713DAD";
 export const ORANGE = "#FF6B35";
 export const YELLOW = "#FFB100";
+
+/**
+ * The two looks of the light "sheet". Every colour inside it reads one of these variables,
+ * including Tailwind's own black and white, so the whole sheet flips by swapping this set.
+ * The black frame, the contact scene and the footer are dark in both.
+ */
+export type Theme = "light" | "dark";
+export const THEMES: Record<Theme, Record<string, string>> = {
+  light: {
+    "--nc-paper": "#efefed", "--nc-ink": "#0a0a0a", "--color-black": "#000000", "--color-white": "#ffffff",
+    "--nc-blob": "#282828", "--nc-grain": "rgba(0,0,0,0.075)", "--nc-hair": "rgba(0,0,0,0.16)", "--nc-cap": "#ffffff",
+    "--nc-ring": "#c6c6c3", "--nc-tick": "#4a4a48", "--nc-tick2": "#b3b3b0", "--nc-faint": "rgba(0,0,0,0.09)",
+  },
+  dark: {
+    "--nc-paper": "#121212", "--nc-ink": "#f2f2ee", "--color-black": "#f2f2ee", "--color-white": "#1e1e1e",
+    "--nc-blob": "#7d5fb4", "--nc-grain": "rgba(255,255,255,0.05)", "--nc-hair": "rgba(255,255,255,0.2)", "--nc-cap": "#f2f2ee",
+    "--nc-ring": "#3b3b3b", "--nc-tick": "#c2c2bd", "--nc-tick2": "#5a5a58", "--nc-faint": "rgba(255,255,255,0.1)",
+  },
+};
+const vars = (theme: Theme) => Object.entries(THEMES[theme]).map(([k, v]) => `${k}:${v}`).join(";");
+export const THEME_KEY = "shiftup:theme";
+export const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light", toggle: () => {} });
+export const useTheme = () => useContext(ThemeContext);
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -38,6 +71,7 @@ const COPY = {
     upNext: "Up next",
     theEnd: "The end",
     seeWork: "See our work",
+    drag: "Drag", prev: "Previous", next: "Next", toDark: "Switch to dark mode", toLight: "Switch to light mode",
     workTitle: ["Ideas that already", "became products."],
     workSub: "Real platforms for academies, startups and companies. Drag to look around, and open any of them for the full story.",
     faqTag: "FAQ",
@@ -70,6 +104,7 @@ const COPY = {
     upNext: "التالي",
     theEnd: "النهاية",
     seeWork: "شاهد أعمالنا",
+    drag: "اسحب", prev: "السابق", next: "التالي", toDark: "الوضع الغامق", toLight: "الوضع الفاتح",
     workTitle: ["أفكار أصبحت", "منتجات حقيقية."],
     workSub: "منصّات حقيقية لأكاديميات وشركات ناشئة ومؤسسات. اسحب لتتصفّح، وافتح أي مشروع لتقرأ قصّته كاملة.",
     faqTag: "الأسئلة",
@@ -103,13 +138,16 @@ export const WHATSAPP = "https://api.whatsapp.com/send/?phone=201000115851&text&
 
 export const NC_CSS = `
 .nc{--nc-sans:"Inter Tight","Inter",system-ui,sans-serif;--nc-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,"Thmanyah Sans",monospace;font-family:var(--nc-sans);color:${INK};-webkit-font-smoothing:antialiased}
+.nc .nc-sheet{${vars("light")};background:var(--nc-paper);color:var(--nc-ink)}
+.nc[data-theme="dark"] .nc-sheet{${vars("dark")}}
+.nc .nc-keep,.nc .nc-sheet [data-state="now"]{--color-black:#000;--color-white:#fff}
 .nc h1,.nc h2,.nc h3,.nc h4{font-family:var(--nc-sans)}
 .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:.04em}
 .nc .nc-tight{letter-spacing:-.05em}
 html[lang="ar"] .nc .nc-tight{letter-spacing:0}
 .nc a,.nc button{-webkit-tap-highlight-color:transparent}
 .nc :focus-visible{outline:2px solid ${PURPLE};outline-offset:3px;border-radius:6px}
-.nc .nc-grain{background-image:radial-gradient(rgba(0,0,0,.075) .6px,transparent .7px);background-size:4px 4px}
+.nc .nc-grain{background-image:radial-gradient(var(--nc-grain) .6px,transparent .7px);background-size:4px 4px}
 @keyframes ncBlobA{from{transform:translate3d(-18%,-12%,0) scale(1)}to{transform:translate3d(22%,16%,0) scale(1.18)}}
 @keyframes ncBlobB{from{transform:translate3d(26%,18%,0) scale(1.1)}to{transform:translate3d(-14%,-22%,0) scale(.9)}}
 @keyframes ncBlobC{from{transform:translate3d(-8%,26%,0)}to{transform:translate3d(18%,-18%,0)}}
@@ -122,43 +160,64 @@ html[lang="ar"] .nc .nc-tight{letter-spacing:0}
 .nc .nc-rise>span{display:inline-block;transform:translateY(112%)}
 .nc .nc-late{opacity:0}
 .nc [data-reveal]{opacity:0}
+.nc .nc-split{visibility:hidden}
+.nc .nc-line-mask{padding-block:.16em;margin-block:-.16em}
 .nc .nc-sticker{transition:rotate .3s ease-out,scale .3s ease-out}
 .nc .nc-sticker:hover{rotate:8deg;scale:1.08}
-@media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split{visibility:visible}}
 `;
 
 /** Fades `[data-reveal]` descendants up as they scroll into view (ScrollTrigger batch, staggered). */
 export function useReveal(root: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useGSAP(() => {
     const el = root.current;
     if (!el || prefersReduced()) return;
-    const ctx = gsap.context(() => {
-      const items = gsap.utils.toArray<HTMLElement>("[data-reveal]", el);
-      gsap.set(items, { y: 36 });
-      ScrollTrigger.batch(items, {
-        start: "top 88%",
-        once: true,
-        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: "power3.out", stagger: 0.08, overwrite: true }),
-      });
-    }, el);
-    return () => ctx.revert();
-  }, [root]);
+    const items = gsap.utils.toArray<HTMLElement>("[data-reveal]", el);
+    gsap.set(items, { y: 36 });
+    ScrollTrigger.batch(items, {
+      start: "top 88%",
+      once: true,
+      onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.08, overwrite: true }),
+    });
+  }, { scope: root });
 }
 
 /** Scrubs every `[data-par]` piece inside the section: `data-par` is the travel in px, `data-rot` an optional turn in degrees. */
 export function useParallax(root: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useGSAP(() => {
     const el = root.current;
     if (!el || prefersReduced()) return;
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>("[data-par]", el).forEach((piece) => {
-        const travel = Number(piece.dataset.par ?? 0);
-        const rot = Number(piece.dataset.rot ?? 0);
-        gsap.fromTo(piece, { y: travel, rotation: -rot }, { y: -travel, rotation: rot, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.6 } });
-      });
-    }, el);
-    return () => ctx.revert();
-  }, [root]);
+    gsap.utils.toArray<HTMLElement>("[data-par]", el).forEach((piece) => {
+      const travel = Number(piece.dataset.par ?? 0);
+      const rot = Number(piece.dataset.rot ?? 0);
+      gsap.fromTo(piece, { y: travel, rotation: -rot }, { y: -travel, rotation: rot, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.6 } });
+    });
+  }, { scope: root });
+}
+
+/**
+ * A heading that rises line by line from behind a mask when it scrolls into view (SplitText).
+ * The element is keyed by language so React replaces it whole instead of patching split markup.
+ */
+export function Split({ as: Tag = "h2", className = "", children }: { as?: "h2" | "h3" | "p"; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const { lang } = useI18n();
+  useGSAP(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (prefersReduced()) { gsap.set(el, { visibility: "visible" }); return; }
+    SplitText.create(el, {
+      type: "lines",
+      mask: "lines",
+      linesClass: "nc-line",
+      autoSplit: true,
+      onSplit: (self) => {
+        gsap.set(el, { visibility: "visible" });
+        return gsap.from(self.lines, { yPercent: 118, duration: 1.15, ease: "ncOut", stagger: 0.1, scrollTrigger: { trigger: el, start: "top 90%", once: true } });
+      },
+    });
+  }, { dependencies: [lang], revertOnUpdate: true });
+  return <Tag key={lang} ref={ref as RefObject<HTMLHeadingElement & HTMLParagraphElement>} className={`nc-split ${className}`}>{children}</Tag>;
 }
 
 /** Resolves `text` out of random glyphs (ScrambleText). Latin only: random letters read as noise in Arabic. */
@@ -166,6 +225,44 @@ export function scramble(el: HTMLElement, text: string, seconds = 0.9) {
   if (prefersReduced() || /[\u0600-\u06FF]/.test(text)) { el.textContent = text; return () => {}; }
   const tween = gsap.to(el, { duration: seconds, ease: "none", scrambleText: { text, chars: "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789/", speed: 0.6 } });
   return () => { tween.kill(); };
+}
+
+/** The small numbered label that names each section of the page. */
+export function SectionTag({ n, children, dark = false }: { n: number; children: ReactNode; dark?: boolean }) {
+  return (
+    <span className="nc-keep nc-mono inline-flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[11px] font-medium uppercase leading-none text-white md:text-xs" style={{ background: ORANGE }}>
+      <span className={dark ? "text-black/55" : "text-white/65"}>{pad2(n)}</span>
+      {children}
+    </span>
+  );
+}
+
+const SUN = "M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10Z";
+const MOON = "M20.2 14.3A8.6 8.6 0 0 1 9.7 3.8a8.6 8.6 0 1 0 10.5 10.5Z";
+
+/** Light / dark switch: the sun's disc morphs into a crescent (MorphSVG) while its rays fold away. */
+export function ThemeToggle({ className = "" }: { className?: string }) {
+  const { theme, toggle } = useTheme();
+  const c = useCopy();
+  const ref = useRef<HTMLButtonElement>(null);
+  const first = useRef(true);
+  useGSAP(() => {
+    const dark = theme === "dark";
+    const instant = first.current || prefersReduced();
+    first.current = false;
+    gsap.to("[data-disc]", { morphSVG: dark ? MOON : SUN, duration: instant ? 0 : 0.6, ease: "ncInOut", overwrite: true });
+    gsap.to("[data-rays]", { scale: dark ? 0 : 1, rotation: dark ? -90 : 0, autoAlpha: dark ? 0 : 1, transformOrigin: "50% 50%", duration: instant ? 0 : 0.5, ease: "ncInOut", overwrite: true });
+  }, { dependencies: [theme], scope: ref });
+  return (
+    <button ref={ref} type="button" onClick={toggle} aria-pressed={theme === "dark"} aria-label={theme === "dark" ? c.toLight : c.toDark} title={theme === "dark" ? c.toLight : c.toDark} className={`flex h-10 w-10 cursor-pointer items-center justify-center !rounded-full border border-white/20 text-white/85 transition-colors duration-200 hover:border-white/50 hover:text-white ${className}`}>
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] overflow-visible" aria-hidden="true">
+        <path data-disc="" d={SUN} fill="currentColor" />
+        <g data-rays="" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M12 1.6v2.2M12 20.2v2.2M1.6 12h2.2M20.2 12h2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" />
+        </g>
+      </svg>
+    </button>
+  );
 }
 
 /* ───────────────────────── Intro ───────────────────────── */
@@ -325,7 +422,7 @@ export function Flyers() {
 /** The soft grey light that drifts behind the light part of the page, with a fine dot grain on top. */
 export function Backdrop() {
   const blob = (anim: string, pos: string, a: number) => (
-    <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, rgba(40,40,40,${a}), rgba(40,40,40,0))`, animation: anim, willChange: "transform" }} />
+    <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, color-mix(in srgb, var(--nc-blob) ${a * 100}%, transparent), transparent)`, animation: anim, willChange: "transform" }} />
   );
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">

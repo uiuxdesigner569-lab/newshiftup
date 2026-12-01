@@ -39,7 +39,7 @@ function markFrame([x0, y0, x1, y1, W, H]: ClientLogo["box"]) {
   };
 }
 
-const PARTNERS: ClientLogo[] = [
+export const PARTNERS: ClientLogo[] = [
   { name: "Sherbeni Academy", url: sherbeniAcademy.url, box: [367, 581, 1342, 1608, 1697, 2400], blend: true },
   { name: "Big Hero Robotics", url: bigHeroRobotics.url, box: [411, 102, 1634, 1747, 2047, 2047], blend: true },
   { name: "Hope Team", url: hopeTeam.url, box: [442, 353, 2015, 1331, 2587, 1684] },
@@ -54,7 +54,7 @@ const PARTNERS: ClientLogo[] = [
   { name: "CEO Business School", url: ceoBusinessSchool.url, box: [38, 50, 345, 362, 400, 400] },
 ];
 
-function PartnerMark({ partner }: { partner: ClientLogo }) {
+export function PartnerMark({ partner }: { partner: ClientLogo }) {
   const [failed, setFailed] = useState(false);
 
   if (!partner.url || failed) {
