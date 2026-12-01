@@ -85,6 +85,8 @@ export function Journey() {
   const ringRef = useRef<SVGGElement>(null);
   const needleRef = useRef<SVGGElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const fillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const nowRef = useRef<HTMLSpanElement>(null);
   const nextRef = useRef<HTMLSpanElement>(null);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
   const tagRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -195,16 +197,21 @@ export function Journey() {
         el.style.filter = o < 0.99 ? `blur(${Math.min(8, Math.abs(d) * 7)}px)` : "none";
         el.style.visibility = o < 0.01 ? "hidden" : "visible";
       });
+      fillRefs.current.forEach((el, i) => { if (el) el.style.transform = `scaleX(${clamp01(u - i).toFixed(4)})`; });
       const now = Math.round(cur);
       if (now !== idx) {
         idx = now;
         stepRefs.current.forEach((el, i) => { if (el) el.dataset.state = i < idx ? "done" : i === idx ? "now" : "todo"; });
+        if (nowRef.current) {
+          nowRef.current.textContent = pad2(idx + 1);
+          if (!prefersReduced()) gsap.fromTo(nowRef.current, { yPercent: 80 }, { yPercent: 0, duration: 0.45, ease: "ncOut", overwrite: true });
+        }
         tagRefs.current.forEach((el, i) => { if (el) el.tabIndex = i === idx ? 0 : -1; });
         if (nextRef.current) {
           stopScramble();
           const last = idx === N - 1;
           nextRef.current.dataset.last = last ? "1" : "0";
-          stopScramble = scramble(nextRef.current, (last ? c.seeWork : stages[idx + 1].name).toUpperCase(), 0.5);
+          stopScramble = scramble(nextRef.current, (last ? t.headings.services.eyebrow : stages[idx + 1].name).toUpperCase(), 0.5);
         }
       }
 
@@ -241,7 +248,7 @@ export function Journey() {
     window.addEventListener("resize", onResize);
     document.fonts?.ready.then(onResize).catch(() => {});
     return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); stopScramble(); };
-  }, [isRTL, N, stages, c.seeWork]);
+  }, [isRTL, N, stages, t.headings.services.eyebrow]);
 
   useEffect(() => {
     const el = eyebrowRef.current;
@@ -336,30 +343,38 @@ export function Journey() {
               </div>
             ))}
           </div>
-          <div className="absolute bottom-[9%] start-0 hidden items-center gap-6 md:flex">
-            <div dir="ltr" className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+          {/* Progress: the stage count, what comes next, and one bar per stage that fills as that stage is read. */}
+          <div className="absolute inset-x-0 bottom-[8%] hidden md:block">
+            <div className="flex items-end justify-between gap-6">
+              <p dir="ltr" className="flex items-baseline gap-2" aria-hidden="true">
+                <span className="block overflow-hidden"><span ref={nowRef} className="nc-tight block text-[2.75rem] font-medium leading-none">01</span></span>
+                <span className="nc-mono text-[11px] text-black/45">/ {pad2(N)}</span>
+              </p>
+              <a href="#services" className="nc-mono group flex items-center gap-2 pb-1 text-[11px] uppercase text-black/45">
+                <span className="group-has-[[data-last='1']]:hidden">{c.upNext}</span>
+                <span className="hidden group-has-[[data-last='1']]:inline">{c.theEnd}</span>
+                <span className="rtl:-scale-x-100">→</span>
+                <span ref={nextRef} data-last="0" className="text-black data-[last='1']:text-[#FF6B35]" />
+              </a>
+            </div>
+            <div className="mt-3 flex gap-1.5">
               {stages.map((s, i) => (
-                <div key={i} className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
-                  {i > 0 && <span className="h-px w-3.5 bg-black/30" />}
-                  <button
-                    type="button"
-                    ref={(el) => { stepRefs.current[i] = el; }}
-                    onClick={() => scrollToStage(i)}
-                    aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
-                    data-state="todo"
-                    className="nc-mono flex h-7 w-8 cursor-pointer items-center justify-center !rounded-md border border-black/25 text-[10px] font-medium text-black/45 transition-colors duration-300 data-[state=done]:border-black data-[state=now]:border-[#FF6B35] data-[state=done]:bg-black data-[state=now]:bg-[#FF6B35] data-[state=done]:text-white data-[state=now]:text-white"
-                  >
-                    {pad2(i + 1)}
-                  </button>
-                </div>
+                <button
+                  key={i}
+                  type="button"
+                  ref={(el) => { stepRefs.current[i] = el; }}
+                  onClick={() => scrollToStage(i)}
+                  aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
+                  data-state="todo"
+                  className="group relative h-11 min-w-0 flex-1 cursor-pointer !rounded-none text-start text-black/40 transition-colors duration-300 hover:text-black data-[state=done]:text-black/70 data-[state=now]:text-black"
+                >
+                  <span className="absolute inset-x-0 top-2 h-[3px] overflow-hidden rounded-full bg-black/15 transition-[height,top] duration-300 group-hover:top-[7px] group-hover:h-[5px]">
+                    <span ref={(el) => { fillRefs.current[i] = el; }} className="block h-full rounded-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} />
+                  </span>
+                  <span className="nc-mono absolute inset-x-0 top-5 truncate text-[10px] uppercase">{s.name}</span>
+                </button>
               ))}
             </div>
-            <a href="#work" className="nc-mono group flex items-center gap-2 text-[11px] uppercase text-black/45">
-              <span className="group-has-[[data-last='1']]:hidden">{c.upNext}</span>
-              <span className="hidden group-has-[[data-last='1']]:inline">{c.theEnd}</span>
-              <span className="rtl:-scale-x-100">→</span>
-              <span ref={nextRef} data-last="0" className="text-black data-[last='1']:text-[#FF6B35]" />
-            </a>
           </div>
         </div>
 

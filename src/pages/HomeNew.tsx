@@ -51,10 +51,11 @@ export default function HomeNew() {
       <div ref={sheet} className="nc-sheet relative" style={{ borderRadius: "0 0 30px 30px" }}>
         <div className="pointer-events-none absolute inset-0 rounded-b-[30px] [overflow:clip]"><Backdrop /></div>
         <Journey />
-        <Showcase />
-        <Partners />
-        <Why />
+        {/* Promise and process, what we build, proof, why us, who trusts us, objections; the ask comes last. */}
         <Services />
+        <Showcase />
+        <Why />
+        <Partners />
         <Voices />
         <Faq />
         {/* The notch that carries the logo down into the dark part. */}

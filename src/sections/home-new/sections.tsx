@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
-import { INK, ORANGE, PAPER, PURPLE, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useGSAP, useParallax, useReveal } from "./shared";
+import { INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -33,14 +33,17 @@ function cardPath(T: number, H: number, g: number, r: number, sl: number, sr: nu
   return `path("${d}Z")`;
 }
 
-export function Showcase() {
+export function Showcase({ n: tag = 3 }: { n?: number }) {
   const { t, isRTL } = useI18n();
   const c = useCopy();
-  const items = useCaseStudies().slice(0, 10);
+  const items = useCaseStudies().slice(0, 5);
   const n = items.length;
   const root = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const stick = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const caption = useRef<HTMLDivElement>(null);
+  const meter = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLDivElement | null)[]>([]);
   const faces = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -48,53 +51,80 @@ export function Showcase() {
   const [active, setActive] = useState(0);
   useReveal(root);
 
+  /*
+   * The strip is pinned (sticky) in the middle of the screen while the page scrolls through
+   * `scrollLen`; that scroll distance is what moves the cards, so the page only carries on
+   * once the last project has been reached. Dragging the strip scrolls the page by the same rule.
+   */
   useGSAP(() => {
-    const vp = viewport.current;
-    if (!vp) return;
+    const vp = viewport.current, tr = track.current, sk = stick.current;
+    if (!vp || !tr || !sk) return;
     const reduced = prefersReduced();
     const dir = isRTL ? -1 : 1;
     const st = { pos: 0 };
     const PAD = 16;
     let cardW = 1, gap = 1, span = 1, H = 1, vpW = 1, radius = 26, shown = -1;
-    let dragging = false, startX = 0, startPos = 0, moved = 0, lastX = 0, lastT = 0, vel = 0;
+    let step = 1, scrollLen = 1, stickTop = 0, y0 = 0, target = 0;
+    let dragging = false, startX = 0, startY = 0, moved = 0, lastX = 0, lastT = 0, vel = 0;
     let px = -1, py = 0, inside = false, cy = 0, lastPos = 0, tilt = 0, press = 0;
+    let lastScroll = 0, lastScrollY = window.scrollY, scrollDir = 1, settling = false;
     const off = new Array<number>(n).fill(0);
     const pullL = new Array<number>(n).fill(0);
     const pullR = new Array<number>(n).fill(0);
     const cap = new Array<number>(n).fill(0);
     const drawn = new Array<string>(n).fill("");
 
-    const wrap = (v: number) => { let o = ((v % n) + n) % n; if (o > n / 2) o -= n; return o; };
     const place = () => {
       for (let i = 0; i < n; i++) {
         const el = cards.current[i];
         if (!el) continue;
-        off[i] = wrap(i - st.pos);
+        off[i] = i - st.pos;
         el.style.transform = `translate3d(${dir * off[i] * span}px,0,0) rotate(${tilt.toFixed(3)}deg) scale(${(1 - press * 0.035).toFixed(4)})`;
         el.style.visibility = Math.abs(off[i]) > 2.6 ? "hidden" : "visible";
       }
-      const a = ((Math.round(st.pos) % n) + n) % n;
+      const a = Math.max(0, Math.min(n - 1, Math.round(st.pos)));
       if (a !== shown) { shown = a; setActive(a); }
     };
     const measure = () => {
-      const w = window.innerWidth;
+      const w = window.innerWidth, vh = window.innerHeight;
       const mobile = w < 768;
       vpW = vp.clientWidth;
-      cardW = w * (mobile ? 0.82 : 0.46);
+      cardW = Math.min(w * (mobile ? 0.82 : 0.46), vh * 0.5 * 1.6);
       gap = mobile ? 16 : w * 0.045;
       radius = mobile ? 18 : 26;
       span = cardW + gap;
       H = (cardW * 10) / 16;
       vp.style.height = `${H + PAD * 2}px`;
       cards.current.forEach((el) => { if (el) { el.style.width = `${span}px`; el.style.height = `${H}px`; el.style.marginLeft = `${-span / 2}px`; el.style.top = `${PAD}px`; } });
+      step = Math.max(380, vh * 0.62);
+      scrollLen = step * (n - 1);
+      const block = sk.offsetHeight;
+      stickTop = Math.max(mobile ? 70 : 84, (vh - block) / 2);
+      sk.style.top = `${stickTop}px`;
+      tr.style.height = `${block + scrollLen}px`;
       drawn.fill("");
       place();
     };
-    const go = (target: number, duration = 1, ease = "power3.out") => gsap.to(st, { pos: target, duration: reduced ? 0 : duration, ease, overwrite: true });
+    const yOf = (index: number) => y0 + Math.max(0, Math.min(n - 1, index)) * step;
+    const glide = (index: number, duration = 0.7, ease = "power2.inOut") => {
+      settling = true;
+      gsap.to(window, { scrollTo: { y: yOf(index), autoKill: true }, duration: reduced ? 0 : duration, ease, overwrite: true, onComplete: () => { settling = false; }, onInterrupt: () => { settling = false; } });
+    };
 
-    // One ticker frame: tilt from the strip's real speed, the pull of each edge toward the pointer, then the outlines.
+    // One ticker frame: where the page scroll puts the strip, tilt from its real speed, the pull of each edge toward the pointer, then the outlines.
     const tick = (_time: number, delta: number) => {
       const dt = Math.max(1, Math.min(50, delta));
+      const top = tr.getBoundingClientRect().top;
+      y0 = window.scrollY + top - stickTop;
+      const prog = (stickTop - top) / scrollLen;
+      target = Math.max(0, Math.min(1, prog)) * (n - 1);
+      if (meter.current) meter.current.style.transform = `scaleX(${(target / (n - 1)).toFixed(4)})`;
+      st.pos += (target - st.pos) * (reduced ? 1 : 1 - Math.exp(-dt / (dragging ? 45 : 130)));
+      // Let go between two projects: finish the move in the direction the page was going.
+      if (!dragging && !settling && !reduced && prog > 0.004 && prog < 0.996 && performance.now() - lastScroll > 170) {
+        const snap = scrollDir > 0 ? Math.ceil(target - 0.12) : Math.floor(target + 0.12);
+        if (Math.abs(snap - target) > 0.012) glide(snap, 0.55);
+      }
       const speed = (-dir * (st.pos - lastPos) * span) / dt; // px per ms on screen
       lastPos = st.pos;
       const k = 1 - Math.exp(-dt / 110);
@@ -110,16 +140,18 @@ export function Showcase() {
         if (Math.abs(off[i]) > 2.6) { if (bar) bar.style.visibility = "hidden"; continue; }
         const cx = vpW / 2 + dir * off[i] * span;
         const live = inside && !reduced ? calm : 0;
-        const tl = live * smooth(1 - Math.abs(px - (cx - span / 2)) / range);
-        const tr = live * smooth(1 - Math.abs(px - (cx + span / 2)) / range);
+        // The first card has no neighbour before it and the last none after it, so those edges never stretch.
+        const before = dir > 0 ? i > 0 : i < n - 1, after = dir > 0 ? i < n - 1 : i > 0;
+        const tl = before ? live * smooth(1 - Math.abs(px - (cx - span / 2)) / range) : 0;
+        const trr = after ? live * smooth(1 - Math.abs(px - (cx + span / 2)) / range) : 0;
         pullL[i] += (tl - pullL[i]) * k;
-        pullR[i] += (tr - pullR[i]) * k;
+        pullR[i] += (trr - pullR[i]) * k;
         const face = faces.current[i];
         if (face) {
           const key = pullL[i] < 0.004 && pullR[i] < 0.004 ? "rest" : `${pullL[i].toFixed(3)}|${pullR[i].toFixed(3)}|${cy.toFixed(0)}`;
           if (key !== drawn[i]) { drawn[i] = key; face.style.clipPath = cardPath(span, H, gap / 2, radius, key === "rest" ? 0 : pullL[i], key === "rest" ? 0 : pullR[i], cy); }
         }
-        // The divider on this card's far side: a hairline that swells into a white capsule as the pointer comes near.
+        // The divider after this card: a hairline that swells into a capsule as the pointer comes near.
         if (bar) {
           const bx = dir * (off[i] + 0.5) * span;
           cap[i] += (live * smooth(1 - Math.abs(px - (vpW / 2 + bx)) / capRange) - cap[i]) * k;
@@ -137,7 +169,7 @@ export function Showcase() {
     const pillX = pill.current ? gsap.quickTo(pill.current, "x", { duration: 0.35, ease: "power3.out" }) : null;
     const pillY = pill.current ? gsap.quickTo(pill.current, "y", { duration: 0.35, ease: "power3.out" }) : null;
     const showPill = (on: boolean) => { if (pill.current) gsap.to(pill.current, { scale: on ? 1 : 0, autoAlpha: on ? 1 : 0, duration: 0.3, ease: on ? "back.out(2)" : "power2.in", overwrite: "auto" }); };
-    const track = (e: PointerEvent) => {
+    const trackPointer = (e: PointerEvent) => {
       const r = vp.getBoundingClientRect();
       px = e.clientX - r.left; py = e.clientY - r.top;
       pillX?.(px + 16); pillY?.(py + 18);
@@ -145,13 +177,13 @@ export function Showcase() {
 
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
-      track(e);
+      trackPointer(e);
       const dx = e.clientX - startX;
       moved = Math.max(moved, Math.abs(dx));
       const now = performance.now();
       if (now > lastT) vel = vel * 0.6 + ((e.clientX - lastX) / (now - lastT)) * 0.4;
       lastX = e.clientX; lastT = now;
-      st.pos = startPos - (dir * dx) / span;
+      window.scrollTo(0, Math.max(y0, Math.min(y0 + scrollLen, startY - ((dir * dx) / span) * step)));
     };
     const onUp = () => {
       if (!dragging) return;
@@ -161,14 +193,17 @@ export function Showcase() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      if (moved < 4) return;
       const stale = performance.now() - lastT > 90;
-      go(Math.round(st.pos - (dir * (stale ? 0 : vel) * 300) / span), 1.2, "ncSnap");
+      glide(Math.round(target - (dir * (stale ? 0 : vel) * 300) / span), 1, "ncSnap");
     };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
+      gsap.killTweensOf(window);
+      settling = false;
       dragging = true; moved = 0; vel = 0;
-      startX = lastX = e.clientX; lastT = performance.now(); startPos = st.pos;
-      gsap.killTweensOf(st);
+      startX = lastX = e.clientX; lastT = performance.now();
+      startY = Math.max(y0, Math.min(y0 + scrollLen, window.scrollY));
       vp.style.cursor = "grabbing";
       if (pill.current) gsap.to(pill.current, { scale: 0.86, duration: 0.2, overwrite: "auto" });
       window.addEventListener("pointermove", onMove);
@@ -178,11 +213,18 @@ export function Showcase() {
     const onClick = (e: MouseEvent) => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      go(Math.round(st.pos) + (e.key === "ArrowRight" ? 1 : -1) * dir);
+      e.preventDefault();
+      glide(Math.round(target) + (e.key === "ArrowRight" ? 1 : -1) * dir);
     };
-    const onHover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; track(e); };
-    const onEnter = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; track(e); cy = py - PAD; showPill(true); };
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y !== lastScrollY) scrollDir = y > lastScrollY ? 1 : -1;
+      lastScrollY = y; lastScroll = performance.now();
+    };
+    const onHover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); };
+    const onEnter = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); cy = py - PAD; showPill(true); };
     const onLeave = () => { inside = false; showPill(false); };
+    const onResize = () => { measure(); ScrollTrigger.refresh(); };
 
     measure();
     lastPos = st.pos;
@@ -193,16 +235,18 @@ export function Showcase() {
     vp.addEventListener("pointerleave", onLeave);
     vp.addEventListener("click", onClick, true);
     vp.addEventListener("keydown", onKey);
-    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
     return () => {
-      gsap.ticker.remove(tick); gsap.killTweensOf(st);
+      gsap.ticker.remove(tick); gsap.killTweensOf(window);
       vp.removeEventListener("pointerdown", onDown);
       vp.removeEventListener("pointermove", onHover);
       vp.removeEventListener("pointerenter", onEnter);
       vp.removeEventListener("pointerleave", onLeave);
       vp.removeEventListener("click", onClick, true);
       vp.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
@@ -215,32 +259,43 @@ export function Showcase() {
 
   const item = items[active];
   return (
-    <section ref={root} id="work" className="relative z-20 -mt-[34vh] pb-20 md:pb-28">
+    <section ref={root} id="work" className="relative z-10 pb-16 pt-16 md:pb-24 md:pt-24">
       <div className="px-6 text-center">
-        <div data-reveal=""><SectionTag n={2}>{t.headings.work.eyebrow}</SectionTag></div>
+        <div data-reveal=""><SectionTag n={tag}>{t.headings.work.eyebrow}</SectionTag></div>
         <Split className="nc-tight mx-auto mt-6 text-[clamp(2.3rem,5vw,4.6rem)] font-normal leading-[1.03]">
           {c.workTitle.map((line) => <span key={line} className="block">{line}</span>)}
         </Split>
         <p data-reveal="" className="mx-auto mt-5 max-w-[30rem] text-[15px] leading-snug text-black/70 md:text-base">{c.workSub}</p>
       </div>
-      <div data-reveal="" className="mt-10 md:mt-14">
-        <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} className="relative select-none overflow-hidden" style={{ cursor: "grab", touchAction: "pan-y" }}>
-          {items.map((it, i) => (
-            <span key={`bar-${it.slug}`} ref={(el) => { bars.current[i] = el; }} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-full rounded-full max-md:hidden" style={{ width: 1, backgroundColor: "var(--nc-hair)", willChange: "transform,width" }} />
-          ))}
-          {items.map((it, i) => (
-            <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2" style={{ willChange: "transform" }}>
-              <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} ref={(el) => { faces.current[i] = el; }} className="absolute inset-0 block cursor-pointer bg-black/5">
-                <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" />
+      <div ref={track} className="relative mt-8 md:mt-12">
+        <div ref={stick} className="sticky top-24">
+          <div data-reveal="">
+            <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} className="relative select-none overflow-hidden" style={{ cursor: "grab", touchAction: "pan-y" }}>
+              {items.slice(0, -1).map((it, i) => (
+                <span key={`bar-${it.slug}`} ref={(el) => { bars.current[i] = el; }} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-full rounded-full max-md:hidden" style={{ width: 1, backgroundColor: "var(--nc-hair)", willChange: "transform,width" }} />
+              ))}
+              {items.map((it, i) => (
+                <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2" style={{ willChange: "transform" }}>
+                  <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} ref={(el) => { faces.current[i] = el; }} className="absolute inset-0 block cursor-pointer bg-black/5">
+                    <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" />
+                  </Link>
+                </div>
+              ))}
+              <div ref={pill} aria-hidden="true" className="nc-keep nc-mono pointer-events-none invisible absolute left-0 top-0 z-10 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-[0_8px_18px_-6px_rgba(255,107,53,.8)]" style={{ background: ORANGE, scale: 0 }}>{c.drag}</div>
+            </div>
+            <div className="mx-auto mt-3 flex max-w-[46rem] items-center gap-4 px-6">
+              <span dir="ltr" className="nc-mono shrink-0 text-[11px] font-medium text-black/50"><span className="text-black">{pad2(active + 1)}</span> / {pad2(n)}</span>
+              <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-black/15"><span ref={meter} className="block h-full rounded-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} /></span>
+              <Link href="/case-studies" className="nc-mono group flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[11px] font-medium uppercase text-black">
+                {c.allWork}<span className="transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
               </Link>
             </div>
-          ))}
-          <div ref={pill} aria-hidden="true" className="nc-keep nc-mono pointer-events-none invisible absolute left-0 top-0 z-10 rounded-full px-3.5 py-1.5 text-[11px] font-medium text-white shadow-[0_8px_18px_-6px_rgba(255,107,53,.8)]" style={{ background: ORANGE, scale: 0 }}>{c.drag}</div>
-        </div>
-        <div ref={caption} className="mt-4 flex flex-col items-center gap-3 px-6 text-center" aria-live="polite">
-          <p className="text-sm font-medium md:text-base">{item.title} <span className="text-black/45">· {item.tagline}</span></p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {item.services.map((s) => <span key={s} className="nc-mono rounded-md border border-black/15 bg-black/[0.04] px-2.5 py-1 text-[10px] uppercase text-black/60">{s}</span>)}
+            <div ref={caption} className="mt-1 flex min-h-[5.5rem] flex-col items-center gap-3 px-6 text-center" aria-live="polite">
+              <p className="text-sm font-medium md:text-base">{item.title} <span className="text-black/45">· {item.tagline}</span></p>
+              <div className="flex flex-wrap justify-center gap-2 max-md:hidden">
+                {item.services.slice(0, 5).map((sv) => <span key={sv} className="nc-mono rounded-md border border-black/15 bg-black/[0.04] px-2.5 py-1 text-[10px] uppercase text-black/60">{sv}</span>)}
+              </div>
+            </div>
           </div>
         </div>
       </div>

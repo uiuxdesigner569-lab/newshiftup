@@ -25,7 +25,7 @@ function Lane({ shift, reverse }: { shift: number; reverse?: boolean }) {
   );
 }
 
-export function Partners() {
+export function Partners({ n = 5 }: { n?: number }) {
   const { t } = useI18n();
   const root = useRef<HTMLElement>(null);
   const h = t.headings.clients;
@@ -58,7 +58,7 @@ export function Partners() {
       <div className="nc-keep overflow-hidden rounded-[30px] bg-black py-14 text-white md:py-20">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-12">
           <div>
-            <div data-reveal=""><SectionTag n={3}>{h.eyebrow}</SectionTag></div>
+            <div data-reveal=""><SectionTag n={n}>{h.eyebrow}</SectionTag></div>
             <Split className="nc-tight mt-6 text-[clamp(2.6rem,5.6vw,5rem)] font-normal uppercase leading-[0.98]">
               {h.lead} <span style={{ color: ORANGE }}>{h.accent}</span>
             </Split>
@@ -84,7 +84,7 @@ const DECK = [
 ];
 const DEAL = [-11, -4, 5, 12];
 
-export function Why() {
+export function Why({ n = 4 }: { n?: number }) {
   const { t, isRTL } = useI18n();
   const root = useRef<HTMLElement>(null);
   const deck = useRef<HTMLDivElement>(null);
@@ -117,7 +117,7 @@ export function Why() {
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <div data-reveal=""><SectionTag n={4}>{b.eyebrow}</SectionTag></div>
+            <div data-reveal=""><SectionTag n={n}>{b.eyebrow}</SectionTag></div>
             <Split className="nc-tight mt-6 text-[clamp(3rem,6.6vw,6rem)] font-normal uppercase leading-[0.95]">
               {b.heading.map((line, i) => <span key={line} className="block" style={i === b.heading.length - 1 ? { color: PURPLE } : undefined}>{line}</span>)}
             </Split>
@@ -171,7 +171,7 @@ const SHAPES = [
   "M100 8C108 62 138 92 192 100C138 108 108 138 100 192C92 138 62 108 8 100C62 92 92 62 100 8Z",
 ];
 
-export function Services() {
+export function Services({ n = 2 }: { n?: number }) {
   const { t, lang } = useI18n();
   const s = t.servicesSection;
   const items = s.items;
@@ -203,10 +203,10 @@ export function Services() {
 
   const item = items[active];
   return (
-    <section ref={root} id="services" className="relative z-10 px-6 py-20 md:px-12 md:py-28">
+    <section ref={root} id="services" className="relative z-20 -mt-[34vh] px-6 pb-20 md:px-12 md:pb-28">
       <div className="mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[0.82fr_1.18fr] md:gap-16">
         <div className="md:sticky md:top-28 md:self-start">
-          <div data-reveal=""><SectionTag n={5}>{s.eyebrow}</SectionTag></div>
+          <div data-reveal=""><SectionTag n={n}>{s.eyebrow}</SectionTag></div>
           <Split className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
             <span className="block">{s.headingLead}</span>
             <span className="block">{s.headingAccent}</span>
@@ -266,7 +266,7 @@ export function Services() {
 
 /* ───────────────────────── Client voices: one quote at a time ───────────────────────── */
 
-export function Voices() {
+export function Voices({ n: tag = 6 }: { n?: number }) {
   const { t, lang } = useI18n();
   const c = useCopy();
   const items = t.testimonials.items;
@@ -308,7 +308,7 @@ export function Voices() {
     <section ref={root} id="voices" className="relative z-10 px-6 pb-12 pt-20 md:px-12 md:pb-16 md:pt-28">
       <div className="mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
         <div className="flex flex-col">
-          <div data-reveal=""><SectionTag n={6}>{h.eyebrow}</SectionTag></div>
+          <div data-reveal=""><SectionTag n={tag}>{h.eyebrow}</SectionTag></div>
           <Split className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
             <span className="block">{h.lead}</span>
             <span className="block" style={{ color: ORANGE }}>{h.accent}</span>

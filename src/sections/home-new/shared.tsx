@@ -71,7 +71,7 @@ const COPY = {
     upNext: "Up next",
     theEnd: "The end",
     seeWork: "See our work",
-    drag: "Drag", prev: "Previous", next: "Next", toDark: "Switch to dark mode", toLight: "Switch to light mode",
+    drag: "Drag", allWork: "All projects", prev: "Previous", next: "Next", toDark: "Switch to dark mode", toLight: "Switch to light mode",
     workTitle: ["Ideas that already", "became products."],
     workSub: "Real platforms for academies, startups and companies. Drag to look around, and open any of them for the full story.",
     faqTag: "FAQ",
@@ -104,7 +104,7 @@ const COPY = {
     upNext: "التالي",
     theEnd: "النهاية",
     seeWork: "شاهد أعمالنا",
-    drag: "اسحب", prev: "السابق", next: "التالي", toDark: "الوضع الغامق", toLight: "الوضع الفاتح",
+    drag: "اسحب", allWork: "كل المشاريع", prev: "السابق", next: "التالي", toDark: "الوضع الغامق", toLight: "الوضع الفاتح",
     workTitle: ["أفكار أصبحت", "منتجات حقيقية."],
     workSub: "منصّات حقيقية لأكاديميات وشركات ناشئة ومؤسسات. اسحب لتتصفّح، وافتح أي مشروع لتقرأ قصّته كاملة.",
     faqTag: "الأسئلة",
@@ -145,6 +145,9 @@ export const NC_CSS = `
 .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:.04em}
 .nc .nc-tight{letter-spacing:-.05em}
 html[lang="ar"] .nc .nc-tight{letter-spacing:0}
+html[lang="ar"] .nc{--nc-sans:"Inter Tight","Thmanyah Serif Display","Thmanyah Sans","IBM Plex Sans Arabic",system-ui,sans-serif;--nc-mono:"Geist Mono","Thmanyah Serif Display","Thmanyah Sans",ui-monospace,monospace}
+html[lang="ar"] .nc button,html[lang="ar"] .nc a{font-family:inherit}
+html[lang="ar"] .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:0}
 .nc a,.nc button{-webkit-tap-highlight-color:transparent}
 .nc :focus-visible{outline:2px solid ${PURPLE};outline-offset:3px;border-radius:6px}
 .nc .nc-grain{background-image:radial-gradient(var(--nc-grain) .6px,transparent .7px);background-size:4px 4px}
