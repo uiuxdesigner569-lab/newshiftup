@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useGSAP } from "@gsap/react";
 import { Link } from "@/lib/router-compat";
@@ -20,12 +20,9 @@ const SERVICE_STYLES = [
   { slug: "ai", color: "#9B6BD6" },
 ];
 
-const PROMPT_COLOR = "#22D3A0";
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function Caret() {
-  return <span className="ms-0.5 inline-block h-4 w-2 translate-y-0.5 animate-pulse bg-white/70" />;
-}
+/** Resting tilt of each dropped word, so the pile looks tossed rather than set. */
+const TILTS = [-7, 5, -3, 8, -5, 4, -8, 3];
 
 function ViewAll({ label, className }: { label: string; className: string }) {
   return (
@@ -40,22 +37,25 @@ function ViewAll({ label, className }: { label: string; className: string }) {
 }
 
 export function ServicesSection() {
-  const { t, isRTL } = useI18n();
+  const { t, isRTL, lang } = useI18n();
   const SERVICES = SERVICE_STYLES.map((style, i) => ({
     ...style,
     num: String(i + 1).padStart(2, "0"),
     ...t.servicesSection.items[i],
   }));
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [typed, setTyped] = useState(0);
   const [started, setStarted] = useState(false);
 
   const s = SERVICES[active];
-  const cmd = `shiftup build --service ${s.slug}`;
-  const total = cmd.length + s.desc.length;
+  const words = [
+    { key: "name", text: s.name, kind: "name" as const },
+    ...s.tags.map((tag) => ({ key: tag, text: tag, kind: "tag" as const })),
+    { key: "num", text: s.num, kind: "num" as const },
+  ];
 
-  // Light one-time reveal, and start typing once the section is in view.
+  // Light one-time reveal for the list; the words start dropping once in view.
   useGSAP(
     () => {
       ScrollTrigger.create({
@@ -73,40 +73,32 @@ export function ServicesSection() {
         ease: "power2.out",
         scrollTrigger: { trigger: sectionRef.current, start: "top 75%", once: true },
       });
-      gsap.from(".svc-term", {
-        y: 30,
-        opacity: 0,
-        duration: 0.8,
-        ease: "power3.out",
-        scrollTrigger: { trigger: sectionRef.current, start: "top 75%", once: true },
-      });
     },
     { scope: sectionRef, dependencies: [isRTL], revertOnUpdate: true },
   );
 
-  // Typewriter: restarts whenever the hovered service changes.
-  useEffect(() => {
-    if (!started) return;
-    if (reducedMotion()) {
-      setTyped(total);
+  // Drop the hovered service's words from the top; they bounce and settle in a pile.
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const els = stage.querySelectorAll<HTMLElement>(".svc-word");
+    if (!started) {
+      gsap.set(els, { opacity: 0 });
       return;
     }
-    setTyped(0);
-    const id = setInterval(() => {
-      setTyped((n) => {
-        if (n >= total) {
-          clearInterval(id);
-          return n;
-        }
-        return n + 2;
-      });
-    }, 16);
-    return () => clearInterval(id);
-  }, [active, started, total]);
-
-  const cmdShown = cmd.slice(0, Math.min(typed, cmd.length));
-  const descShown = s.desc.slice(0, Math.max(0, typed - cmd.length));
-  const done = typed >= total;
+    if (reducedMotion()) {
+      gsap.set(els, { opacity: 1, y: 0 });
+      return;
+    }
+    const tween = gsap.fromTo(
+      els,
+      { y: -(stage.offsetHeight + 80), opacity: 1 },
+      { y: 0, duration: 1, ease: "bounce.out", stagger: { each: 0.09, from: "end" } },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [active, started, lang]);
 
   return (
     <section
@@ -129,7 +121,7 @@ export function ServicesSection() {
         </div>
 
         <div className="mt-14 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
-          {/* ── Service list: hover (or tap) to run ── */}
+          {/* ── Service list: hover (or tap) to drop its words ── */}
           <div>
             <div className="grid grid-cols-2 gap-x-4 lg:grid-cols-1">
               {SERVICES.map((x, i) => {
@@ -160,54 +152,40 @@ export function ServicesSection() {
             <ViewAll label={t.servicesSection.viewAll} className="mt-8 hidden lg:inline-flex" />
           </div>
 
-          {/* ── Terminal ── */}
-          <div className="svc-term overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0d] shadow-[0_40px_120px_-40px_rgba(113,61,173,.45)]">
+          {/* ── Stage: the service's name, stack and number fall and pile up ── */}
+          <div
+            ref={stageRef}
+            className="relative h-[300px] overflow-hidden border-b border-white/20 lg:h-auto lg:min-h-[420px]"
+            aria-live="polite"
+          >
+            <p className="sr-only">
+              {s.name}. {s.desc}
+            </p>
             <div
-              className="flex items-center gap-2 border-b border-white/[0.07] px-4 py-3"
-              dir="ltr"
+              key={`${lang}-${active}`}
+              className="absolute inset-x-0 bottom-0 flex flex-wrap-reverse items-end justify-center gap-x-1 px-4 pb-3 md:pb-4"
+              aria-hidden
             >
-              <span className="h-3 w-3 rounded-full bg-[#FF5F57]" />
-              <span className="h-3 w-3 rounded-full bg-[#FEBC2E]" />
-              <span className="h-3 w-3 rounded-full bg-[#28C840]" />
-              <span className="ms-3 font-mono text-xs text-white/35">shiftup — zsh</span>
-            </div>
-            <div
-              className="min-h-[360px] p-6 font-mono text-sm leading-7 md:p-8"
-              aria-live="polite"
-            >
-              <p dir="ltr" className="text-white/80">
-                <span style={{ color: PROMPT_COLOR }}>~/shiftup</span>{" "}
-                <span className="text-white/40">$</span> {cmdShown}
-                {typed < cmd.length && <Caret />}
-              </p>
-              {typed >= cmd.length && (
-                <>
-                  <p className="mt-2 font-sans font-bold" style={{ color: s.color }}>
-                    <span dir="ltr">✓</span> {s.name}
-                  </p>
-                  <p className="mt-1 font-sans text-[15px] leading-7 text-white/65">
-                    {descShown}
-                    {!done && <Caret />}
-                  </p>
-                </>
-              )}
-              {done && (
-                <>
-                  <p dir="ltr" className="mt-4 text-white/35">
-                    stack:{" "}
-                    <span className="text-white/70" dir="auto">
-                      [{s.tags.join(", ")}]
-                    </span>
-                  </p>
-                  <p dir="ltr" className="mt-1 text-white/35">
-                    status: <span style={{ color: PROMPT_COLOR }}>ready to ship</span>
-                  </p>
-                  <p dir="ltr" className="mt-4 text-white/80">
-                    <span style={{ color: PROMPT_COLOR }}>~/shiftup</span>{" "}
-                    <span className="text-white/40">$</span> <Caret />
-                  </p>
-                </>
-              )}
+              {words.map((w, i) => (
+                <span key={w.key} className="svc-word inline-block max-w-full">
+                  <span
+                    className={`inline-block max-w-full transition-[translate] duration-200 hover:-translate-y-1.5 ${
+                      w.kind === "name"
+                        ? "rounded-[28px] px-7 py-4 text-center text-[clamp(1.5rem,3.1vw,3rem)] font-black leading-tight text-black md:px-10 md:py-5 xl:rounded-full xl:py-6 xl:whitespace-nowrap"
+                        : w.kind === "tag"
+                          ? "whitespace-nowrap rounded-full border-2 border-white/80 px-5 py-2.5 text-[clamp(1rem,1.9vw,1.75rem)] font-bold text-white md:px-8 md:py-4"
+                          : "whitespace-nowrap rounded-full bg-white px-5 py-3 font-mono text-[clamp(1.25rem,2.2vw,2.25rem)] font-black text-black md:px-6 md:py-4"
+                    }`}
+                    style={{
+                      background: w.kind === "name" ? s.color : undefined,
+                      transform: `rotate(${TILTS[(i + active) % TILTS.length] * (w.kind === "name" ? 0.4 : 1)}deg)`,
+                    }}
+                    dir={w.kind === "num" ? "ltr" : undefined}
+                  >
+                    {w.text}
+                  </span>
+                </span>
+              ))}
             </div>
           </div>
         </div>
