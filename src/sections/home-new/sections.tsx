@@ -1,0 +1,394 @@
+import { useEffect, useRef, useState } from "react";
+import { SiDocker, SiNextdotjs, SiNodedotjs, SiPostgresql, SiReact, SiTypescript } from "react-icons/si";
+import { useI18n } from "@/i18n";
+import { Link } from "@/lib/router-compat";
+import { useCaseStudies } from "@/data/caseStudies";
+import { SOCIALS } from "@/components/SocialLinks";
+import { INK, ORANGE, PAPER, PURPLE, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useParallax, useReveal } from "./shared";
+
+/* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
+
+export function Showcase() {
+  const { isRTL } = useI18n();
+  const c = useCopy();
+  const items = useCaseStudies().slice(0, 10);
+  const n = items.length;
+  const root = useRef<HTMLElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const caption = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  const [active, setActive] = useState(0);
+  useReveal(root);
+
+  useEffect(() => {
+    const vp = viewport.current;
+    if (!vp) return;
+    const dir = isRTL ? -1 : 1;
+    const st = { pos: 0 };
+    let span = 1, shown = -1, dragging = false, hover = false, inView = false;
+    let startX = 0, startPos = 0, moved = 0, lastX = 0, lastT = 0, vel = 0;
+
+    const layout = () => {
+      cards.current.forEach((el, i) => {
+        if (!el) return;
+        let o = (((i - st.pos) % n) + n) % n;
+        if (o > n / 2) o -= n;
+        el.style.transform = `translate3d(${dir * o * span}px,0,0)`;
+        el.style.visibility = Math.abs(o) > 2.6 ? "hidden" : "visible";
+      });
+      const a = ((Math.round(st.pos) % n) + n) % n;
+      if (a !== shown) { shown = a; setActive(a); }
+    };
+    const measure = () => {
+      const w = cards.current[0]?.offsetWidth ?? 1;
+      span = w + (window.innerWidth < 768 ? 14 : window.innerWidth * 0.045);
+      layout();
+    };
+    const go = (target: number, duration = 0.9, ease = "power3.out") => gsap.to(st, { pos: target, duration: prefersReduced() ? 0 : duration, ease, overwrite: true, onUpdate: layout });
+
+    const auto = gsap.delayedCall(3.6, () => {
+      if (!dragging && !hover && inView && !prefersReduced()) go(Math.round(st.pos) + 1, 1.2, "power3.inOut");
+      auto.restart(true);
+    });
+    const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.3 });
+    io.observe(vp);
+
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      moved = Math.max(moved, Math.abs(dx));
+      const now = performance.now();
+      if (now > lastT) vel = (e.clientX - lastX) / (now - lastT);
+      lastX = e.clientX; lastT = now;
+      st.pos = startPos - (dir * dx) / span;
+      layout();
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      vp.style.cursor = "grab";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      go(Math.round(st.pos - (dir * vel * 260) / span));
+      auto.restart(true);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      dragging = true; moved = 0; vel = 0;
+      startX = lastX = e.clientX; lastT = performance.now(); startPos = st.pos;
+      gsap.killTweensOf(st);
+      vp.style.cursor = "grabbing";
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    };
+    const onClick = (e: MouseEvent) => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      go(Math.round(st.pos) + (e.key === "ArrowRight" ? 1 : -1) * dir);
+      auto.restart(true);
+    };
+    const onEnter = () => { hover = true; };
+    const onLeave = () => { hover = false; };
+
+    measure();
+    vp.addEventListener("pointerdown", onDown);
+    vp.addEventListener("click", onClick, true);
+    vp.addEventListener("keydown", onKey);
+    vp.addEventListener("mouseenter", onEnter);
+    vp.addEventListener("mouseleave", onLeave);
+    window.addEventListener("resize", measure);
+    return () => {
+      auto.kill(); io.disconnect(); gsap.killTweensOf(st);
+      vp.removeEventListener("pointerdown", onDown);
+      vp.removeEventListener("click", onClick, true);
+      vp.removeEventListener("keydown", onKey);
+      vp.removeEventListener("mouseenter", onEnter);
+      vp.removeEventListener("mouseleave", onLeave);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [isRTL, n]);
+
+  useEffect(() => {
+    if (caption.current && !prefersReduced()) gsap.fromTo(caption.current.children, { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: "power3.out", stagger: 0.06 });
+  }, [active]);
+
+  const item = items[active];
+  return (
+    <section ref={root} id="work" className="relative z-20 -mt-[34vh] pb-20 md:pb-28">
+      <div className="px-6 text-center">
+        <h2 data-reveal="" className="nc-tight mx-auto text-[clamp(2.3rem,5vw,4.6rem)] font-normal leading-[1.03]">
+          {c.workTitle.map((line) => <span key={line} className="block">{line}</span>)}
+        </h2>
+        <p data-reveal="" className="mx-auto mt-5 max-w-[30rem] text-[15px] leading-snug text-black/70 md:text-base">{c.workSub}</p>
+      </div>
+      <div data-reveal="" className="mt-12 md:mt-16">
+        <div ref={viewport} tabIndex={0} role="group" aria-roledescription="carousel" aria-label={c.seeWork} data-cursor-drag="" className="relative h-[51.25vw] select-none overflow-hidden md:h-[28.75vw]" style={{ cursor: "grab", touchAction: "pan-y" }}>
+          {items.map((it, i) => (
+            <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2 top-0 -ml-[41vw] h-full w-[82vw] md:-ml-[23vw] md:w-[46vw]" style={{ willChange: "transform" }}>
+              <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} className="group block h-full w-full cursor-pointer overflow-hidden rounded-[18px] bg-black/5 md:rounded-[26px]">
+                <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+              </Link>
+              <span aria-hidden="true" className="absolute inset-y-0 -end-[2.25vw] w-px bg-black/15 max-md:hidden" />
+            </div>
+          ))}
+        </div>
+        <div ref={caption} className="mt-6 flex flex-col items-center gap-3 px-6 text-center" aria-live="polite">
+          <p className="text-sm font-medium md:text-base">{item.title} <span className="text-black/45">· {item.tagline}</span></p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {item.services.map((s) => <span key={s} className="nc-mono rounded-md border border-black/15 bg-black/[0.04] px-2.5 py-1 text-[10px] uppercase text-black/60">{s}</span>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── FAQ ───────────────────────── */
+
+export function Faq() {
+  const { t } = useI18n();
+  const c = useCopy();
+  const items = t.contact.faq.items.slice(0, 10);
+  const [open, setOpen] = useState(0);
+  const root = useRef<HTMLElement>(null);
+  const bodies = useRef<(HTMLDivElement | null)[]>([]);
+  const first = useRef(true);
+  useReveal(root);
+
+  useEffect(() => {
+    const instant = first.current || prefersReduced();
+    first.current = false;
+    bodies.current.forEach((el, i) => { if (el) gsap.to(el, { height: i === open ? "auto" : 0, duration: instant ? 0 : 0.5, ease: "power3.inOut", overwrite: true }); });
+  }, [open]);
+
+  return (
+    <section ref={root} id="faq" className="relative z-10 px-6 pb-28 pt-10 md:px-12 md:pb-36 md:pt-16">
+      <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[0.8fr_1fr] md:gap-20">
+        <div className="md:sticky md:top-28 md:self-start">
+          <span data-reveal="" className="nc-mono inline-block rounded-full px-3 py-1.5 text-[10px] font-medium uppercase text-white" style={{ background: ORANGE }}>{c.faqTag}</span>
+          <h2 data-reveal="" className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
+            {c.faqTitle.map((line) => <span key={line} className="block">{line}</span>)}
+          </h2>
+          <p data-reveal="" className="mt-5 max-w-[22rem] text-[15px] leading-snug text-black/70">{t.headings.faq.supporting}</p>
+          <Link data-reveal="" href="/contact" className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
+            {c.ask}
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+          </Link>
+        </div>
+        <div data-reveal="" className="flex flex-col gap-1.5">
+          {items.map((it, i) => {
+            const isOpen = i === open;
+            return (
+              <div key={i} className="relative overflow-hidden rounded-[24px] transition-colors duration-300 md:rounded-[28px]" style={{ background: isOpen ? ORANGE : "transparent" }}>
+                <button type="button" onClick={() => setOpen(isOpen ? -1 : i)} aria-expanded={isOpen} className="flex w-full cursor-pointer items-center gap-4 !rounded-none px-3 py-3 text-start md:px-4 md:py-3.5">
+                  <span className="nc-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-medium text-white transition-colors duration-300 md:h-10 md:w-10" style={{ background: isOpen ? INK : ORANGE }}>{pad2(i + 1)}</span>
+                  <span className={`text-[15px] font-medium leading-snug transition-colors duration-300 md:text-[17px] ${isOpen ? "text-white" : "text-black"}`}>{it.q}</span>
+                </button>
+                <div ref={(el) => { bodies.current[i] = el; }} className="h-0 overflow-hidden" aria-hidden={!isOpen}>
+                  <div className="pb-4 pe-4 ps-[4.25rem] md:pb-5 md:pe-28 md:ps-[4.75rem]">
+                    <p className="rounded-[18px] px-4 py-3.5 text-sm leading-relaxed text-black/80 md:text-[15px]" style={{ background: PAPER }}>{it.a}</p>
+                  </div>
+                </div>
+                <span aria-hidden="true" className="nc-mono pointer-events-none absolute end-5 top-2 text-[84px] font-medium leading-none text-black/15 transition-opacity duration-300 max-md:hidden" style={{ opacity: isOpen ? 1 : 0 }}>{pad2(i + 1)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── Reach: the dark "send us your idea" scene ───────────────────────── */
+
+const TILES = [
+  { Icon: SiNextdotjs, pos: "start-[3%] top-[4%]", par: 60, rot: -8 },
+  { Icon: SiReact, pos: "start-[31%] top-[6%]", par: 110, rot: 6 },
+  { Icon: SiTypescript, pos: "start-[45%] top-[1%]", par: 40, rot: -4 },
+  { Icon: SiNodedotjs, pos: "start-[26%] bottom-[6%]", par: 90, rot: 8 },
+  { Icon: SiPostgresql, pos: "start-[52%] bottom-[10%]", par: 140, rot: -10 },
+  { Icon: SiDocker, pos: "end-[26%] bottom-[2%]", par: 70, rot: 5 },
+];
+
+export function Reach() {
+  const { t, isRTL } = useI18n();
+  const c = useCopy();
+  const root = useRef<HTMLElement>(null);
+  useReveal(root);
+  useParallax(root);
+  const email = t.footer.email;
+
+  return (
+    <section ref={root} id="reach" className="relative overflow-hidden bg-black px-6 pb-16 pt-28 text-white md:px-12 md:pb-24 md:pt-40">
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[8%] aspect-square w-[150vw] -translate-x-1/2 rounded-full border border-white/[0.08] md:w-[78vw]" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
+
+      <div className="relative mx-auto max-w-[1400px] md:min-h-[820px]">
+        {TILES.map(({ Icon, pos, par, rot }, i) => (
+          <div key={i} data-par={par} data-rot={rot} aria-hidden="true" className={`absolute z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-[#0c0c0c] text-white shadow-[0_18px_30px_-12px_rgba(0,0,0,.9)] max-md:hidden md:h-16 md:w-16 md:rounded-[20px] ${pos}`}>
+            <Icon className="h-6 w-6 md:h-7 md:w-7" />
+          </div>
+        ))}
+
+        <h2 className="nc-tight relative z-20 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02] md:pt-24">
+          <span data-reveal="" className="block">
+            {c.reachTitle.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
+          </span>
+          <span data-reveal="" className="block">{c.reachTitle2}</span>
+        </h2>
+
+        <div className="relative z-10 mt-8 md:mt-2 md:h-[430px] md:w-[58%]">
+          {/* The soft colour card under the glass. */}
+          <div data-par="50" data-rot="3" className="absolute start-0 top-6 hidden h-[360px] w-[300px] md:block">
+            <div className="h-full w-full overflow-hidden rounded-[30px]" style={{ rotate: isRTL ? "8deg" : "-8deg", clipPath: "polygon(0 0,100% 0,100% 78%,82% 78%,82% 100%,0 100%)" }}>
+              <video muted loop playsInline autoPlay preload="metadata" poster="/media/home-new/aurora.jpg" className="h-full w-full object-cover">
+                <source src="/media/home-new/aurora.mp4" type="video/mp4" />
+              </video>
+            </div>
+          </div>
+          <div data-reveal="" className="relative rounded-[26px] border border-white/15 bg-white/[0.07] p-5 backdrop-blur-xl md:absolute md:start-[130px] md:top-0 md:w-[430px] md:p-6">
+            <h3 className="text-lg font-medium">{c.cardTitle}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-white/65">{c.cardText}</p>
+            <a href={`mailto:${email}`} className="group mt-5 flex h-14 cursor-pointer items-center justify-between gap-3 rounded-full border border-white/15 bg-white/[0.06] pe-2 ps-5 transition-colors duration-200 hover:border-white/40">
+              <span dir="ltr" className="truncate text-sm text-white/85">{email}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+            </a>
+            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="nc-mono mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[11px] uppercase text-white/60 transition-colors duration-200 hover:text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#25D366]" />
+              {c.whatsapp}
+            </a>
+          </div>
+          {/* Type token card */}
+          <div data-par="90" data-rot="-4" aria-hidden="true" className="absolute start-[330px] top-[300px] hidden w-[230px] rounded-2xl border border-white/10 bg-[#101010] p-4 shadow-[0_20px_40px_-10px_rgba(0,0,0,.9)] md:block">
+            <div className="flex items-start justify-between">
+              <span className="text-[34px] leading-none" style={{ fontFamily: '"Space Grotesk", sans-serif' }}>Aa</span>
+              <span dir="ltr" className="nc-mono text-end text-[9px] leading-relaxed text-white/60">Space Grotesk<br />bold · 64 / 72</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="flex gap-1.5">{[INK, "#3D136C", PURPLE, ORANGE, "#FFB100"].map((col) => <span key={col} className="h-3 w-3 rounded-full border border-white/20" style={{ background: col }} />)}</span>
+              <span dir="ltr" className="nc-mono text-[9px] text-white/60">{PURPLE}</span>
+            </div>
+          </div>
+          <p data-par="30" className="nc-mono absolute bottom-0 start-0 hidden text-[10px] uppercase leading-relaxed text-white/50 md:block">{c.note[0]}<br />{c.note[1]}</p>
+        </div>
+
+        {/* The big brand shape with the "shift up" arrow. */}
+        <div data-par="-80" data-rot="-3" aria-hidden="true" className="relative mx-auto mt-12 w-[78%] md:absolute md:end-0 md:top-10 md:mt-0 md:w-[38%]">
+          <svg viewBox="0 0 400 400" className="w-full" style={{ rotate: isRTL ? "-7deg" : "7deg", filter: "drop-shadow(0 40px 60px rgba(113,61,173,.35))" }}>
+            <path d="M40 0H290a40 40 0 0 1 40 40v12a26 26 0 0 0 26 26h4a40 40 0 0 1 40 40V360a40 40 0 0 1-40 40H40A40 40 0 0 1 0 360V40A40 40 0 0 1 40 0Z" fill={PURPLE} />
+            <g fill="none" stroke="#fff" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M200 300V110" />
+              <path d="M118 190l82-82 82 82" />
+            </g>
+            <g stroke="#fff" strokeWidth="14" strokeLinecap="round" opacity=".9">
+              <path d="M96 300l-22 22M304 300l22 22M110 96L92 78M290 96l18-18" />
+            </g>
+          </svg>
+        </div>
+
+        {/* A loose curve with its handles, like a path left on the artboard. */}
+        <svg data-par="120" aria-hidden="true" viewBox="0 0 220 160" className="absolute bottom-[4%] end-[4%] hidden w-[210px] text-white/60 md:block" fill="none" stroke="currentColor" strokeWidth="1.2">
+          <path d="M14 146C70 150 96 20 206 14" />
+          <path d="M14 146L84 138M206 14l-70 12" strokeDasharray="3 4" />
+          <rect x="8" y="140" width="12" height="12" fill="#000" />
+          <rect x="200" y="8" width="12" height="12" fill={PURPLE} stroke={PURPLE} />
+          <circle cx="84" cy="138" r="4" fill="#000" />
+          <circle cx="136" cy="26" r="4" fill="#000" />
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+/* ───────────────────────── Footer card ───────────────────────── */
+
+export function FooterNew() {
+  const { t } = useI18n();
+  const c = useCopy();
+  const root = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
+  useReveal(root);
+  const email = t.footer.email;
+  const copy = () => { void navigator.clipboard?.writeText(email).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1600); }).catch(() => {}); };
+  const explore = [
+    { label: t.nav.about, href: "/about" },
+    { label: t.nav.services, href: "/services" },
+    { label: t.nav.caseStudies, href: "/case-studies" },
+    { label: t.nav.contact, href: "/contact" },
+  ];
+  const toTop = () => { if (prefersReduced()) window.scrollTo(0, 0); else gsap.to(window, { scrollTo: 0, duration: 1.6, ease: "power3.inOut" }); };
+
+  return (
+    <footer ref={root} className="bg-black px-2.5 pb-2.5 text-white md:px-3 md:pb-3">
+      <div className="relative overflow-hidden rounded-[26px] bg-[#151515] md:rounded-[32px]" style={{ backgroundImage: "radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.07), transparent 55%)" }}>
+        <button type="button" onClick={toTop} aria-label={c.top} className="absolute end-4 top-4 z-10 flex h-11 w-11 cursor-pointer items-center justify-center !rounded-full bg-white text-black transition-transform duration-300 hover:-translate-y-1 md:end-6 md:top-6">↑</button>
+        <div className="grid gap-10 px-6 pb-8 pt-10 md:grid-cols-[1.3fr_0.7fr_0.8fr_1fr] md:gap-8 md:px-12 md:pb-10 md:pt-16">
+          <div data-reveal="">
+            <h2 className="nc-tight text-[2rem] font-medium leading-[1.05] md:text-[2.6rem]">
+              <span className="block">{c.footTitle[0]}</span>
+              <span className="block" style={{ color: ORANGE }}>{c.footTitle[1]}</span>
+            </h2>
+            <p className="mt-4 max-w-[19rem] text-sm leading-relaxed text-white/60">{t.footer.blurb}</p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Link href="/contact" className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-white pe-1.5 ps-5 text-sm font-medium text-black">
+                {t.nav.cta}
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+              </Link>
+              <Link href="/case-studies" className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
+            </div>
+          </div>
+          <nav data-reveal="" aria-label={t.footer.quickLinks}>
+            <h3 className="text-sm font-medium">{t.footer.quickLinks}</h3>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {explore.map((l) => <li key={l.href}><Link href={l.href} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{l.label}</Link></li>)}
+            </ul>
+          </nav>
+          <nav data-reveal="" aria-label={t.footer.servicesTitle}>
+            <h3 className="text-sm font-medium">{t.footer.servicesTitle}</h3>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {t.footer.serviceLinks.map((s) => <li key={s}><Link href="/services" className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{s}</Link></li>)}
+            </ul>
+          </nav>
+          <div data-reveal="">
+            <h3 className="text-sm font-medium">{c.touch}</h3>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <a dir="ltr" href={`mailto:${email}`} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{email}</a>
+              <button type="button" onClick={copy} className="nc-mono cursor-pointer !rounded-md bg-white/10 px-2 py-1 text-[9px] font-medium uppercase text-white/80 transition-colors duration-200 hover:bg-white/20" aria-live="polite">{copied ? c.copied : c.copy}</button>
+            </div>
+            <p className="mt-2 text-sm text-white/45">{t.footer.address}</p>
+            <Link href="/contact" className="group mt-4 flex max-w-[16rem] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/[0.07] p-3 ps-4">
+              <span>
+                <span className="block text-[11px] text-white/50">{c.custom}</span>
+                <span className="block text-sm font-medium">{c.start}</span>
+              </span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
+            </Link>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {SOCIALS.map(({ icon: Icon, href, label }) => (
+                <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors duration-200 hover:border-white/50 hover:text-white">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="nc-mono flex flex-wrap items-center justify-between gap-3 px-6 text-[10px] uppercase text-white/45 md:px-12">
+          <span>© {new Date().getFullYear()} {t.footer.rights}</span>
+          <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
+        </div>
+        {/* The wordmark, set on a curve and cropped by the card. */}
+        <svg aria-hidden="true" viewBox="0 0 1600 380" className="-mb-[7%] mt-6 block w-full" direction="ltr">
+          <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
+          <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
+            <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>
+          </text>
+        </svg>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,368 @@
+import { useEffect, useRef } from "react";
+import { useI18n } from "@/i18n";
+import { INK, ORANGE, PAPER, PURPLE, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy } from "./shared";
+
+/**
+ * The opening of the page: the hero, then a pinned walk through the seven stages of
+ * "How we build". A large dial sits under the hero; as you scroll it swings to the side,
+ * and each stage clicks past the needle while its text swaps in beside it.
+ * One ScrollTrigger scrubs the whole thing: its progress is turned into every position on
+ * screen in `render`, and GSAP writes the values (quickSetter-style, straight to styles).
+ */
+
+const STEP = 18; // degrees between two stages on the dial
+const P0 = 0.15; // scroll position where stage 1 is settled
+const P1 = 0.9; // scroll position where the last stage ends
+const UNIT = 500; // dial radius in SVG units
+
+const SPARK = "M50 0C54 34 66 46 100 50C66 54 54 66 50 100C46 66 34 54 0 50C34 46 46 34 50 0Z";
+
+function Stickers() {
+  const shadow = { filter: "drop-shadow(0 8px 12px rgba(0,0,0,.16))" };
+  return (
+    <>
+      <div data-fly="-1.2,-0.8" className="nc-sticker pointer-events-auto absolute start-[7%] top-[26%] w-[128px] max-md:hidden" style={{ animation: "ncFloat 5.2s ease-in-out infinite alternate" }}>
+        <svg viewBox="0 0 130 108" style={{ ...shadow, rotate: "-9deg" }} aria-hidden="true">
+          <rect x="5" y="5" width="120" height="98" rx="16" fill="#fff" stroke={ORANGE} strokeWidth="5" />
+          <path d="M5 34h120" stroke={ORANGE} strokeWidth="5" />
+          <circle cx="22" cy="20" r="4.5" fill={ORANGE} />
+          <circle cx="36" cy="20" r="4.5" fill={ORANGE} opacity=".45" />
+          <g strokeWidth="6" strokeLinecap="round">
+            <path d="M22 52h30" stroke={PURPLE} />
+            <path d="M62 52h20" stroke={INK} opacity=".25" />
+            <path d="M32 68h44" stroke={ORANGE} />
+            <path d="M32 84h18" stroke={INK} opacity=".25" />
+            <path d="M60 84h34" stroke={PURPLE} />
+          </g>
+        </svg>
+      </div>
+      <div data-fly="1.3,-0.7" className="nc-sticker pointer-events-auto absolute end-[8%] top-[20%] w-[118px] max-md:hidden" style={{ animation: "ncFloat 6s -2s ease-in-out infinite alternate" }}>
+        <svg viewBox="0 0 120 112" style={{ ...shadow, rotate: "8deg" }} aria-hidden="true">
+          <path d="M60 6c30 0 54 20 54 46S90 98 60 98c-7 0-14-1-20-3l-22 11 6-22C13 76 6 65 6 52 6 26 30 6 60 6Z" fill={PURPLE} stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
+          <g fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M50 30c-9 0-9 6-9 12s0 10-8 10c8 0 8 4 8 10s0 12 9 12" />
+            <path d="M70 30c9 0 9 6 9 12s0 10 8 10c-8 0-8 4-8 10s0 12-9 12" />
+          </g>
+        </svg>
+      </div>
+      <div data-fly="-1.4,0.3" className="nc-sticker pointer-events-auto absolute start-[4%] top-[59%] w-[40px] max-md:top-[10%] md:w-[52px]" style={{ animation: "ncFloat 4.4s -1s ease-in-out infinite alternate" }}>
+        <svg viewBox="-8 -8 116 116" style={shadow} aria-hidden="true"><path d={SPARK} fill={PURPLE} stroke="#fff" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke" /></svg>
+      </div>
+      <div data-fly="-0.9,0.9" className="nc-sticker pointer-events-auto absolute start-[17%] top-[62%] w-[96px] max-md:hidden">
+        <svg viewBox="0 0 100 100" style={shadow} aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill={INK} stroke="#fff" strokeWidth="3" />
+          <circle cx="50" cy="50" r="41" fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
+          <defs><path id="nc-seal" d="M50 50m-31 0a31 31 0 1 1 62 0a31 31 0 1 1 -62 0" /></defs>
+          <g style={{ transformOrigin: "50px 50px", animation: "ncSpin 16s linear infinite" }}>
+            <text fill="#fff" fontSize="9.6" fontWeight="600" letterSpacing="2.2" style={{ fontFamily: "var(--nc-mono)" }}>
+              <textPath href="#nc-seal">SHIFT UP · SOFTWARE · SHIFT UP · SOFTWARE ·</textPath>
+            </text>
+          </g>
+          <path d="M50 36l13 15h-8v14H45V51h-8z" fill={ORANGE} />
+        </svg>
+      </div>
+      <div data-fly="1.2,0.6" className="nc-sticker pointer-events-auto absolute end-[17%] top-[57%] w-[44px] max-md:end-[6%] max-md:top-[8%] md:w-[58px]" style={{ animation: "ncFloat 5s -3s ease-in-out infinite alternate" }}>
+        <svg viewBox="-8 -8 116 116" style={shadow} aria-hidden="true"><path d={SPARK} fill={ORANGE} stroke="#fff" strokeWidth="9" strokeLinejoin="round" paintOrder="stroke" /></svg>
+      </div>
+    </>
+  );
+}
+
+export function Journey() {
+  const { t, isRTL } = useI18n();
+  const c = useCopy();
+  const stages = t.engine.stages;
+  const N = stages.length;
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const flyRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const morphRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const dialRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<SVGGElement>(null);
+  const needleRef = useRef<SVGGElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const nextRef = useRef<HTMLSpanElement>(null);
+  const eyebrowRef = useRef<HTMLParagraphElement>(null);
+  const tagRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const chapRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const dialNames = [stages[0], stages[1], stages[4], stages[N - 1]].map((s) => s.name);
+
+  const scrollToStage = (i: number) => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const total = el.offsetHeight - window.innerHeight;
+    const p = i < 0 ? 0 : P0 + ((i + 0.35) / N) * (P1 - P0);
+    const top = el.getBoundingClientRect().top + window.scrollY + total * p;
+    if (prefersReduced()) window.scrollTo(0, top);
+    else gsap.to(window, { scrollTo: { y: top, autoKill: true }, duration: 1.1, ease: "power3.inOut" });
+  };
+
+  useEffect(() => {
+    const section = sectionRef.current, stage = stageRef.current, hero = heroRef.current, dial = dialRef.current;
+    const ring = ringRef.current, needle = needleRef.current, panel = panelRef.current, morph = morphRef.current;
+    if (!section || !stage || !hero || !dial || !ring || !needle || !panel || !morph) return;
+    const reduced = prefersReduced();
+    const dir = isRTL ? -1 : 1;
+    let vw = 0, vh = 0, R = 0, D = 0, mobile = false;
+    let c0x = 0, c0y = 0, c1x = 0, c1y = 0, beta1 = 0, tagOff = 0;
+    let pill = { x: 0, y: 0, w: 0, h: 0 };
+    let p = 0, idx = -1, stopScramble = () => {};
+    const flyEls = Array.from(flyRef.current?.querySelectorAll<HTMLElement>("[data-fly]") ?? []);
+    const flyVec = flyEls.map((el) => (el.dataset.fly ?? "0,0").split(",").map(Number));
+
+    const measure = () => {
+      vw = stage.clientWidth; vh = stage.clientHeight; mobile = vw < 768;
+      R = mobile ? Math.min(vw * 0.92, vh * 0.52) : Math.min(vh * 0.63, vw * 0.42);
+      D = R * 2.4; tagOff = mobile ? 40 : 62;
+      dial.style.width = dial.style.height = `${D}px`;
+      c0x = vw / 2; c0y = (mobile ? 0.8 : 0.68) * vh + R;
+      c1x = mobile ? vw / 2 : isRTL ? vw - (0.36 * vw - R) : 0.36 * vw - R;
+      c1y = mobile ? 0.64 * vh + R : vh / 2;
+      beta1 = mobile ? -90 : isRTL ? -180 : 0;
+    };
+
+    const render = (v: number) => {
+      const k1 = clamp01((v - 0.012) / 0.06);
+      const m = easeIO(clamp01((v - 0.03) / 0.125));
+      const e = easeIO(clamp01((v - 0.9) / 0.06));
+      const u = clamp01((v - P0) / (P1 - P0)) * N;
+      const i0 = Math.min(N - 1, Math.floor(u));
+      const cur = i0 < N - 1 ? i0 + easeIO(clamp01((u - i0 - 0.7) / 0.3)) : N - 1;
+      const beta = lerp(-90, beta1, m);
+      const cx = lerp(c0x, c1x, m) - (mobile ? 0 : dir * e * vw * 0.14);
+      const cy = lerp(c0y, c1y, m) + (mobile ? e * vh * 0.3 : 0);
+      const sRect = stage.getBoundingClientRect();
+
+      // Hero copy and stickers leave first.
+      hero.style.opacity = String(1 - k1);
+      hero.style.transform = `translate3d(0,${-60 * k1}px,0)`;
+      hero.style.filter = k1 > 0.01 ? `blur(${10 * k1}px)` : "none";
+      hero.style.visibility = k1 >= 1 ? "hidden" : "visible";
+      flyEls.forEach((el, i) => {
+        el.style.translate = `${flyVec[i][0] * dir * k1 * 150}px ${flyVec[i][1] * k1 * 150}px`;
+        el.style.opacity = String(1 - k1);
+        el.style.visibility = k1 >= 1 ? "hidden" : "visible";
+      });
+      if (k1 === 0 && pillRef.current) {
+        const r = pillRef.current.getBoundingClientRect();
+        pill = { x: r.left - sRect.left, y: r.top - sRect.top, w: r.width, h: r.height };
+      }
+
+      // Dial: swings from under the hero to the side, turning a quarter on the way.
+      dial.style.transform = `translate3d(${cx - D / 2}px,${cy - D / 2}px,0)`;
+      ring.setAttribute("transform", `rotate(${beta - dir * cur * STEP})`);
+      needle.setAttribute("transform", `rotate(${beta})`);
+      const show = clamp01((m - 0.5) / 0.5);
+      tagRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const d = i - cur;
+        const a = ((beta + dir * d * STEP) * Math.PI) / 180;
+        const o = show * clamp01(1.3 - Math.abs(d) * 0.3);
+        const near = clamp01(1 - Math.abs(d));
+        el.style.transform = `translate3d(${cx + (R + tagOff) * Math.cos(a)}px,${cy + (R + tagOff) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${dir * d * STEP * (mobile ? 1 : 0.8)}deg) scale(${0.9 + near * 0.28})`;
+        el.style.opacity = String(o);
+        el.style.visibility = o < 0.01 ? "hidden" : "visible";
+      });
+      labelRefs.current.forEach((el, j) => {
+        if (!el) return;
+        const off = [-2, -1, 1, 2][j] * 19 * dir;
+        const a = ((beta + off) * Math.PI) / 180;
+        const o = clamp01(1 - m * 3);
+        el.style.transform = `translate3d(${cx + (R - 46) * Math.cos(a)}px,${cy + (R - 46) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${beta + off + 90}deg)`;
+        el.style.opacity = String(o * 0.6);
+      });
+
+      // Stage copy.
+      const pr = clamp01((m - 0.55) / 0.45);
+      const po = pr * (1 - e);
+      panel.style.opacity = String(po);
+      panel.style.visibility = po < 0.01 ? "hidden" : "visible";
+      panel.style.transform = mobile ? `translate3d(0,${(1 - pr) * 30 - e * 40}px,0)` : `translate3d(${dir * ((1 - pr) * 50 + e * vw * 0.3)}px,0,0)`;
+      chapRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const d = i - cur;
+        const o = clamp01(1 - Math.abs(d) * 1.9);
+        el.style.opacity = String(o);
+        el.style.transform = `translate3d(0,${d * 44}px,0)`;
+        el.style.filter = o < 0.99 ? `blur(${Math.min(8, Math.abs(d) * 7)}px)` : "none";
+        el.style.visibility = o < 0.01 ? "hidden" : "visible";
+      });
+      const now = Math.round(cur);
+      if (now !== idx) {
+        idx = now;
+        stepRefs.current.forEach((el, i) => { if (el) el.dataset.state = i < idx ? "done" : i === idx ? "now" : "todo"; });
+        tagRefs.current.forEach((el, i) => { if (el) el.tabIndex = i === idx ? 0 : -1; });
+        if (nextRef.current) {
+          stopScramble();
+          const last = idx === N - 1;
+          nextRef.current.dataset.last = last ? "1" : "0";
+          stopScramble = scramble(nextRef.current, (last ? c.seeWork : stages[idx + 1].name).toUpperCase(), 0.5);
+        }
+      }
+
+      // The purple pill from the headline shrinks into the bullet beside the stage title.
+      const km = easeIO(clamp01((v - 0.015) / 0.14));
+      if (v < 0.008 || !anchorRef.current) morph.style.opacity = "0";
+      else {
+        const a = anchorRef.current.getBoundingClientRect();
+        const w = lerp(pill.w, a.width, km), h = lerp(pill.h, a.height, km);
+        const x = lerp(pill.x, a.left - sRect.left, km), y = lerp(pill.y - 60 * k1 * (1 - km), a.top - sRect.top, km);
+        morph.style.opacity = String(1 - e);
+        morph.style.width = `${w}px`; morph.style.height = `${h}px`;
+        morph.style.transform = `translate3d(${x}px,${y}px,0)`;
+      }
+    };
+
+    measure();
+    render(0);
+    // The tween only carries the smoothed 0…1 value; `render` turns it into the whole scene.
+    const state = { p: 0 };
+    const tween = gsap.to(state, {
+      p: 1,
+      ease: "none",
+      onUpdate: () => { p = state.p; render(p); },
+      scrollTrigger: {
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: reduced ? true : 0.7,
+        onRefresh: () => { measure(); render(p); },
+      },
+    });
+    const onResize = () => { measure(); render(p); };
+    window.addEventListener("resize", onResize);
+    document.fonts?.ready.then(onResize).catch(() => {});
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); stopScramble(); };
+  }, [isRTL, N, stages, c.seeWork]);
+
+  useEffect(() => {
+    const el = eyebrowRef.current;
+    if (!el) return;
+    let stopFn = () => {};
+    const timer = window.setTimeout(() => { stopFn = scramble(el, c.eyebrow, 1.1); }, 250);
+    return () => { window.clearTimeout(timer); stopFn(); };
+  }, [c.eyebrow]);
+
+  const ticks = Array.from({ length: 100 }, (_, i) => i);
+  return (
+    <section ref={sectionRef} className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
+      <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
+        {/* Dial */}
+        <div className="nc-late absolute inset-0" style={{ transitionDelay: ".35s", transitionDuration: "1.3s" }}>
+          <div ref={dialRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ willChange: "transform" }}>
+            <svg viewBox="-600 -600 1200 1200" className="h-full w-full overflow-visible">
+              <defs>
+                <linearGradient id="nc-needle" x1="0" x2="1" gradientUnits="objectBoundingBox">
+                  <stop offset="0" stopColor={INK} stopOpacity="0" />
+                  <stop offset=".55" stopColor={INK} stopOpacity=".85" />
+                </linearGradient>
+              </defs>
+              <circle r={UNIT * 0.8} fill="none" stroke="rgba(0,0,0,.09)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <g ref={ringRef}>
+                <circle r={UNIT} fill="none" stroke="#c6c6c3" strokeWidth="3.5" vectorEffect="non-scaling-stroke" />
+                {ticks.map((i) => {
+                  const major = i % 5 === 0;
+                  return <line key={i} x1={UNIT - (major ? 18 : 8)} x2={UNIT + (major ? 4 : 0)} y1="0" y2="0" transform={`rotate(${i * 3.6})`} stroke={major ? "#4a4a48" : "#b3b3b0"} strokeWidth={major ? 2 : 1.2} vectorEffect="non-scaling-stroke" />;
+                })}
+              </g>
+              <g ref={needleRef}>
+                <rect x="0" y="-1" width={UNIT * 0.875} height="2" fill="url(#nc-needle)" />
+                <circle cx={UNIT * 0.89} r="6.5" fill={PAPER} stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+                <line x1={UNIT * 0.925} x2={UNIT * 0.99} y1="0" y2="0" stroke={ORANGE} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+              </g>
+            </svg>
+          </div>
+          {dialNames.map((name, j) => (
+            <span key={j} ref={(el) => { labelRefs.current[j] = el; }} aria-hidden="true" className="nc-mono pointer-events-none absolute left-0 top-0 whitespace-nowrap text-[9px] uppercase text-black md:text-[11px]">{name}</span>
+          ))}
+          {stages.map((s, i) => (
+            <button
+              key={i}
+              ref={(el) => { tagRefs.current[i] = el; }}
+              type="button"
+              onClick={() => scrollToStage(i)}
+              aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
+              className="nc-mono absolute left-0 top-0 flex h-8 w-10 cursor-pointer items-center justify-center !rounded-[9px] text-sm font-semibold text-white shadow-[0_6px_14px_-4px_rgba(255,107,53,.55)] md:h-[38px] md:w-[46px] md:!rounded-[10px] md:text-[17px]"
+              style={{ background: ORANGE, willChange: "transform,opacity", opacity: 0 }}
+            >
+              {pad2(i + 1)}
+            </button>
+          ))}
+        </div>
+
+        {/* Hero */}
+        <div ref={flyRef} className="pointer-events-none absolute inset-0 z-20">
+          <div className="nc-late absolute inset-0" style={{ transitionDelay: ".7s" }}><Stickers /></div>
+        </div>
+        <div ref={heroRef} className={`absolute inset-x-0 z-10 flex flex-col items-center px-6 text-center ${isRTL ? "top-[13%] md:top-[14%]" : "top-[15%] md:top-[18%]"}`} style={{ willChange: "transform,opacity" }}>
+          <p ref={eyebrowRef} className="nc-mono nc-late mb-5 min-h-[1.2em] text-[10px] uppercase text-black/55 md:mb-7 md:text-xs">{c.eyebrow}</p>
+          <h1 className={`nc-tight font-normal leading-[1.02] ${isRTL ? "text-[clamp(2.5rem,5.2vw,5.4rem)]" : "text-[clamp(2.7rem,6.1vw,6.4rem)]"}`}>
+            <span className="block">
+              <span className="nc-rise"><span>{c.h1a}&nbsp;</span></span>
+              <span className="nc-rise"><span style={{ transitionDelay: ".08s" }}><span ref={pillRef} className="inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}>{c.pill}</span></span></span>
+            </span>
+            <span className="block">
+              <span className="nc-rise"><span style={{ transitionDelay: ".16s" }}>{c.h1b}&nbsp;</span></span>
+              <span className="nc-rise"><span style={{ transitionDelay: ".24s", color: ORANGE }}>{c.h1c}</span></span>
+            </span>
+          </h1>
+          <p className="nc-late mt-5 max-w-[31rem] text-[15px] leading-snug text-black/75 md:mt-6 md:text-[17px]" style={{ transitionDelay: ".45s" }}>{t.hero.sub}</p>
+          <button type="button" onClick={() => scrollToStage(0)} className="nc-mono nc-late mt-6 inline-flex min-h-11 cursor-pointer items-center !rounded-full bg-black px-6 text-[11px] uppercase text-white transition-colors duration-200 hover:bg-[#713DAD] md:mt-8" style={{ transitionDelay: ".6s" }}>
+            {c.scroll}
+          </button>
+        </div>
+
+        {/* Stage copy */}
+        <div ref={panelRef} className="absolute inset-x-6 top-[15%] z-10 md:inset-y-0 md:end-[5%] md:start-[53%] md:top-0" style={{ opacity: 0, willChange: "transform,opacity" }}>
+          <span ref={anchorRef} aria-hidden="true" className={`absolute start-0 top-0 h-3 w-3 md:-start-8 md:h-3.5 md:w-3.5 ${isRTL ? "md:top-[calc(38%+4.5rem)]" : "md:top-[calc(38%+3.95rem)]"}`} />
+          <div className="relative max-md:mt-8 md:absolute md:inset-x-0 md:top-[38%]">
+            {stages.map((s, i) => (
+              <div key={i} ref={(el) => { chapRefs.current[i] = el; }} className={i === 0 ? "relative" : "absolute inset-x-0 top-0"} style={{ opacity: i === 0 ? 1 : 0, willChange: "transform,opacity" }}>
+                <div className="mb-3 flex items-center gap-3 md:mb-4">
+                  <span className="nc-mono rounded-md bg-black px-2 py-1 text-[10px] font-medium uppercase text-white md:text-[11px]">{t.engine.stageLabel} {pad2(i + 1)}</span>
+                  <span className="nc-mono text-[10px] uppercase text-black/50 md:text-[11px]">{s.tag}</span>
+                </div>
+                <h2 className="nc-tight text-[2.1rem] font-medium leading-[1.05] md:text-[clamp(2.2rem,3.4vw,3.4rem)]">{s.title.replace("\n", " ")}.</h2>
+                <p className="mt-4 max-w-[30rem] text-[15px] leading-snug text-black/75 md:mt-5 md:text-base">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+          <div className="absolute bottom-[9%] start-0 hidden items-center gap-6 md:flex">
+            <div dir="ltr" className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+              {stages.map((s, i) => (
+                <div key={i} className={`flex items-center ${isRTL ? "flex-row-reverse" : ""}`}>
+                  {i > 0 && <span className="h-px w-3.5 bg-black/30" />}
+                  <button
+                    type="button"
+                    ref={(el) => { stepRefs.current[i] = el; }}
+                    onClick={() => scrollToStage(i)}
+                    aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
+                    data-state="todo"
+                    className="nc-mono flex h-7 w-8 cursor-pointer items-center justify-center !rounded-md border border-black/25 text-[10px] font-medium text-black/45 transition-colors duration-300 data-[state=done]:border-black data-[state=now]:border-[#FF6B35] data-[state=done]:bg-black data-[state=now]:bg-[#FF6B35] data-[state=done]:text-white data-[state=now]:text-white"
+                  >
+                    {pad2(i + 1)}
+                  </button>
+                </div>
+              ))}
+            </div>
+            <a href="#work" className="nc-mono group flex items-center gap-2 text-[11px] uppercase text-black/45">
+              <span className="group-has-[[data-last='1']]:hidden">{c.upNext}</span>
+              <span className="hidden group-has-[[data-last='1']]:inline">{c.theEnd}</span>
+              <span className="rtl:-scale-x-100">→</span>
+              <span ref={nextRef} data-last="0" className="text-black data-[last='1']:text-[#FF6B35]" />
+            </a>
+          </div>
+        </div>
+
+        <div ref={morphRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-10 rounded-full" style={{ background: PURPLE, opacity: 0, willChange: "transform,width,height" }} />
+      </div>
+    </section>
+  );
+}
