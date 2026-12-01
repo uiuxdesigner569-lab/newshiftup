@@ -28,7 +28,7 @@ const MARK_AREA = 4.6; // em, side of the square a 1:1 logo fills
 const MARK_MAX_W = 9.4;
 const MARK_MAX_H = 5.2;
 
-function markFrame([x0, y0, x1, y1, W, H]: ClientLogo["box"]) {
+export function markFrame([x0, y0, x1, y1, W, H]: ClientLogo["box"]) {
   const cw = x1 - x0, ch = y1 - y0, ratio = cw / ch;
   let w = MARK_AREA * Math.sqrt(ratio), h = MARK_AREA / Math.sqrt(ratio);
   const fit = Math.min(1, MARK_MAX_W / w, MARK_MAX_H / h);

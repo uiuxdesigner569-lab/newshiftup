@@ -40,12 +40,12 @@ export const THEMES: Record<Theme, Record<string, string>> = {
   light: {
     "--nc-paper": "#efefed", "--nc-ink": "#0a0a0a", "--color-black": "#000000", "--color-white": "#ffffff",
     "--nc-blob": "#282828", "--nc-grain": "rgba(0,0,0,0.075)", "--nc-hair": "rgba(0,0,0,0.16)", "--nc-cap": "#ffffff",
-    "--nc-ring": "#c6c6c3", "--nc-tick": "#4a4a48", "--nc-tick2": "#b3b3b0", "--nc-faint": "rgba(0,0,0,0.09)",
+    "--nc-ring": "#c6c6c3", "--nc-tick": "#4a4a48", "--nc-tick2": "#b3b3b0", "--nc-faint": "rgba(0,0,0,0.09)", "--nc-halo": "rgba(0,0,0,0.45)",
   },
   dark: {
     "--nc-paper": "#121212", "--nc-ink": "#f2f2ee", "--color-black": "#f2f2ee", "--color-white": "#1e1e1e",
     "--nc-blob": "#7d5fb4", "--nc-grain": "rgba(255,255,255,0.05)", "--nc-hair": "rgba(255,255,255,0.2)", "--nc-cap": "#f2f2ee",
-    "--nc-ring": "#3b3b3b", "--nc-tick": "#c2c2bd", "--nc-tick2": "#5a5a58", "--nc-faint": "rgba(255,255,255,0.1)",
+    "--nc-ring": "#3b3b3b", "--nc-tick": "#c2c2bd", "--nc-tick2": "#5a5a58", "--nc-faint": "rgba(255,255,255,0.1)", "--nc-halo": "rgba(255,255,255,0.6)",
   },
 };
 const vars = (theme: Theme) => Object.entries(THEMES[theme]).map(([k, v]) => `${k}:${v}`).join(";");
