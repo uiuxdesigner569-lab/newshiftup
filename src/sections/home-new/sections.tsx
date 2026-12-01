@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { SiDocker, SiNextdotjs, SiNodedotjs, SiPostgresql, SiReact, SiTypescript } from "react-icons/si";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
-import { INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, useCopy, useGSAP, useParallax, useReveal } from "./shared";
+import { INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -276,7 +275,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
               ))}
               {items.map((it, i) => (
                 <div key={it.slug} ref={(el) => { cards.current[i] = el; }} className="absolute left-1/2" style={{ willChange: "transform" }}>
-                  <Link href={`/case-studies/${it.slug}`} draggable={false} aria-label={it.title} ref={(el) => { faces.current[i] = el; }} className="absolute inset-0 block cursor-pointer bg-black/5">
+                  <Link href={to(`/case-studies/${it.slug}`)} draggable={false} aria-label={it.title} ref={(el) => { faces.current[i] = el; }} className="absolute inset-0 block cursor-pointer bg-black/5">
                     <img src={it.image} alt="" draggable={false} loading="lazy" className="h-full w-full object-cover" />
                   </Link>
                 </div>
@@ -286,7 +285,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
             <div className="mx-auto mt-3 flex max-w-[46rem] items-center gap-4 px-6">
               <span dir="ltr" className="nc-mono shrink-0 text-[11px] font-medium text-black/50"><span className="text-black">{pad2(active + 1)}</span> / {pad2(n)}</span>
               <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-black/15"><span ref={meter} className="block h-full rounded-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} /></span>
-              <Link href="/case-studies" className="nc-mono group flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[11px] font-medium uppercase text-black">
+              <Link href={to("/case-studies")} className="nc-mono group flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[11px] font-medium uppercase text-black">
                 {c.allWork}<span className="transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
               </Link>
             </div>
@@ -305,7 +304,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
 
 /* ───────────────────────── FAQ ───────────────────────── */
 
-export function Faq() {
+export function Faq({ n = 7, askHref }: { n?: number; askHref?: string }) {
   const { t } = useI18n();
   const c = useCopy();
   const items = t.contact.faq.items.slice(0, 10);
@@ -325,12 +324,12 @@ export function Faq() {
     <section ref={root} id="faq" className="relative z-10 px-6 pb-28 pt-10 md:px-12 md:pb-36 md:pt-16">
       <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[0.8fr_1fr] md:gap-20">
         <div className="md:sticky md:top-28 md:self-start">
-          <div data-reveal=""><SectionTag n={7}>{t.headings.faq.eyebrow}</SectionTag></div>
+          <div data-reveal=""><SectionTag n={n}>{t.headings.faq.eyebrow}</SectionTag></div>
           <Split className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
             {c.faqTitle.map((line) => <span key={line} className="block">{line}</span>)}
           </Split>
           <p data-reveal="" className="mt-5 max-w-[22rem] text-[15px] leading-snug text-black/70">{t.headings.faq.supporting}</p>
-          <Link data-reveal="" href="/contact" className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
+          <Link data-reveal="" href={askHref ?? to("/contact")} className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
             {c.ask}
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
           </Link>
@@ -361,22 +360,31 @@ export function Faq() {
 
 /* ───────────────────────── Reach: the dark "send us your idea" scene ───────────────────────── */
 
-const TILES = [
-  { Icon: SiNextdotjs, pos: "start-[3%] top-[4%]", par: 60, rot: -8 },
-  { Icon: SiReact, pos: "start-[31%] top-[6%]", par: 110, rot: 6 },
-  { Icon: SiTypescript, pos: "start-[45%] top-[1%]", par: 40, rot: -4 },
-  { Icon: SiNodedotjs, pos: "start-[26%] bottom-[6%]", par: 90, rot: 8 },
-  { Icon: SiPostgresql, pos: "start-[52%] bottom-[10%]", par: 140, rot: -10 },
-  { Icon: SiDocker, pos: "end-[26%] bottom-[2%]", par: 70, rot: 5 },
-];
+// What we build, as loose tags drifting around the scene (t.about.whoWeAre.tags, in order).
+const TAGS = [
+  { pos: "start-[3%] top-[4%]", par: 60, rot: -8, look: "line" },
+  { pos: "start-[30%] top-[7%]", par: 110, rot: 6, look: "orange" },
+  { pos: "start-[46%] top-[1%]", par: 40, rot: -4, look: "line" },
+  { pos: "start-[24%] bottom-[5%]", par: 90, rot: 8, look: "paper" },
+  { pos: "start-[52%] bottom-[9%]", par: 140, rot: -10, look: "purple" },
+  { pos: "end-[26%] bottom-[2%]", par: 70, rot: 5, look: "line" },
+] as const;
+const TAG_LOOK = {
+  line: { background: "#0c0c0c", color: "#fff", border: "1px solid rgba(255,255,255,.16)", dot: ORANGE },
+  orange: { background: ORANGE, color: "#fff", border: "1px solid transparent", dot: "#fff" },
+  purple: { background: PURPLE, color: "#fff", border: "1px solid transparent", dot: "#fff" },
+  paper: { background: PAPER, color: INK, border: "1px solid transparent", dot: PURPLE },
+};
 
-export function Reach() {
+export function Reach({ n = 8 }: { n?: number }) {
   const { t, isRTL } = useI18n();
   const c = useCopy();
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   useParallax(root);
   const email = t.footer.email;
+  // Cards lean the other way in a right-to-left layout.
+  const tilt = (deg: number) => `${isRTL ? -deg : deg}deg`;
 
   return (
     <section ref={root} id="reach" className="relative overflow-hidden bg-black px-6 pb-16 pt-28 text-white md:px-12 md:pb-24 md:pt-40">
@@ -384,13 +392,17 @@ export function Reach() {
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
 
       <div className="relative mx-auto max-w-[1400px] md:min-h-[820px]">
-        {TILES.map(({ Icon, pos, par, rot }, i) => (
-          <div key={i} data-par={par} data-rot={rot} aria-hidden="true" className={`absolute z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-[#0c0c0c] text-white shadow-[0_18px_30px_-12px_rgba(0,0,0,.9)] max-md:hidden md:h-16 md:w-16 md:rounded-[20px] ${pos}`}>
-            <Icon className="h-6 w-6 md:h-7 md:w-7" />
-          </div>
-        ))}
+        {TAGS.map(({ pos, par, rot, look }, i) => {
+          const { dot, ...skin } = TAG_LOOK[look];
+          return (
+            <div key={i} data-par={par} data-rot={rot} aria-hidden="true" className={`nc-mono absolute z-10 flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-xs font-medium uppercase shadow-[0_18px_30px_-12px_rgba(0,0,0,.9)] max-md:hidden md:h-12 md:text-[13px] ${pos}`} style={skin}>
+              <span className="h-2 w-2 rounded-full" style={{ background: dot }} />
+              {t.about.whoWeAre.tags[i]}
+            </div>
+          );
+        })}
 
-        <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={8}>{c.touch}</SectionTag></div>
+        <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={n}>{c.touch}</SectionTag></div>
         <h2 className="nc-tight relative z-20 mt-6 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02]">
           <span data-reveal="" className="block">
             {c.reachTitle.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
@@ -398,39 +410,54 @@ export function Reach() {
           <span data-reveal="" className="block">{c.reachTitle2}</span>
         </h2>
 
-        <div className="relative z-10 mt-8 md:mt-2 md:h-[430px] md:w-[58%]">
-          {/* The soft colour card under the glass. */}
-          <div data-par="50" data-rot="3" className="absolute start-0 top-6 hidden h-[360px] w-[300px] md:block">
-            <div className="h-full w-full overflow-hidden rounded-[30px]" style={{ rotate: isRTL ? "8deg" : "-8deg", clipPath: "polygon(0 0,100% 0,100% 78%,82% 78%,82% 100%,0 100%)" }}>
-              <video muted loop playsInline autoPlay preload="metadata" poster="/media/home-new/aurora.jpg" className="h-full w-full object-cover">
-                <source src="/media/home-new/aurora.mp4" type="video/mp4" />
-              </video>
+        {/* Three cards dealt on the table: the ask, the promise, and what happens after you write. */}
+        <div className="relative z-10 mt-8 max-md:grid max-md:grid-cols-[0.8fr_1.2fr] max-md:gap-3 md:mt-6 md:h-[470px] md:w-[60%]">
+          {/* The tilt sits on an element GSAP never touches: it folds a CSS rotate into its own transform. */}
+          <div data-reveal="" className="max-md:col-span-2 md:absolute md:start-0 md:top-3 md:w-[430px]">
+            <div className="rounded-[28px] p-6 text-black shadow-[0_40px_70px_-30px_rgba(0,0,0,.9)] md:p-7 md:[rotate:var(--tilt)]" style={{ background: PAPER, "--tilt": tilt(-2.5) } as CSSProperties}>
+              <p className="nc-mono flex items-center gap-2 text-[10px] font-medium uppercase text-black/55 md:text-[11px]">
+                <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-[#1f9d55] opacity-60" /><span className="relative h-2 w-2 rounded-full bg-[#1f9d55]" /></span>
+                {t.contact.info.available}
+              </p>
+              <h3 className="nc-tight mt-5 text-[2rem] font-medium leading-[1.05] md:text-[2.5rem]">{c.cardTitle}</h3>
+              <p className="mt-3 max-w-[21rem] text-sm leading-relaxed text-black/65 md:text-[15px]">{c.cardText}</p>
+              <a href={`mailto:${email}`} className="group mt-6 flex cursor-pointer items-center justify-between gap-3 border-y border-black/15 py-3.5">
+                <span dir="ltr" className="nc-tight truncate text-[17px] font-medium md:text-xl">{email}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
+              </a>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link href={to("/contact")} className="inline-flex h-12 cursor-pointer items-center rounded-full bg-black px-6 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.04]">{c.start}</Link>
+                <a href={WHATSAPP} target="_blank" rel="noreferrer" className="inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-black/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-black">
+                  <span className="h-2 w-2 rounded-full bg-[#25D366]" />
+                  {c.whatsapp}
+                </a>
+              </div>
             </div>
           </div>
-          <div data-reveal="" className="relative rounded-[26px] border border-white/15 bg-white/[0.07] p-5 backdrop-blur-xl md:absolute md:start-[130px] md:top-0 md:w-[430px] md:p-6">
-            <h3 className="text-lg font-medium">{c.cardTitle}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-white/65">{c.cardText}</p>
-            <a href={`mailto:${email}`} className="group mt-5 flex h-14 cursor-pointer items-center justify-between gap-3 rounded-full border border-white/15 bg-white/[0.06] pe-2 ps-5 transition-colors duration-200 hover:border-white/40">
-              <span dir="ltr" className="truncate text-sm text-white/85">{email}</span>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
-            </a>
-            <a href={WHATSAPP} target="_blank" rel="noreferrer" className="nc-mono mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[11px] uppercase text-white/60 transition-colors duration-200 hover:text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#25D366]" />
-              {c.whatsapp}
-            </a>
+
+          <div data-par="70" data-rot="-3" data-par-desk="" className="md:absolute md:start-[408px] md:top-0 md:w-[205px]">
+            <div data-reveal="" className="h-full"><div className="flex h-full flex-col justify-between rounded-[24px] p-5 text-white shadow-[0_30px_60px_-24px_rgba(255,107,53,.55)] md:aspect-[5/6] md:rounded-[28px] md:p-6 md:[rotate:var(--tilt)]" style={{ background: ORANGE, "--tilt": tilt(7) } as CSSProperties}>
+              <p className="nc-mono text-[10px] font-medium uppercase md:text-[11px]">{t.contact.info.responseLabel}</p>
+              <p className="mt-6">
+                <span dir="ltr" className="nc-tight block text-[5.2rem] font-semibold leading-[0.8] md:text-[7.4rem]" style={{ fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.06em" }}>24</span>
+                <span className="mt-3 block text-lg font-medium md:text-xl">{c.hours}</span>
+              </p>
+            </div></div>
           </div>
-          {/* Type token card */}
-          <div data-par="90" data-rot="-4" aria-hidden="true" className="absolute start-[330px] top-[300px] hidden w-[230px] rounded-2xl border border-white/10 bg-[#101010] p-4 shadow-[0_20px_40px_-10px_rgba(0,0,0,.9)] md:block">
-            <div className="flex items-start justify-between">
-              <span className="text-[34px] leading-none" style={{ fontFamily: '"Space Grotesk", sans-serif' }}>Aa</span>
-              <span dir="ltr" className="nc-mono text-end text-[9px] leading-relaxed text-white/60">Space Grotesk<br />bold · 64 / 72</span>
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="flex gap-1.5">{[INK, "#3D136C", PURPLE, ORANGE, "#FFB100"].map((col) => <span key={col} className="h-3 w-3 rounded-full border border-white/20" style={{ background: col }} />)}</span>
-              <span dir="ltr" className="nc-mono text-[9px] text-white/60">{PURPLE}</span>
-            </div>
+
+          <div data-par="120" data-rot="2" data-par-desk="" className="md:absolute md:start-[448px] md:top-[268px] md:w-[320px]">
+            <div data-reveal="" className="h-full"><div className="h-full rounded-[24px] border border-white/15 bg-[#141414] p-5 shadow-[0_30px_50px_-20px_rgba(0,0,0,.95)] md:rounded-[28px] md:p-6 md:[rotate:var(--tilt)]" style={{ "--tilt": tilt(-3.5) } as CSSProperties}>
+              <p className="nc-mono text-[10px] font-medium uppercase text-white/55 md:text-[11px]">{c.nextTitle}</p>
+              <ol className="mt-4 flex flex-col">
+                {c.steps.map((step, i) => (
+                  <li key={step} className="flex items-baseline gap-3 border-t border-white/10 py-2.5 text-sm font-medium md:text-[15px]">
+                    <span dir="ltr" className="nc-mono text-[11px]" style={{ color: i === 2 ? ORANGE : "#b48cf0" }}>{pad2(i + 1)}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </div></div>
           </div>
-          <p data-par="30" className="nc-mono absolute bottom-0 start-0 hidden text-[10px] uppercase leading-relaxed text-white/50 md:block">{c.note[0]}<br />{c.note[1]}</p>
         </div>
 
         {/* The big brand shape with the "shift up" arrow. */}
@@ -472,10 +499,10 @@ export function FooterNew() {
   const email = t.footer.email;
   const copy = () => { void navigator.clipboard?.writeText(email).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1600); }).catch(() => {}); };
   const explore = [
-    { label: t.nav.about, href: "/about" },
-    { label: t.nav.services, href: "/services" },
-    { label: t.nav.caseStudies, href: "/case-studies" },
-    { label: t.nav.contact, href: "/contact" },
+    { label: t.nav.about, href: to("/about") },
+    { label: t.nav.services, href: to("/services") },
+    { label: t.nav.caseStudies, href: to("/case-studies") },
+    { label: t.nav.contact, href: to("/contact") },
   ];
   const toTop = () => { if (prefersReduced()) window.scrollTo(0, 0); else gsap.to(window, { scrollTo: 0, duration: 1.6, ease: "power3.inOut" }); };
 
@@ -491,11 +518,11 @@ export function FooterNew() {
             </h2>
             <p className="mt-4 max-w-[19rem] text-sm leading-relaxed text-white/60">{t.footer.blurb}</p>
             <div className="mt-6 flex flex-wrap gap-2.5">
-              <Link href="/contact" className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-white pe-1.5 ps-5 text-sm font-medium text-black">
+              <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-white pe-1.5 ps-5 text-sm font-medium text-black">
                 {t.nav.cta}
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
               </Link>
-              <Link href="/case-studies" className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
+              <Link href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
             </div>
           </div>
           <nav data-reveal="" aria-label={t.footer.quickLinks}>
@@ -507,7 +534,7 @@ export function FooterNew() {
           <nav data-reveal="" aria-label={t.footer.servicesTitle}>
             <h3 className="text-sm font-medium">{t.footer.servicesTitle}</h3>
             <ul className="mt-4 flex flex-col gap-2.5">
-              {t.footer.serviceLinks.map((s) => <li key={s}><Link href="/services" className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{s}</Link></li>)}
+              {t.footer.serviceLinks.map((s) => <li key={s}><Link href={to("/services")} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{s}</Link></li>)}
             </ul>
           </nav>
           <div data-reveal="">
@@ -517,7 +544,7 @@ export function FooterNew() {
               <button type="button" onClick={copy} className="nc-mono cursor-pointer !rounded-md bg-white/10 px-2 py-1 text-[9px] font-medium uppercase text-white/80 transition-colors duration-200 hover:bg-white/20" aria-live="polite">{copied ? c.copied : c.copy}</button>
             </div>
             <p className="mt-2 text-sm text-white/45">{t.footer.address}</p>
-            <Link href="/contact" className="group mt-4 flex max-w-[16rem] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/[0.07] p-3 ps-4">
+            <Link href={to("/contact")} className="group mt-4 flex max-w-[16rem] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/[0.07] p-3 ps-4">
               <span>
                 <span className="block text-[11px] text-white/50">{c.custom}</span>
                 <span className="block text-sm font-medium">{c.start}</span>

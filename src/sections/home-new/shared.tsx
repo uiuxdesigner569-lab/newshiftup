@@ -58,6 +58,9 @@ export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const easeIO = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 export const easeOut = (k: number) => 1 - Math.pow(1 - k, 3);
 export const prefersReduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Where the pages of the new design live while the old site stays up. Empty once it takes over the root. */
+export const BASE = "/new";
+export const to = (path: string) => (path === "/" ? BASE || "/" : `${BASE}${path}`);
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const COPY = {
@@ -83,6 +86,8 @@ const COPY = {
     cardText: "One short message is enough to begin. We read every one and reply within 24 hours.",
     whatsapp: "Chat on WhatsApp",
     note: ["Reply within", "24 hours"],
+    hours: "hrs", nextTitle: "What happens next",
+    steps: ["Send us the idea", "We reply within a day", "We plan it together"],
     footTitle: ["Got an idea?", "Let's shift it up."],
     touch: "Get in touch",
     copy: "Copy",
@@ -116,6 +121,8 @@ const COPY = {
     cardText: "رسالة قصيرة تكفي للبداية. نقرأ كل رسالة ونردّ خلال 24 ساعة.",
     whatsapp: "راسلنا على واتساب",
     note: ["نردّ خلال", "24 ساعة"],
+    hours: "ساعة", nextTitle: "ماذا يحدث بعدها",
+    steps: ["أرسل لنا فكرتك", "نردّ خلال يوم واحد", "نخطّط لها معًا"],
     footTitle: ["عندك فكرة؟", "لنرتقِ بها معًا."],
     touch: "تواصل معنا",
     copy: "نسخ",
@@ -148,6 +155,7 @@ html[lang="ar"] .nc .nc-tight{letter-spacing:0}
 html[lang="ar"] .nc{--nc-sans:"Inter Tight","Thmanyah Serif Display","Thmanyah Sans","IBM Plex Sans Arabic",system-ui,sans-serif;--nc-mono:"Geist Mono","Thmanyah Serif Display","Thmanyah Sans",ui-monospace,monospace}
 html[lang="ar"] .nc button,html[lang="ar"] .nc a{font-family:inherit}
 html[lang="ar"] .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:0}
+html[lang="ar"] .nc .nc-latin{font-family:"Inter Tight","Inter",system-ui,sans-serif;letter-spacing:-.05em}
 .nc a,.nc button{-webkit-tap-highlight-color:transparent}
 .nc :focus-visible{outline:2px solid ${PURPLE};outline-offset:3px;border-radius:6px}
 .nc .nc-grain{background-image:radial-gradient(var(--nc-grain) .6px,transparent .7px);background-size:4px 4px}
@@ -172,6 +180,8 @@ html[lang="ar"] .nc .nc-mono{font-family:var(--nc-mono);letter-spacing:0}
 
 /** Fades `[data-reveal]` descendants up as they scroll into view (ScrollTrigger batch, staggered). */
 export function useReveal(root: RefObject<HTMLElement | null>) {
+  // Re-run per language: lists keyed by translated text get new elements when the language switches.
+  const { lang } = useI18n();
   useGSAP(() => {
     const el = root.current;
     if (!el || prefersReduced()) return;
@@ -182,7 +192,7 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
       once: true,
       onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.08, overwrite: true }),
     });
-  }, { scope: root });
+  }, { scope: root, dependencies: [lang], revertOnUpdate: true });
 }
 
 /** Scrubs every `[data-par]` piece inside the section: `data-par` is the travel in px, `data-rot` an optional turn in degrees. */
@@ -190,7 +200,9 @@ export function useParallax(root: RefObject<HTMLElement | null>) {
   useGSAP(() => {
     const el = root.current;
     if (!el || prefersReduced()) return;
+    const phone = window.innerWidth < 768;
     gsap.utils.toArray<HTMLElement>("[data-par]", el).forEach((piece) => {
+      if (phone && piece.dataset.parDesk !== undefined) return;
       const travel = Number(piece.dataset.par ?? 0);
       const rot = Number(piece.dataset.rot ?? 0);
       gsap.fromTo(piece, { y: travel, rotation: -rot }, { y: -travel, rotation: rot, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: 0.6 } });
@@ -202,7 +214,7 @@ export function useParallax(root: RefObject<HTMLElement | null>) {
  * A heading that rises line by line from behind a mask when it scrolls into view (SplitText).
  * The element is keyed by language so React replaces it whole instead of patching split markup.
  */
-export function Split({ as: Tag = "h2", className = "", children }: { as?: "h2" | "h3" | "p"; className?: string; children: ReactNode }) {
+export function Split({ as: Tag = "h2", className = "", children }: { as?: "h1" | "h2" | "h3" | "p"; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const { lang } = useI18n();
   useGSAP(() => {

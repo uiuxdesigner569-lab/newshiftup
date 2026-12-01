@@ -12,12 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as NewRouteImport } from './routes/new'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
+import { Route as NewIndexRouteImport } from './routes/new.index'
+import { Route as NewAboutRouteImport } from './routes/new.about'
+import { Route as NewContactRouteImport } from './routes/new.contact'
+import { Route as NewServicesRouteImport } from './routes/new.services'
 import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
 import { Route as ProjectsIdRouteImport } from './routes/projects.$id'
+import { Route as NewCaseStudiesIndexRouteImport } from './routes/new.case-studies.index'
+import { Route as NewCaseStudiesSlugRouteImport } from './routes/new.case-studies.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -32,11 +37,6 @@ const AboutRoute = AboutRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewRoute = NewRouteImport.update({
-  id: '/new',
-  path: '/new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -54,6 +54,26 @@ const CaseStudiesSlugRoute = CaseStudiesSlugRouteImport.update({
   path: '/case-studies/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewIndexRoute = NewIndexRouteImport.update({
+  id: '/new/',
+  path: '/new/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewAboutRoute = NewAboutRouteImport.update({
+  id: '/new/about',
+  path: '/new/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewContactRoute = NewContactRouteImport.update({
+  id: '/new/contact',
+  path: '/new/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewServicesRoute = NewServicesRouteImport.update({
+  id: '/new/services',
+  path: '/new/services',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -64,40 +84,65 @@ const ProjectsIdRoute = ProjectsIdRouteImport.update({
   path: '/projects/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewCaseStudiesIndexRoute = NewCaseStudiesIndexRouteImport.update({
+  id: '/new/case-studies/',
+  path: '/new/case-studies/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewCaseStudiesSlugRoute = NewCaseStudiesSlugRouteImport.update({
+  id: '/new/case-studies/$slug',
+  path: '/new/case-studies/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/new': typeof NewRoute
   '/services': typeof ServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/new/about': typeof NewAboutRoute
+  '/new/contact': typeof NewContactRoute
+  '/new/services': typeof NewServicesRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
+  '/new/': typeof NewIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/new/case-studies/$slug': typeof NewCaseStudiesSlugRoute
+  '/new/case-studies/': typeof NewCaseStudiesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/new': typeof NewRoute
   '/services': typeof ServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/new/about': typeof NewAboutRoute
+  '/new/contact': typeof NewContactRoute
+  '/new/services': typeof NewServicesRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/case-studies': typeof CaseStudiesIndexRoute
+  '/new': typeof NewIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/new/case-studies/$slug': typeof NewCaseStudiesSlugRoute
+  '/new/case-studies': typeof NewCaseStudiesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/new': typeof NewRoute
   '/services': typeof ServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/new/about': typeof NewAboutRoute
+  '/new/contact': typeof NewContactRoute
+  '/new/services': typeof NewServicesRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
+  '/new/': typeof NewIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/new/case-studies/$slug': typeof NewCaseStudiesSlugRoute
+  '/new/case-studies/': typeof NewCaseStudiesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,46 +150,66 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/new'
     | '/services'
     | '/case-studies/$slug'
+    | '/new/about'
+    | '/new/contact'
+    | '/new/services'
     | '/projects/$id'
     | '/case-studies/'
+    | '/new/'
     | '/projects/'
+    | '/new/case-studies/$slug'
+    | '/new/case-studies/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/contact'
-    | '/new'
     | '/services'
     | '/case-studies/$slug'
+    | '/new/about'
+    | '/new/contact'
+    | '/new/services'
     | '/projects/$id'
     | '/case-studies'
+    | '/new'
     | '/projects'
+    | '/new/case-studies/$slug'
+    | '/new/case-studies'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/contact'
-    | '/new'
     | '/services'
     | '/case-studies/$slug'
+    | '/new/about'
+    | '/new/contact'
+    | '/new/services'
     | '/projects/$id'
     | '/case-studies/'
+    | '/new/'
     | '/projects/'
+    | '/new/case-studies/$slug'
+    | '/new/case-studies/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
-  NewRoute: typeof NewRoute
   ServicesRoute: typeof ServicesRoute
   CaseStudiesSlugRoute: typeof CaseStudiesSlugRoute
+  NewAboutRoute: typeof NewAboutRoute
+  NewContactRoute: typeof NewContactRoute
+  NewServicesRoute: typeof NewServicesRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
   CaseStudiesIndexRoute: typeof CaseStudiesIndexRoute
+  NewIndexRoute: typeof NewIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  NewCaseStudiesSlugRoute: typeof NewCaseStudiesSlugRoute
+  NewCaseStudiesIndexRoute: typeof NewCaseStudiesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -170,13 +235,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new': {
-      id: '/new'
-      path: '/new'
-      fullPath: '/new'
-      preLoaderRoute: typeof NewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/services': {
       id: '/services'
       path: '/services'
@@ -198,6 +256,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaseStudiesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new/': {
+      id: '/new/'
+      path: '/new'
+      fullPath: '/new/'
+      preLoaderRoute: typeof NewIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new/about': {
+      id: '/new/about'
+      path: '/new/about'
+      fullPath: '/new/about'
+      preLoaderRoute: typeof NewAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new/contact': {
+      id: '/new/contact'
+      path: '/new/contact'
+      fullPath: '/new/contact'
+      preLoaderRoute: typeof NewContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new/services': {
+      id: '/new/services'
+      path: '/new/services'
+      fullPath: '/new/services'
+      preLoaderRoute: typeof NewServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/': {
       id: '/projects/'
       path: '/projects'
@@ -212,6 +298,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new/case-studies/': {
+      id: '/new/case-studies/'
+      path: '/new/case-studies'
+      fullPath: '/new/case-studies/'
+      preLoaderRoute: typeof NewCaseStudiesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new/case-studies/$slug': {
+      id: '/new/case-studies/$slug'
+      path: '/new/case-studies/$slug'
+      fullPath: '/new/case-studies/$slug'
+      preLoaderRoute: typeof NewCaseStudiesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -219,12 +319,17 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
-  NewRoute: NewRoute,
   ServicesRoute: ServicesRoute,
   CaseStudiesSlugRoute: CaseStudiesSlugRoute,
+  NewAboutRoute: NewAboutRoute,
+  NewContactRoute: NewContactRoute,
+  NewServicesRoute: NewServicesRoute,
   ProjectsIdRoute: ProjectsIdRoute,
   CaseStudiesIndexRoute: CaseStudiesIndexRoute,
+  NewIndexRoute: NewIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  NewCaseStudiesSlugRoute: NewCaseStudiesSlugRoute,
+  NewCaseStudiesIndexRoute: NewCaseStudiesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

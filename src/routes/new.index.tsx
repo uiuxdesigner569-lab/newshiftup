@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import Page from "@/pages/HomeNew";
 
-export const Route = createFileRoute("/new")({
+export const Route = createFileRoute("/new/")({
   head: () => ({
     meta: [
       { title: "Shift Up — From an idea to a digital product" },

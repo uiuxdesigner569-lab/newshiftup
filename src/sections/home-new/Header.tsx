@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiWhatsapp } from "react-icons/si";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { PURPLE, WHATSAPP, gsap, prefersReduced, useCopy, ThemeToggle } from "./shared";
+import { PURPLE, WHATSAPP, gsap, prefersReduced, to, useCopy, ThemeToggle } from "./shared";
 
 /**
  * The frame of the new home: a thin black bar across the top with two tabs hanging from it
@@ -21,10 +21,10 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const links = [
-    { label: t.nav.about, href: "/about" },
-    { label: t.nav.services, href: "/services" },
-    { label: t.nav.caseStudies, href: "/case-studies" },
-    { label: t.nav.contact, href: "/contact" },
+    { label: t.nav.about, href: to("/about") },
+    { label: t.nav.services, href: to("/services") },
+    { label: t.nav.caseStudies, href: to("/case-studies") },
+    { label: t.nav.contact, href: to("/contact") },
   ];
   const other = lang === "ar" ? "en" : "ar";
 
@@ -54,7 +54,7 @@ export function Header() {
       <header className="nc-late pointer-events-none fixed inset-x-0 top-0 z-50 text-white">
         <div className="h-2.5 bg-black md:h-3" />
         <div className="pointer-events-auto absolute start-0 top-0 flex h-[58px] w-[84px] items-center justify-center rounded-ee-[24px] bg-black pt-1.5 md:h-[66px] md:w-[98px]">
-          <Link href="/" aria-label={t.nav.home} className="cursor-pointer">
+          <Link href={to("/")} aria-label={t.nav.home} className="cursor-pointer">
             <img src="/logo.png" alt={t.nav.logoAlt} width={512} height={262} className="h-7 w-auto md:h-8" style={{ filter: "brightness(0) invert(1)" }} />
           </Link>
           <Corner className="start-full top-2.5 md:top-3" flip={isRTL} />
@@ -70,7 +70,7 @@ export function Header() {
           </nav>
           {langButton}
           <ThemeToggle />
-          <Link href="/contact" className="ms-1 hidden h-10 cursor-pointer items-center rounded-full px-5 text-[13px] font-medium text-white transition-transform duration-200 hover:scale-[1.04] md:inline-flex" style={{ background: PURPLE }}>
+          <Link href={to("/contact")} className="ms-1 hidden h-10 cursor-pointer items-center rounded-full px-5 text-[13px] font-medium text-white transition-transform duration-200 hover:scale-[1.04] md:inline-flex" style={{ background: PURPLE }}>
             {t.nav.cta}
           </Link>
           <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="nc-mono flex h-10 cursor-pointer items-center !rounded-full bg-white px-4 text-[11px] font-medium uppercase text-black md:hidden">
@@ -93,14 +93,14 @@ export function Header() {
           <button type="button" onClick={() => setOpen(false)} className="nc-mono flex h-10 cursor-pointer items-center !rounded-full bg-white px-4 text-[11px] font-medium uppercase text-black">{c.close}</button>
         </div>
         <nav className="mt-14 flex flex-col gap-3">
-          {[{ label: t.nav.home, href: "/" }, ...links].map((l, i) => (
+          {[{ label: t.nav.home, href: to("/") }, ...links].map((l, i) => (
             <Link key={l.href} href={l.href} data-item="" onClick={() => setOpen(false)} className="nc-tight flex cursor-pointer items-baseline gap-4 border-b border-white/10 pb-3 text-[2.2rem] font-medium leading-tight">
               <span className="nc-mono text-xs text-white/40">0{i + 1}</span>
               {l.label}
             </Link>
           ))}
         </nav>
-        <Link href="/contact" data-item="" onClick={() => setOpen(false)} className="mt-auto flex h-14 cursor-pointer items-center justify-center rounded-full text-base font-medium" style={{ background: PURPLE }}>
+        <Link href={to("/contact")} data-item="" onClick={() => setOpen(false)} className="mt-auto flex h-14 cursor-pointer items-center justify-center rounded-full text-base font-medium" style={{ background: PURPLE }}>
           {t.nav.cta}
         </Link>
       </div>
