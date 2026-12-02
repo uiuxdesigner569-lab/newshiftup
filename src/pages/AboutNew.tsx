@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { BigTitle, CountUp, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
 import { Winding } from "@/sections/home-new/Winding";
@@ -17,7 +17,8 @@ const STAT_LOOK = [
 ];
 const WORD_COLOR = ["var(--nc-ink)", PURPLE, ORANGE];
 
-function Body() {
+/** `values` swaps the "Core values" section, which is how alternatives are tried in place before one is chosen. */
+export function Body({ values }: { values?: ReactNode }) {
   const { t, isRTL } = useI18n();
   const a = t.about;
   const root = useRef<HTMLDivElement>(null);
@@ -169,7 +170,8 @@ function Body() {
       </section>
 
       {/* 06 Values */}
-      <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
+      {values ?? (
+      <section id="values" className="relative z-10 px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto max-w-[1400px]">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
@@ -195,6 +197,7 @@ function Body() {
           </div>
         </div>
       </section>
+      )}
 
       {/* 07 Why Shift Up */}
       <section className="relative z-10 px-6 pb-28 pt-16 md:px-12 md:pb-40 md:pt-24">
