@@ -11,7 +11,7 @@ import { ORANGE, PURPLE, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced
 /**
  * Start a project by finishing one sentence. The brief is the sentence itself: every blank in it is a
  * field, and a desk bar underneath asks for one blank at a time. Only the name, the service and the
- * email are needed; the company and the details can be skipped.
+ * email are needed; the details can be skipped.
  * The fields and the /api/contact payload are the old form's (t.contact).
  */
 
@@ -24,12 +24,12 @@ const makeSchema = (v: Dictionary["contact"]["validation"]) =>
     service: z.string().min(1, v.service),
     details: z.string().optional(),
   });
-type Values = { name: string; email: string; company: string; service: string; details: string };
-const EMPTY: Values = { name: "", email: "", company: "", service: "", details: "" };
+type Values = { name: string; email: string; service: string; details: string };
+const EMPTY: Values = { name: "", email: "", service: "", details: "" };
 /** The order the desk asks in, which is the order the blanks appear in the sentence. */
-const ORDER = ["name", "company", "service", "email", "details"] as const;
+const ORDER = ["name", "service", "email", "details"] as const;
 type Key = (typeof ORDER)[number];
-const OPTIONAL: readonly Key[] = ["company", "details"];
+const OPTIONAL: readonly Key[] = ["details"];
 const SERVICE_KEYS = ["lms", "website", "mobile", "uiux", "erp"] as const;
 type Service = (typeof SERVICE_KEYS)[number];
 const READY = ORDER.length; // every blank has been asked for
@@ -39,11 +39,11 @@ type Part = { say: string } | { blank: Exclude<Key, "details"> } | { mark: strin
 const WORDS = {
   en: {
     tag: "Start a project", lead: "Finish the sentence. That is the whole brief.",
-    parts: [{ say: "Hi, I'm" }, { blank: "name" }, { say: "from" }, { blank: "company" }, { mark: "." }, { say: "I need" }, { blank: "service" }, { mark: "," }, { say: "and you can reach me at" }, { blank: "email" }, { mark: "." }] as Part[],
-    blanks: { name: "your name", company: "your company", service: "pick one", email: "your email" },
+    parts: [{ say: "Hi, I'm" }, { blank: "name" }, { mark: "." }, { say: "I need" }, { blank: "service" }, { mark: "," }, { say: "and you can reach me at" }, { blank: "email" }, { mark: "." }] as Part[],
+    blanks: { name: "your name", service: "pick one", email: "your email" },
     needs: { lms: "an LMS platform", website: "a website", mobile: "a mobile app", uiux: "a UI/UX design", erp: "an ERP system" } as Record<Service, string>,
-    steps: ["Name", "Company", "Service", "Email", "Details"],
-    asks: ["Hi! This is the Shift Up desk. What should we call you?", "Nice to meet you, {name}. Is this for a company or a school? Type its name, or skip.", "What would you like us to build?", "Which email should we reply to?", "Anything you want us to know first? This one is optional.", "That's everything, {name}. Read your sentence, then send it."],
+    steps: ["Name", "Service", "Email", "Details"],
+    asks: ["Hi! This is the Shift Up desk. What should we call you?", "Nice to meet you, {name}. What would you like us to build?", "Which email should we reply to?", "Anything you want us to know first? This one is optional.", "That's everything, {name}. Read your sentence, then send it."],
     optional: "Optional", skip: "Skip", next: "Next", send: "Send the brief", again: "Write another brief",
     note: "P.S.", addNote: "Add details", noteHint: "The goal, the timeline, a link. Or leave it empty.",
     other: "Or send the same sentence yourself", viaWhatsapp: "Send on WhatsApp", viaEmail: "Send by email", subject: "New project brief",
@@ -51,11 +51,11 @@ const WORDS = {
   },
   ar: {
     tag: "ابدأ مشروعك", lead: "أكمل الجملة. هذا هو ملخّص مشروعك كله.",
-    parts: [{ say: "أهلًا، أنا" }, { blank: "name" }, { say: "من" }, { blank: "company" }, { mark: "." }, { say: "أحتاج" }, { blank: "service" }, { mark: "،" }, { say: "وراسلوني على" }, { blank: "email" }, { mark: "." }] as Part[],
-    blanks: { name: "اسمك", company: "جهة عملك", service: "اختر", email: "بريدك" },
+    parts: [{ say: "أهلًا، أنا" }, { blank: "name" }, { mark: "." }, { say: "أحتاج" }, { blank: "service" }, { mark: "،" }, { say: "وراسلوني على" }, { blank: "email" }, { mark: "." }] as Part[],
+    blanks: { name: "اسمك", service: "اختر", email: "بريدك" },
     needs: { lms: "منصّة تعليمية", website: "موقعًا إلكترونيًا", mobile: "تطبيق جوال", uiux: "تصميم واجهات", erp: "نظام ERP" } as Record<Service, string>,
-    steps: ["الاسم", "جهة العمل", "الخدمة", "البريد", "التفاصيل"],
-    asks: ["أهلًا! معك فريق Shift Up. بماذا نناديك؟", "تشرّفنا يا {name}. هل المشروع لشركة أو مدرسة؟ اكتب اسمها أو تخطَّ.", "ما الذي تريد أن نبنيه لك؟", "على أي بريد نردّ عليك؟", "هل تريد أن نعرف شيئًا قبل أن نبدأ؟ هذا السؤال اختياري.", "هذا كل شيء يا {name}. اقرأ جملتك ثم أرسلها."],
+    steps: ["الاسم", "الخدمة", "البريد", "التفاصيل"],
+    asks: ["أهلًا! معك فريق Shift Up. بماذا نناديك؟", "تشرّفنا يا {name}. ما الذي تريد أن نبنيه لك؟", "على أي بريد نردّ عليك؟", "هل تريد أن نعرف شيئًا قبل أن نبدأ؟ هذا السؤال اختياري.", "هذا كل شيء يا {name}. اقرأ جملتك ثم أرسلها."],
     optional: "اختياري", skip: "تخطّي", next: "التالي", send: "أرسل الملخّص", again: "اكتب ملخّصًا آخر",
     note: "ملحوظة", addNote: "أضف تفاصيل", noteHint: "الهدف، الموعد، رابط. أو اتركها فارغة.",
     other: "أو أرسل الجملة نفسها بنفسك", viaWhatsapp: "أرسلها على واتساب", viaEmail: "أرسلها بالبريد", subject: "ملخّص مشروع جديد",
@@ -133,11 +133,6 @@ function Body() {
   const first = values.name.trim().split(" ")[0] || "";
   // Without a name yet, the desk drops the "…, Sara" it would have addressed the visitor with.
   const ask = first ? w.asks[step].replace("{name}", first) : w.asks[step].replace(/(,| يا) \{name\}/, "");
-  // A company that was skipped leaves the sentence once it is sent, together with the word that led to it.
-  const parts = useMemo(() => {
-    const at = w.parts.findIndex((part) => "blank" in part && part.blank === "company");
-    return status === "sent" && !values.company.trim() ? w.parts.filter((_, i) => i !== at && i !== at - 1) : w.parts;
-  }, [w, status, values.company]);
   const bad = (name: Key) => !schema.shape[name].safeParse(values[name].trim()).success;
   const state = (name: Key): Look => (sent ? "done" : key === name ? (error ? "bad" : "now") : values[name].trim() ? (bad(name) ? "bad" : "done") : "todo");
   const hold = (name: Key) => (el: HTMLElement | null) => { fields.current[name] = el; };
@@ -160,7 +155,7 @@ function Body() {
   };
   const pick = (service: Service) => { set("service", service); goTo(step + 1); };
   const send = async () => {
-    const clean = { name: values.name.trim(), email: values.email.trim(), company: values.company.trim(), service: values.service, details: values.details.trim() };
+    const clean = { name: values.name.trim(), email: values.email.trim(), company: "", service: values.service, details: values.details.trim() };
     const check = schema.safeParse(clean);
     if (!check.success) {
       const at = ORDER.findIndex((name) => check.error.issues.some((issue) => issue.path[0] === name));
@@ -178,8 +173,7 @@ function Body() {
 
   // The sentence as plain text, for sending it by hand if the desk cannot be reached.
   const plain = useMemo(() => {
-    const at = w.parts.findIndex((part) => "blank" in part && part.blank === "company");
-    const body = w.parts.filter((_, i) => values.company.trim() || (i !== at && i !== at - 1)).map((part, i) => {
+    const body = w.parts.map((part, i) => {
       if ("mark" in part) return part.mark;
       const text = "say" in part ? part.say : part.blank === "service" ? (values.service ? w.needs[values.service as Service] : "…") : values[part.blank].trim() || "…";
       return (i ? " " : "") + text;
@@ -256,7 +250,7 @@ function Body() {
           {/* The brief: one sentence, blanks and all */}
           <form noValidate onSubmit={(e) => { e.preventDefault(); if (key) next(); else void send(); }} className="mt-9 md:mt-12">
             <p className="nc-tight max-w-[21em] text-[clamp(1.75rem,5vw,4.9rem)] font-medium leading-[1.5]">
-              {parts.map((part, i) => {
+              {w.parts.map((part, i) => {
                 if ("mark" in part) return <span key={i} data-in="" data-w="" className="-ms-[0.05em] inline-block">{part.mark}</span>;
                 const gap = i ? " " : "";
                 if ("say" in part) return <span key={i}>{gap}{part.say.split(" ").map((word, j) => <span key={j}>{j ? " " : ""}<span data-in="" data-w="" className="inline-block">{word}</span></span>)}</span>;
@@ -264,7 +258,7 @@ function Body() {
                 if (name === "service") {
                   return (
                     <span key={i}>{gap}
-                      <button ref={hold("service")} type="button" data-in="" data-blank="service" disabled={sent} onClick={() => goTo(ORDER.indexOf("service"))} onFocus={() => { if (key !== "service" && !sent) goTo(ORDER.indexOf("service"), false); }} aria-label={`${w.steps[2]}: ${values.service ? w.needs[values.service as Service] : w.blanks.service}`}
+                      <button ref={hold("service")} type="button" data-in="" data-blank="service" disabled={sent} onClick={() => goTo(ORDER.indexOf("service"))} onFocus={() => { if (key !== "service" && !sent) goTo(ORDER.indexOf("service"), false); }} aria-label={`${w.steps[ORDER.indexOf("service")]}: ${values.service ? w.needs[values.service as Service] : w.blanks.service}`}
                         className={`${BLANK} cursor-pointer !rounded-full px-[0.34em] pb-[0.08em] pt-[0.02em]`} style={{ ...look(state("service")), font: "inherit", lineHeight: 1.16, letterSpacing: "inherit", outline: "none" }}>
                         <span className={values.service ? "" : "opacity-40"}>{values.service ? w.needs[values.service as Service] : w.blanks.service}</span>
                       </button>
@@ -274,7 +268,7 @@ function Body() {
                 return (
                   <span key={i}>{gap}
                     <Blank name={name} value={values[name]} hint={w.blanks[name]} state={state(name)} disabled={sent} label={w.steps[ORDER.indexOf(name)]}
-                      type={name === "email" ? "email" : "text"} ltr={name === "email"} auto={name === "name" ? "name" : name === "email" ? "email" : "organization"}
+                      type={name === "email" ? "email" : "text"} ltr={name === "email"} auto={name === "name" ? "name" : "email"}
                       hold={hold(name)} onFocus={() => { if (key !== name && !sent) goTo(ORDER.indexOf(name), false); }} onChange={(v) => set(name, v)} onEnter={next} />
                   </span>
                 );
@@ -337,7 +331,7 @@ function Body() {
             </div>
 
             {/* Where the desk is: one mark per blank, and a way to jump back to any of them */}
-            <ol className="mt-5 grid max-w-[58rem] grid-cols-5 gap-1.5 md:gap-2.5">
+            <ol className="mt-5 grid max-w-[58rem] grid-cols-4 gap-1.5 md:gap-2.5">
               {ORDER.map((name, i) => {
                 const now = i === step && !sent, done = sent || (!!values[name].trim() && !bad(name));
                 return (
