@@ -186,7 +186,7 @@ function Body() {
                       {w.explore}
                       <span className="flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: ORANGE }}>{isRTL ? "↖" : "↗"}</span>
                     </span>
-                    <span dir="ltr" className="nc-keep nc-mono absolute bottom-3 end-3 flex h-9 min-w-9 translate-y-3 items-center justify-center rounded-full bg-black px-2.5 text-[10px] font-medium text-white opacity-0 transition-[opacity,transform] delay-75 duration-300 group-hover:translate-y-0 group-hover:opacity-100">{pad2(Number(study.num))}</span>
+                    <span className="nc-keep nc-mono absolute bottom-3 end-3 flex h-9 min-w-9 translate-y-3 items-center justify-center rounded-full bg-black px-2.5 text-[10px] font-medium text-white opacity-0 transition-[opacity,transform] delay-75 duration-300 group-hover:translate-y-0 group-hover:opacity-100"><span dir="ltr">{pad2(Number(study.num))}</span></span>
                   </div>
                 </div>
                 <div className="mt-3.5 flex items-start justify-between gap-3">
