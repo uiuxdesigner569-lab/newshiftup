@@ -174,9 +174,6 @@ html.nc-has-cursor .nc input,html.nc-has-cursor .nc textarea{cursor:text!importa
 @keyframes ncBlobC{from{transform:translate3d(-8%,26%,0)}to{transform:translate3d(18%,-18%,0)}}
 @keyframes ncFloat{from{transform:translateY(-7px) rotate(-2deg)}to{transform:translateY(7px) rotate(2deg)}}
 @keyframes ncSpin{to{transform:rotate(360deg)}}
-@keyframes ncWave{from{transform:rotate(-9deg)}to{transform:rotate(15deg)}}
-@keyframes ncBlink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
-@keyframes ncPing{0%,100%{transform:scale(1) rotate(0)}12%{transform:scale(1.16) rotate(-7deg)}24%{transform:scale(.97) rotate(4deg)}36%{transform:scale(1) rotate(0)}}
 @keyframes ncTwinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.72) rotate(40deg)}}
 @keyframes ncPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ncDraw{to{stroke-dashoffset:0}}
