@@ -4,7 +4,6 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies, type CaseStudy } from "@/data/caseStudies";
 import { BigTitle, Crumbs, Name, Shell } from "@/sections/home-new/Shell";
-import { Faq } from "@/sections/home-new/sections";
 import { ORANGE, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 if (typeof window !== "undefined") gsap.registerPlugin(Flip);
@@ -207,12 +206,10 @@ function Body() {
         </div>
         {!list.length && <p className="mx-auto max-w-[1500px] py-20 text-center text-lg text-black/55">{w.none}</p>}
       </section>
-
-      <Faq n={1} />
     </div>
   );
 }
 
 export default function WorkNew() {
-  return <Shell reach={2} scene="work"><Body /></Shell>;
+  return <Shell reach={1} scene="work"><Body /></Shell>;
 }
