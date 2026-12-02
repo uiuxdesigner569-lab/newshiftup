@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { CountUp } from "./Shell";
 import { INK, ORANGE, PURPLE, gsap, pad2, prefersReduced, useEntrance, useGSAP } from "./shared";
@@ -29,7 +29,8 @@ const STICKER = [
   { w: "37%", at: "63%", bottom: "0%", bg: "var(--nc-ink)", fg: "var(--nc-paper)", tilt: -5, shape: scallop(8, 5), z: 2 },
 ];
 
-export function HeroStats() {
+/** `lead` replaces the first sticker (the products count) with another piece of the same size, which is how alternatives are tried in place. */
+export function HeroStats({ lead }: { lead?: ReactNode }) {
   const { t, isRTL } = useI18n();
   const labels = t.about.manifesto.stats;
   const dir = isRTL ? -1 : 1;
@@ -50,7 +51,7 @@ export function HeroStats() {
         return (
           // Sized from its own width (cqw), so the three stickers keep their proportions at any screen size.
           <div key={i} data-in="" data-sticker="" className="absolute aspect-square [container-type:inline-size]" style={{ width: s.w, insetInlineStart: s.at, bottom: s.bottom, zIndex: s.z, willChange: "transform" }}>
-            <div className="nc-sticker relative flex h-full w-full flex-col items-center justify-center text-center" style={{ color: s.fg, filter: "drop-shadow(0 18px 18px rgba(0,0,0,.22))" }}>
+            {i === 0 && lead ? lead : <div className="nc-sticker relative flex h-full w-full flex-col items-center justify-center text-center" style={{ color: s.fg, filter: "drop-shadow(0 18px 18px rgba(0,0,0,.22))" }}>
               {s.shape
                 ? <svg data-spin="" aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full"><path d={s.shape} fill={s.bg} /></svg>
                 : <span aria-hidden="true" className="absolute inset-[4%] rounded-[30%]" style={{ background: s.bg, rotate: `${dir * s.tilt}deg` }} />}
@@ -59,7 +60,7 @@ export function HeroStats() {
                 <CountUp value={value} suffix={suffix} className="block text-[31cqw] font-medium" style={{ ...NUM, lineHeight: 1 }} />
                 <span className="text-[max(11px,6.2cqw)] font-medium opacity-85" style={{ lineHeight: 1.3 }}>{labels[i]}</span>
               </span>
-            </div>
+            </div>}
           </div>
         );
       })}

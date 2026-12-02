@@ -37,6 +37,7 @@ const Dots = ({ n }: { n: number }) => (
 
 function Body() {
   const { t, isRTL, lang } = useI18n();
+  const nameLine = isRTL ? 1.8 : 1.45; // line height of a project name, in em
   const c = useCopy();
   const w = WORDS[lang === "ar" ? "ar" : "en"];
   const p = t.caseStudiesPage;
@@ -188,11 +189,12 @@ function Body() {
                 </div>
                 <div className="mt-3.5 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="relative h-[1.45em] overflow-hidden text-[17px] font-medium leading-[1.45] md:text-[19px]">
-                      <span className="block truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full"><Name>{study.title}</Name></span>
-                      <span aria-hidden="true" className="absolute inset-x-0 top-full block truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full" style={{ color: ORANGE }}>{p.viewCaseStudy}</span>
+                    {/* A long name wraps instead of being cut with dots. Arabic gets a taller line, or the dots and tails under the name are cut by the swap mask. */}
+                    <h2 className="relative overflow-hidden text-[17px] font-medium md:text-[19px]">
+                      <span className="block transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full" style={{ lineHeight: nameLine }}><Name>{study.title}</Name></span>
+                      <span aria-hidden="true" className="absolute inset-x-0 top-0 block translate-y-[110%] truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-y-0" style={{ color: ORANGE, lineHeight: nameLine }}>{p.viewCaseStudy}</span>
                     </h2>
-                    <p className="nc-mono mt-1 truncate text-[10px] uppercase text-black/50 md:text-[11px]">{study.services.slice(0, 3).join(" · ")}</p>
+                    <p className="nc-mono mt-1 text-[10px] uppercase text-black/50 md:text-[11px]" style={{ lineHeight: 1.6 }}>{study.services.slice(0, 3).join(" · ")}</p>
                   </div>
                   <span dir="ltr" className="nc-keep nc-mono mt-0.5 flex h-8 shrink-0 items-center gap-2 rounded-full bg-black pe-3 ps-1.5 text-[11px] font-medium text-white">
                     <span className="h-5 w-5 rounded-[6px]" style={{ background: ORANGE }} />

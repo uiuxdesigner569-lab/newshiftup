@@ -381,19 +381,19 @@ type Words = [string, number][];
 type SceneCopy = { a: Words; b: Words; card: string; text: string; label: string; unit: string };
 const SCENES: Record<"en" | "ar", Record<Scene, SceneCopy>> = {
   en: {
-    home: { a: [["Your", 0], ["Idea", 1], ["In", 0]], b: [["Our Inbox", 0]], card: "Start a project", text: "One short message is enough to begin. We read every one and reply within 24 hours.", label: "", unit: "" },
-    about: { a: [["Now", 0], ["You", 1], ["Know Us.", 0]], b: [["Let's Meet.", 0]], card: "Work with us", text: "Tell us where you are and where you want to be. We'll show you how we would get there together.", label: "Building since", unit: "and still shipping" },
-    services: { a: [["Pick", 0], ["One,", 1], ["Or", 0]], b: [["Mix Them All", 0]], card: "Not sure what you need?", text: "Describe the problem in your own words. We'll come back with the right mix of services for it.", label: "Core services", unit: "under one roof" },
-    work: { a: [["Yours", 1], ["Could Be", 0]], b: [["The Next One", 0]], card: "Add your project", text: "Every project here started as one short message. Send yours and we reply within 24 hours.", label: "Projects delivered", unit: "and counting" },
-    project: { a: [["Want", 0], ["Something", 0]], b: [["Like", 0], ["This?", 1]], card: "Build yours", text: "Liked this one? Tell us what you have in mind and we'll plan a version that fits your business.", label: "On this project", unit: "disciplines, one team" },
+    home: { a: [["Your", 0], ["Idea", 1], ["In", 0]], b: [["Our Inbox", 0]], card: "Start a project", text: "Tell us what you want built in a few lines. We read every message and reply within 24 hours.", label: "", unit: "" },
+    about: { a: [["Now", 0], ["You", 1], ["Know Us.", 0]], b: [["Let's Meet.", 0]], card: "Work with us", text: "Tell us what you run today and what you need it to do. We'll show you how we would build it.", label: "Building since", unit: "and still shipping" },
+    services: { a: [["Pick", 0], ["One,", 1], ["Or", 0]], b: [["Mix Them All", 0]], card: "Not sure what you need?", text: "Describe the problem in your own words. We'll come back with the right stack and the right mix of services for it.", label: "Core services", unit: "under one roof" },
+    work: { a: [["Yours", 1], ["Could Be", 0]], b: [["The Next One", 0]], card: "Add your project", text: "Every project here started as one short message. Send yours and we reply within 24 hours.", label: "Projects shipped", unit: "and counting" },
+    project: { a: [["Want", 0], ["Something", 0]], b: [["Like", 0], ["This?", 1]], card: "Build yours", text: "Liked this one? Tell us what you have in mind and we'll scope a build that fits your business.", label: "On this project", unit: "disciplines, one team" },
     contact: { a: [["Rather", 0], ["Just", 0]], b: [["Talk", 1], ["To Us?", 0]], card: "Skip the form", text: "Message us on WhatsApp or by email. A real person reads it and answers within a day.", label: "", unit: "" },
   },
   ar: {
-    home: { a: [["فكرتك", 1], ["تبدأ", 0]], b: [["برسالة واحدة", 0]], card: "ابدأ مشروعك", text: "رسالة قصيرة تكفي للبداية. نقرأ كل رسالة ونردّ خلال 24 ساعة.", label: "", unit: "" },
-    about: { a: [["عرفتَ", 0], ["من نحن.", 1]], b: [["لنتعرّف عليك.", 0]], card: "اعمل معنا", text: "أخبرنا أين أنت الآن وإلى أين تريد الوصول، ونريك كيف نصل إلى هناك معًا.", label: "نبني منذ", unit: "وما زلنا نُطلق" },
-    services: { a: [["اختر", 0], ["خدمة،", 1]], b: [["أو اجمعها كلّها", 0]], card: "لست متأكدًا ممّا تحتاج؟", text: "اشرح لنا المشكلة بكلماتك، ونعود إليك بالمزيج المناسب من الخدمات.", label: "خدمات أساسية", unit: "تحت سقف واحد" },
-    work: { a: [["مشروعك", 1], ["قد يكون", 0]], b: [["التالي هنا", 0]], card: "أضف مشروعك", text: "كل مشروع هنا بدأ برسالة قصيرة. أرسل رسالتك ونردّ خلال 24 ساعة.", label: "مشروعًا نفّذناه", unit: "والعدد يزيد" },
-    project: { a: [["تريد", 0], ["شيئًا", 0]], b: [["مثل", 0], ["هذا؟", 1]], card: "ابنِ مشروعك", text: "أعجبك هذا المشروع؟ أخبرنا بما تفكّر فيه ونخطّط نسخة تناسب عملك.", label: "في هذا المشروع", unit: "تخصّصات وفريق واحد" },
+    home: { a: [["فكرتك", 1], ["تبدأ", 0]], b: [["برسالة واحدة", 0]], card: "ابدأ مشروعك", text: "اكتب لنا ما تريد بناءه في سطور قليلة. نقرأ كل رسالة ونردّ خلال 24 ساعة.", label: "", unit: "" },
+    about: { a: [["عرفتَ", 0], ["من نحن.", 1]], b: [["لنتعرّف عليك.", 0]], card: "اعمل معنا", text: "أخبرنا بما تعمل عليه اليوم وما تحتاجه منه، ونريك كيف نبنيه لك.", label: "نبني منذ", unit: "وما زلنا نُطلق" },
+    services: { a: [["اختر", 0], ["خدمة،", 1]], b: [["أو اجمعها كلّها", 0]], card: "لست متأكدًا ممّا تحتاج؟", text: "اشرح لنا المشكلة بكلماتك، ونعود إليك بالتقنيات والخدمات المناسبة لها.", label: "خدمات أساسية", unit: "تحت سقف واحد" },
+    work: { a: [["مشروعك", 1], ["قد يكون", 0]], b: [["التالي هنا", 0]], card: "أضف مشروعك", text: "كل مشروع هنا بدأ برسالة قصيرة. أرسل رسالتك ونردّ خلال 24 ساعة.", label: "مشروعًا أطلقناه", unit: "والعدد يزيد" },
+    project: { a: [["تريد", 0], ["شيئًا", 0]], b: [["مثل", 0], ["هذا؟", 1]], card: "ابنِ مشروعك", text: "أعجبك هذا المشروع؟ أخبرنا بما تفكّر فيه ونحدّد لك نسخة تُبنى على مقاس عملك.", label: "في هذا المشروع", unit: "تخصّصات وفريق واحد" },
     contact: { a: [["تفضّل", 0], ["أن", 0]], b: [["نتحدّث", 1], ["مباشرة؟", 0]], card: "بدون نموذج", text: "راسلنا على واتساب أو بالبريد. يقرأ رسالتك شخص حقيقي ويردّ خلال يوم.", label: "", unit: "" },
   },
 };

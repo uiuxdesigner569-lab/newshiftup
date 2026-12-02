@@ -285,7 +285,8 @@ function Body() {
                 <li key={item.name} data-reveal="deal">
                   <div className={`group flex h-full min-h-[210px] flex-col rounded-[24px] p-5 transition-transform duration-500 ease-[cubic-bezier(.3,1.5,.5,1)] hover:-translate-y-2 hover:rotate-[-2deg] md:min-h-[270px] md:rounded-[28px] md:p-6 ${tone.cls}`} style={tone.style}>
                     <p className="flex items-center justify-between"><span dir="ltr" className="nc-mono text-[11px] font-medium opacity-60">{pad2(i + 1)}</span><span className="h-2.5 w-2.5 rounded-full bg-current opacity-30 transition-[opacity,transform] duration-300 group-hover:scale-150 group-hover:opacity-100" /></p>
-                    <h3 className="nc-tight mt-auto text-[1.35rem] font-medium leading-[1.08] md:text-[1.7rem]">{item.name}</h3>
+                    {/* Five narrow columns from 1024px: the name scales with the screen there so "Development" stays inside the card. */}
+                    <h3 className="nc-tight mt-auto text-[1.35rem] font-medium leading-[1.08] md:text-[1.6rem] lg:text-[clamp(1.05rem,1.72vw,1.7rem)]">{item.name}</h3>
                     <p className="mt-2 text-[12.5px] leading-snug opacity-75 md:text-sm">{item.desc}</p>
                   </div>
                 </li>

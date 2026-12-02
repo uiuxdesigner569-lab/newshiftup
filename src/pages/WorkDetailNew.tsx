@@ -14,8 +14,8 @@ import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, us
  */
 
 const WORDS = {
-  en: { story: ["From problem", "to product."], storyNote: "Three moves took this project from a problem on paper to a product people use every day.", screens: "Screens", shot: "View", keep: "Keep scrolling", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
-  ar: { story: ["من المشكلة", "إلى المنتج."], storyNote: "ثلاث خطوات نقلت هذا المشروع من مشكلة على الورق إلى منتج يُستخدم كل يوم.", screens: "الشاشات", shot: "لقطة", keep: "واصل التمرير", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
+  en: { story: ["From problem", "to product."], storyNote: "Three moves took this project from a problem on paper to software people use every day.", screens: "Screens", shot: "View", keep: "Keep scrolling", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
+  ar: { story: ["من المشكلة", "إلى المنتج."], storyNote: "ثلاث خطوات نقلت هذا المشروع من مشكلة على الورق إلى برنامج يُستخدم كل يوم.", screens: "الشاشات", shot: "لقطة", keep: "واصل التمرير", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
 };
 
 // Five views of the project. Until the real screens arrive they are cut from the one cover we have:

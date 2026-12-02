@@ -105,7 +105,8 @@ export function Why({ n = 4 }: { n?: number }) {
     const dir = isRTL ? -1 : 1;
     const mm = gsap.matchMedia();
     // Desktop: the cards sit stacked like a hand and are dealt into the row as the section scrolls in.
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+    // The cards take their height from the text (a fixed shape cut the copy off on narrower screens).
+    mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
       gsap.from(cards, {
         xPercent: (i) => dir * (1.5 - i) * 96,
         y: (i) => 110 + Math.abs(1.5 - i) * 26,
@@ -114,7 +115,7 @@ export function Why({ n = 4 }: { n?: number }) {
         scrollTrigger: { trigger: deck.current, start: "top 96%", end: "top 38%", scrub: 0.7 },
       });
     });
-    mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(max-width: 1023px) and (prefers-reduced-motion: no-preference)", () => {
       cards.forEach((card, i) => {
         gsap.from(card, { y: 60, rotation: i % 2 ? 3 : -3, autoAlpha: 0, duration: 0.9, ease: "ncOut", scrollTrigger: { trigger: card, start: "top 90%", once: true } });
       });
@@ -133,11 +134,11 @@ export function Why({ n = 4 }: { n?: number }) {
           </div>
           <p data-reveal="" className="max-w-[24rem] text-[15px] leading-snug text-black/70 md:pb-3 md:text-base">{b.lede}</p>
         </div>
-        <div ref={deck} className="mt-10 grid gap-3 md:mt-16 md:grid-cols-4 md:gap-4">
+        <div ref={deck} className="mt-10 grid gap-3 md:mt-16 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
           {b.items.slice(0, 4).map((it, i) => {
             const look = DECK[i];
             return (
-              <article key={it.title} data-card="" className="relative flex min-h-[230px] flex-col justify-between overflow-hidden rounded-[28px] p-6 shadow-[0_24px_40px_-28px_rgba(0,0,0,.45)] md:aspect-[3/4] md:min-h-0 md:p-7" style={{ background: look.bg, color: look.fg, willChange: "transform" }}>
+              <article key={it.title} data-card="" className="relative flex min-h-[230px] flex-col justify-between overflow-hidden rounded-[28px] p-6 shadow-[0_24px_40px_-28px_rgba(0,0,0,.45)] md:min-h-[280px] md:p-7 lg:min-h-[clamp(330px,30vw,480px)]" style={{ background: look.bg, color: look.fg, willChange: "transform" }}>
                 <div className="flex items-start justify-between">
                   <span className="nc-mono flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-medium" style={{ background: look.chip, color: look.chipFg }}>{pad2(i + 1)}</span>
                   <span aria-hidden="true" className="nc-mono text-[64px] font-medium leading-none opacity-[0.14] md:text-[88px]">{pad2(i + 1)}</span>

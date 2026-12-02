@@ -7,7 +7,8 @@ import { INK, ORANGE, PURPLE, SectionTag, gsap, pad2, prefersReduced, useGSAP, u
  * section arrives. Each problem's name is struck through once it has been read.
  */
 
-const SOLVED = { en: "Solved", ar: "تم الحل" };
+// Worded like a closed ticket.
+const SOLVED = { en: "Resolved", ar: "تم الحل" };
 // Orange carries dark text (white on it is too faint at body size); purple and ink carry light text.
 const TONE = [
   { bg: ORANGE, fg: INK },
