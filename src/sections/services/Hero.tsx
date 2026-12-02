@@ -140,7 +140,7 @@ export function ServicesHero() {
 
   const jump = () => { const el = document.getElementById("audiences"); if (el) gsap.to(window, { scrollTo: el, duration: prefersReduced() ? 0 : 1, ease: "power3.inOut" }); };
   return (
-    <section ref={root} className="relative z-10 overflow-hidden px-5 pb-14 pt-32 md:px-12 md:pb-20 md:pt-40">
+    <section ref={root} data-calm="" className="relative z-10 overflow-hidden px-5 pb-14 pt-32 md:px-12 md:pb-20 md:pt-40">
       <span data-in="" data-dots="" aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(var(--nc-hair) 1.3px, transparent 1.4px)", backgroundSize: "26px 26px", maskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)", WebkitMaskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)" }} />
       <div ref={stage} className="relative mx-auto max-w-[1180px] py-4 text-center md:py-10">
         <h1 className={`nc-tight font-medium ${lang === "ar" ? "text-[clamp(2.9rem,8.2vw,7.8rem)]" : "text-[clamp(3rem,9.4vw,9rem)] leading-[0.98]"}`}>

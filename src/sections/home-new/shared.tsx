@@ -597,9 +597,24 @@ export function Flyers() {
       const ch = (v: number) => Math.round(v + (to - v) * k);
       return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
     };
+    // A section that is busy on its own (marked `data-calm`) sends the darts away while it fills the screen.
+    let calm = false, checked = 0;
+    const quiet = (now: number) => {
+      if (now - checked < 250) return;
+      checked = now;
+      let busy = false;
+      document.querySelectorAll<HTMLElement>("[data-calm]").forEach((el) => {
+        const box = el.getBoundingClientRect();
+        if (Math.min(box.bottom, h) - Math.max(box.top, 0) > h * 0.3) busy = true;
+      });
+      if (busy === calm) return;
+      calm = busy;
+      gsap.to(cv, { autoAlpha: calm ? 0 : 1, duration: calm ? 0.35 : 0.7, ease: "power2.out", overwrite: true });
+    };
     const frame = (_time: number, delta: number) => {
       if (document.hidden) return;
       const now = performance.now();
+      quiet(now);
       const dt = Math.min(0.05, delta / 1000);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);

@@ -288,7 +288,7 @@ function Body({ slug }: { slug?: string }) {
           {/* 05 · The project file: a folder lying on the page. Open it and the project's pictures slide out; a picture opens large. */}
           {pictures.length > 0 && (
             <section data-panel="" className={`${panel} lg:w-screen`}>
-              <div data-hin="" className="relative w-full [--ffl-hint-on:var(--nc-ink)] [--ffl-hint:color-mix(in_srgb,var(--nc-ink)_62%,transparent)] [--folder-h:600px] md:[--folder-h:680px] lg:h-full lg:[--folder-h:100%]">
+              <div data-hin="" className="relative w-full [--ffl-hint-on:var(--nc-ink)] [--ffl-hint:color-mix(in_srgb,var(--nc-ink)_62%,transparent)] [--folder-h:600px] md:[--folder-h:680px] lg:-my-6 lg:h-[calc(100%+3rem)] lg:[--folder-h:100%]">
                 <FrostedFolderLookbook
                   title={study.title}
                   subtitle={study.tagline}

@@ -92,7 +92,7 @@ function layoutFor(W: number, H: number, n: number) {
   const cy = (H - vp - HINT_H) / 2
   const areaH = cy * 2 - vp * 2
   // wide stages fit the open spread and the set-aside clip beside it; on phones the opened cover hangs off the left edge
-  const fh = Math.max(120, Math.round(compact ? Math.min(areaH / 1.14, (W - g * 2) / 1.1 / ASPECT) : Math.min(areaH / 1.3, H * 0.66, (W / 2 - g) / 1.23 / ASPECT)))
+  const fh = Math.max(120, Math.round(compact ? Math.min(areaH / 1.14, (W - g * 2) / 1.1 / ASPECT) : Math.min(areaH / 1.12, H * 0.8, (W / 2 - g) / 1.23 / ASPECT)))
   const fw = Math.round(fh * ASPECT)
   const closed = { x: W / 2 - fw / 2, y: cy - fh / 2 }
   // prints keep one size, in the folder and on the table

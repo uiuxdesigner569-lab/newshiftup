@@ -131,7 +131,9 @@ export function WorkRibbon() {
     };
 
     /* ---------- cards ---------- */
-    const CARD_W = 2.1, CARD_H = 1.32, GAP = 0.03, STEP = CARD_W + GAP, NX = 28, NY = 3;
+    const BASE_W = 2.1, BASE_H = 1.32, NX = 28, NY = 3;
+    // Cards grow on a phone (see resize), where the frame is tall and the ribbon would otherwise read as a thin strip.
+    let CARD_W = BASE_W, CARD_H = BASE_H, STEP = CARD_W + 0.03;
     const loader = new THREE.TextureLoader();
     const cards = work.map((item, i) => {
       const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
@@ -140,7 +142,7 @@ export function WorkRibbon() {
         uniforms: {
           map: { value: null as THREE.Texture | null },
           cover: { value: new THREE.Vector2(1, 1) },
-          aspect: { value: CARD_W / CARD_H },
+          aspect: { value: BASE_W / BASE_H },
           ready: { value: 0 },
           radius: { value: 0.07 },
           // Until its picture arrives a card shows the client's own colour.
@@ -153,7 +155,7 @@ export function WorkRibbon() {
       const tex = item.image
         ? loader.load(item.image, (loaded) => {
             const img = loaded.image as HTMLImageElement;
-            const va = img.width / img.height, ca = CARD_W / CARD_H;
+            const va = img.width / img.height, ca = BASE_W / BASE_H;
             mat.uniforms.cover.value.set(va > ca ? ca / va : 1, va > ca ? 1 : va / ca);
             mat.uniforms.ready.value = 1;
           })
@@ -169,6 +171,7 @@ export function WorkRibbon() {
     });
 
     /* ---------- layout ---------- */
+    const PHONE_CARD = 1.7, PHONE_ZOOM = 1.3;
     let W = 1, H = 1, asp = 1;
     // The caption starts where the indented second line starts (LTR), or ends where the first line ends
     // (RTL). offsetLeft ignores the transforms the scroll puts on the lines.
@@ -184,7 +187,10 @@ export function WorkRibbon() {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(W, H, false);
       camera.aspect = asp;
-      camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
+      // On a phone the cards are larger and the camera looks a little closer, so the covers can be read as they pass.
+      const big = asp < 0.9 ? PHONE_CARD : 1, zoom = asp < 0.9 ? PHONE_ZOOM : 1;
+      CARD_W = BASE_W * big; CARD_H = BASE_H * big; STEP = CARD_W + 0.03 * big;
+      camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp / zoom) * 360) / Math.PI : FOV;
       camera.updateProjectionMatrix();
       placeCaption();
     };
