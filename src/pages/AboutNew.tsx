@@ -46,6 +46,14 @@ export function Body({ values }: { values?: ReactNode }) {
     gsap.utils.toArray<HTMLElement>("[data-strike]", el).forEach((line) => {
       gsap.fromTo(line, { backgroundSize: "0% 3px" }, { backgroundSize: "100% 3px", ease: "none", scrollTrigger: { trigger: line, start: "top 78%", end: "top 52%", scrub: 0.4 } });
     });
+    // GSAP owns the transform of what it reveals, so the hover lift sits on the card inside the revealed holder.
+    // ...and each card is ticked off just after it lands: the badge springs out, then the tick draws itself.
+    const row = window.matchMedia("(min-width: 768px)").matches;
+    gsap.utils.toArray<HTMLElement>("[data-solved]", el).forEach((card, i) => {
+      gsap.timeline({ delay: 0.35 + (row ? i * 0.11 : 0), scrollTrigger: { trigger: row ? card.parentElement : card, start: "top 88%", once: true } })
+        .fromTo(card.querySelector("[data-tick]"), { scale: 0, rotation: -120 }, { scale: 1, rotation: 0, duration: 0.65, ease: "back.out(2.6)" })
+        .fromTo(card.querySelector("[data-tick] path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, "-=0.3");
+    });
   }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
 
   const mission = [
@@ -89,15 +97,15 @@ export function Body({ values }: { values?: ReactNode }) {
       <section className="relative z-10 px-6 py-20 md:px-12 md:py-28">
         <div className="mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[1fr_1fr] md:gap-20">
           <div>
-            <div data-reveal=""><SectionTag n={1}>{a.whoWeAre.eyebrow}</SectionTag></div>
+            <div data-reveal="side"><SectionTag n={1}>{a.whoWeAre.eyebrow}</SectionTag></div>
             <Split className="nc-tight mt-6 text-[clamp(2.4rem,4.8vw,4.6rem)] font-normal leading-[1.02]">{a.whoWeAre.title}</Split>
           </div>
           <div className="md:pt-16">
             <p data-reveal="" className="text-xl font-medium leading-snug md:text-[1.7rem] md:leading-[1.25]">{a.whoWeAre.copy1}</p>
             <p data-reveal="" className="mt-5 max-w-[32rem] text-[15px] leading-snug text-black/65 md:text-[17px]">{a.whoWeAre.copy2}</p>
-            <ul data-reveal="" className="mt-8 flex flex-wrap gap-2">
+            <ul className="mt-8 flex flex-wrap gap-2">
               {a.whoWeAre.tags.map((tag, i) => (
-                <li key={tag} className={`nc-mono rounded-full border px-4 py-2.5 text-[11px] font-medium uppercase md:text-xs ${i === 0 ? "border-transparent bg-black text-white" : "border-black/25"}`}>{tag}</li>
+                <li key={tag} data-reveal="pop" className={`nc-mono rounded-full border px-4 py-2.5 text-[11px] font-medium uppercase md:text-xs ${i === 0 ? "border-transparent bg-black text-white" : "border-black/25"}`}>{tag}</li>
               ))}
             </ul>
           </div>
@@ -107,7 +115,7 @@ export function Body({ values }: { values?: ReactNode }) {
       {/* 02 Who we work with */}
       <section className="relative z-10 px-6 py-16 md:px-12 md:py-24 [overflow-x:clip]">
         <div className="mx-auto max-w-[1400px]">
-          <div data-reveal=""><SectionTag n={2}>{a.workWith.eyebrow}</SectionTag></div>
+          <div data-reveal="side"><SectionTag n={2}>{a.workWith.eyebrow}</SectionTag></div>
           <div className="mt-8 md:mt-12">
             {a.workWith.items.map((it, i) => (
               <article key={it.title} className="grid gap-4 border-t py-7 md:grid-cols-[1.25fr_0.75fr] md:items-center md:gap-12 md:py-10" style={{ borderColor: "var(--nc-hair)" }}>
@@ -128,13 +136,16 @@ export function Body({ values }: { values?: ReactNode }) {
       {/* 03 Challenges we've solved */}
       <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto max-w-[1400px]">
-          <div data-reveal=""><SectionTag n={3}>{a.challenges.heading}</SectionTag></div>
+          <div data-reveal="side"><SectionTag n={3}>{a.challenges.heading}</SectionTag></div>
           <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
             {a.challenges.items.map((it, i) => (
-              <article key={it.title} data-reveal="" className="flex min-h-[250px] flex-col justify-between rounded-[28px] bg-white p-6 shadow-[0_24px_40px_-28px_rgba(0,0,0,.4)] md:min-h-[340px] md:p-8">
+              <div key={it.title} data-reveal="deal" data-solved="" className="flex">
+              <article className="flex min-h-[250px] w-full flex-col justify-between rounded-[28px] bg-white p-6 shadow-[0_24px_40px_-28px_rgba(0,0,0,.4)] transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_34px_50px_-28px_rgba(0,0,0,.5)] md:min-h-[340px] md:p-8">
                 <div className="flex items-start justify-between">
                   <span className="nc-mono text-[11px] font-medium uppercase text-black/50">{pad2(i + 1)}</span>
-                  <span aria-hidden="true" className="nc-keep flex h-9 w-9 items-center justify-center rounded-full text-sm text-white" style={{ background: ORANGE }}>✓</span>
+                  <span aria-hidden="true" data-tick="" className="nc-keep flex h-9 w-9 items-center justify-center rounded-full text-white" style={{ background: ORANGE }}>
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray="1" /></svg>
+                  </span>
                 </div>
                 <div>
                   <h3 className="nc-tight text-[1.9rem] font-medium leading-[1.08] md:text-[clamp(1.7rem,2.6vw,2.6rem)]">
@@ -144,6 +155,7 @@ export function Body({ values }: { values?: ReactNode }) {
                   <p className="mt-4 text-[15px] leading-snug text-black/70">{it.desc}</p>
                 </div>
               </article>
+              </div>
             ))}
           </div>
         </div>
@@ -155,7 +167,7 @@ export function Body({ values }: { values?: ReactNode }) {
       {/* 05 Mission, vision, purpose */}
       <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto max-w-[1400px]">
-          <div data-reveal="" className="mb-8 md:mb-12"><SectionTag n={5}>{a.mission.missionLabel} · {a.mission.visionLabel}</SectionTag></div>
+          <div data-reveal="side" className="mb-8 md:mb-12"><SectionTag n={5}>{a.mission.missionLabel} · {a.mission.visionLabel}</SectionTag></div>
           <Pile>
             {mission.map((m, i) => (
               <article key={m.label} className="nc-keep flex min-h-[330px] flex-col justify-between rounded-[30px] p-7 shadow-[0_-18px_40px_-26px_rgba(0,0,0,.5)] md:min-h-[420px] md:p-12" style={{ background: m.bg, color: m.fg }}>
@@ -163,7 +175,7 @@ export function Body({ values }: { values?: ReactNode }) {
                   <h3 className="nc-mono text-xs font-medium uppercase md:text-sm">{m.label}</h3>
                   <span aria-hidden="true" className="nc-mono text-[11px] opacity-60">{pad2(i + 1)} / 03</span>
                 </div>
-                <p className="nc-tight max-w-[22ch] text-[clamp(1.7rem,4.4vw,4.2rem)] font-medium leading-[1.06] md:max-w-[26ch]">{m.copy}</p>
+                <Split as="p" className="nc-tight max-w-[22ch] text-[clamp(1.7rem,4.4vw,4.2rem)] font-medium leading-[1.06] md:max-w-[26ch]">{m.copy}</Split>
               </article>
             ))}
           </Pile>
@@ -176,11 +188,11 @@ export function Body({ values }: { values?: ReactNode }) {
       {/* 07 Why Shift Up */}
       <section className="relative z-10 px-6 pb-28 pt-16 md:px-12 md:pb-40 md:pt-24">
         <div className="mx-auto max-w-[1200px] text-center">
-          <div data-reveal=""><SectionTag n={7}>{a.why.eyebrow}</SectionTag></div>
+          <div data-reveal="side"><SectionTag n={7}>{a.why.eyebrow}</SectionTag></div>
           <WordScrub className="nc-tight mt-8 text-[clamp(2rem,5.4vw,5rem)] font-medium leading-[1.1]">
             {a.why.statementLead} {a.why.statementQuote} {a.why.statementMid} {a.why.statementTail}
           </WordScrub>
-          <p data-reveal="" className="nc-tight mt-5 text-[clamp(2.4rem,7vw,6.4rem)] font-medium leading-[1.05]"><Pill>{a.why.statementAccent}</Pill></p>
+          <p data-reveal="pop" className="nc-tight mt-5 text-[clamp(2.4rem,7vw,6.4rem)] font-medium leading-[1.05]"><Pill>{a.why.statementAccent}</Pill></p>
         </div>
       </section>
     </div>

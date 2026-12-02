@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n/en";
 import { SOCIALS } from "@/components/SocialLinks";
 import { submitContactForm } from "@/lib/contact";
 import { Faq } from "@/sections/home-new/sections";
-import { Crumbs, Shell } from "@/sections/home-new/Shell";
+import { CountUp, Crumbs, Shell } from "@/sections/home-new/Shell";
 import { ORANGE, PURPLE, Rise, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
 
 /**
@@ -275,7 +275,7 @@ function Body() {
       {/* Direct contact */}
       <section className="relative z-10 px-5 pb-10 md:px-12 md:pb-16">
         <div className="mx-auto grid max-w-[1400px] gap-3 md:grid-cols-[1.3fr_0.8fr_1fr]">
-          <div data-reveal="" className="nc-keep rounded-[28px] bg-black p-6 text-white md:p-8">
+          <div data-reveal="deal" className="nc-keep rounded-[28px] bg-black p-6 text-white md:p-8">
             <p className="nc-mono text-[10px] font-medium uppercase text-white/50 md:text-[11px]">{k.info.emailLabel}</p>
             <a dir="ltr" href={`mailto:${k.info.emailValue}`} className="nc-tight mt-4 block cursor-pointer break-all text-[1.5rem] font-medium leading-tight md:text-[2rem]">{k.info.emailValue}</a>
             <div className="mt-6 flex flex-wrap gap-2">
@@ -283,11 +283,11 @@ function Body() {
               <a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium text-black"><span className="h-2 w-2 rounded-full bg-[#25D366]" />{c.whatsapp}</a>
             </div>
           </div>
-          <div data-reveal="" className="nc-keep flex flex-col justify-between rounded-[28px] p-6 text-white md:p-8" style={{ background: ORANGE }}>
+          <div data-reveal="deal" className="nc-keep flex flex-col justify-between rounded-[28px] p-6 text-white md:p-8" style={{ background: ORANGE }}>
             <p className="nc-mono text-[10px] font-medium uppercase md:text-[11px]">{k.info.responseLabel}</p>
-            <p className="mt-6"><span dir="ltr" className="nc-tight block text-[5rem] font-semibold leading-[0.8] md:text-[6.4rem]" style={{ fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.06em" }}>24</span><span className="mt-2 block text-lg font-medium">{c.hours}</span></p>
+            <p className="mt-6"><CountUp value={24} className="nc-tight block text-[5rem] font-semibold leading-[0.8] md:text-[6.4rem]" style={{ fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.06em", fontVariantNumeric: "tabular-nums" }} /><span className="mt-2 block text-lg font-medium">{c.hours}</span></p>
           </div>
-          <div data-reveal="" className="flex flex-col justify-between rounded-[28px] border border-black/10 bg-white p-6 md:p-8">
+          <div data-reveal="deal" className="flex flex-col justify-between rounded-[28px] border border-black/10 bg-white p-6 md:p-8">
             <div>
               <p className="nc-mono text-[10px] font-medium uppercase text-black/50 md:text-[11px]">{k.info.locationLabel}</p>
               <p className="nc-tight mt-4 text-xl font-medium leading-tight md:text-2xl">{k.info.locationValue}</p>

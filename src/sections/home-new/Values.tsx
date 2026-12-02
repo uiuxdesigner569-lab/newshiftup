@@ -37,7 +37,7 @@ export function Values({ n = 6 }: { n?: number }) {
   return (
     <section ref={root} id="values" className="relative z-10 px-6 py-16 md:px-12 md:py-24">
       <div className="mx-auto max-w-[1400px]">
-        <div data-reveal=""><SectionTag n={n}>{v.eyebrow}</SectionTag></div>
+        <div data-reveal="side"><SectionTag n={n}>{v.eyebrow}</SectionTag></div>
         <Split className="nc-tight mt-6 text-[clamp(3rem,7.4vw,7rem)] font-normal uppercase leading-[0.95]">
           <span className="block">{v.headingTop}</span>
           <span className="block" style={{ color: PURPLE }}>{v.headingBottom}</span>

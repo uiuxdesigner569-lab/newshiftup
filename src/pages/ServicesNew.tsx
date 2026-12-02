@@ -116,6 +116,16 @@ function Body() {
     gsap.fromTo(el.querySelectorAll("[data-stage] [data-swap]"), { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: "ncOut", stagger: 0.05, overwrite: true });
   }, { dependencies: [active, lang] });
 
+  // Closing card: its two rings open up while the card scrolls into place.
+  useGSAP(() => {
+    if (prefersReduced()) return;
+    gsap.utils.toArray<HTMLElement>("[data-ring]", root.current).forEach((ring, i) => {
+      // GSAP takes over the centring too, so it is given in percent and keeps working when the card resizes.
+      gsap.set(ring, { translate: "none", xPercent: -50, yPercent: -50, x: 0, y: 0 });
+      gsap.fromTo(ring, { scale: 0.5 - i * 0.14, opacity: 0 }, { scale: 1, opacity: 1, ease: "none", scrollTrigger: { trigger: ring.parentElement, start: "top bottom", end: "center 55%", scrub: 0.6 } });
+    });
+  }, { scope: root });
+
   const jump = (i: number) => {
     const el = stage.current;
     if (!el) return;
@@ -240,14 +250,14 @@ function Body() {
       {/* 02 · A sentence you finish yourself */}
       <section className="relative z-10 px-5 py-20 md:px-12 md:py-32">
         <div className="mx-auto max-w-[1200px] text-center">
-          <div data-reveal=""><SectionTag n={2}>{w.mix}</SectionTag></div>
+          <div data-reveal="side"><SectionTag n={2}>{w.mix}</SectionTag></div>
           <p data-reveal="" className="nc-tight mx-auto mt-8 text-[clamp(1.9rem,5vw,4.6rem)] font-medium leading-[1.25]">
             {w.need}{" "}
             <Stepper value={core[what].name} onStep={(by) => setWhat((v) => (v + by + core.length) % core.length)} color={PURPLE} prev={c.prev} next={c.next} />{" "}
             <Stepper value={audiences[who].name.replace(/^For /, "for ")} onStep={(by) => setWho((v) => (v + by + n) % n)} color={ORANGE} prev={c.prev} next={c.next} />
             <span>.</span>
           </p>
-          <div data-reveal="" className="mx-auto mt-10 flex max-w-[640px] flex-col items-center gap-5 rounded-[28px] border border-black/10 bg-white p-6 md:p-8">
+          <div data-reveal="deal" className="mx-auto mt-10 flex max-w-[640px] flex-col items-center gap-5 rounded-[28px] border border-black/10 bg-white p-6 md:p-8">
             <p className="nc-mono text-[10px] font-medium uppercase text-black/45 md:text-[11px]">{w.then}</p>
             <p key={what} className="text-[17px] font-medium leading-snug md:text-xl" style={{ animation: "ncPop .5s ease both" }}>{core[what].desc}</p>
             <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
@@ -263,7 +273,7 @@ function Body() {
         <div className="mx-auto max-w-[1500px]">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <div data-reveal=""><SectionTag n={3}>{p.core.eyebrow}</SectionTag></div>
+              <div data-reveal="side"><SectionTag n={3}>{p.core.eyebrow}</SectionTag></div>
               <Split className="nc-tight mt-6 text-[clamp(2.6rem,6.4vw,6rem)] font-medium uppercase leading-[0.95]"><span className="block">{p.core.headingTop}</span><span className="block" style={{ color: ORANGE }}>{p.core.headingBottom}</span></Split>
             </div>
             <p data-reveal="" className="max-w-[24rem] pb-2 text-[15px] leading-snug text-black/70 md:text-[17px]">{p.core.lede}</p>
@@ -272,7 +282,7 @@ function Body() {
             {core.map((item, i) => {
               const tone = TONES[(i + Math.floor(i / 5) * 2) % TONES.length];
               return (
-                <li key={item.name} data-reveal="">
+                <li key={item.name} data-reveal="deal">
                   <div className={`group flex h-full min-h-[210px] flex-col rounded-[24px] p-5 transition-transform duration-500 ease-[cubic-bezier(.3,1.5,.5,1)] hover:-translate-y-2 hover:rotate-[-2deg] md:min-h-[270px] md:rounded-[28px] md:p-6 ${tone.cls}`} style={tone.style}>
                     <p className="flex items-center justify-between"><span dir="ltr" className="nc-mono text-[11px] font-medium opacity-60">{pad2(i + 1)}</span><span className="h-2.5 w-2.5 rounded-full bg-current opacity-30 transition-[opacity,transform] duration-300 group-hover:scale-150 group-hover:opacity-100" /></p>
                     <h3 className="nc-tight mt-auto text-[1.35rem] font-medium leading-[1.08] md:text-[1.7rem]">{item.name}</h3>
@@ -288,10 +298,10 @@ function Body() {
       {/* Closing card */}
       <section className="relative z-10 px-3 pb-16 md:px-6 md:pb-24">
         <div data-reveal="" className="nc-keep relative mx-auto max-w-[1500px] overflow-hidden rounded-[32px] bg-black px-6 py-16 text-center text-white md:rounded-[44px] md:py-28">
-          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 md:w-[70%]" />
-          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07] md:w-[44%]" />
+          <span aria-hidden="true" data-ring="" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 md:w-[70%]" />
+          <span aria-hidden="true" data-ring="" className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07] md:w-[44%]" />
           <p className="nc-tight relative mx-auto max-w-[16ch] text-[clamp(2.2rem,6vw,5.6rem)] font-medium leading-[1.08]">{closing.join(" ")} <span className="inline-block rounded-full px-[0.26em] pb-[0.03em]" style={{ background: ORANGE }}>{closingLast}</span></p>
-          <Link href={to("/contact")} className="group relative mt-9 inline-flex h-14 cursor-pointer items-center gap-3 rounded-full bg-white pe-2 ps-6 text-base font-medium text-black">
+          <Link data-reveal="pop" href={to("/contact")} className="group relative mt-9 inline-flex h-14 cursor-pointer items-center gap-3 rounded-full bg-white pe-2 ps-6 text-base font-medium text-black">
             {p.finalCta.button}
             <span className="flex h-10 w-10 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: INK }}>→</span>
           </Link>

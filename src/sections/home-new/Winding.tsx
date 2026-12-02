@@ -96,7 +96,7 @@ export function Winding({ n = 4 }: { n?: number }) {
   return (
     <section ref={root} className="relative z-10 px-6 py-16 md:px-12 md:py-24">
       <div className="mx-auto max-w-[1400px]">
-        <div data-reveal=""><SectionTag n={n}>{p.eyebrow}</SectionTag></div>
+        <div data-reveal="side"><SectionTag n={n}>{p.eyebrow}</SectionTag></div>
         <Split className="nc-tight mt-6 text-[clamp(3.2rem,9vw,8.4rem)] font-normal uppercase leading-[0.95]">{p.label}</Split>
 
         {/* Desktop: the winding road, straight on the page */}

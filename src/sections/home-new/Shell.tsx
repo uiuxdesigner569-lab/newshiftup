@@ -250,7 +250,7 @@ export function Lanes({ items }: { items: string[] }) {
 /* ───────────────────────── Small moving parts ───────────────────────── */
 
 /** A number that counts up from zero the first time it scrolls into view. */
-export function CountUp({ value, suffix = "", className = "" }: { value: number; suffix?: string; className?: string }) {
+export function CountUp({ value, suffix = "", className = "", style }: { value: number; suffix?: string; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLSpanElement>(null);
   useGSAP(() => {
     const el = ref.current;
@@ -259,7 +259,7 @@ export function CountUp({ value, suffix = "", className = "" }: { value: number;
     el.textContent = `0${suffix}`;
     gsap.to(count, { v: value, duration: 1.8, ease: "ncOut", onUpdate: () => { el.textContent = `${Math.round(count.v)}${suffix}`; }, scrollTrigger: { trigger: el, start: "top 92%", once: true } });
   }, { dependencies: [value, suffix] });
-  return <span ref={ref} dir="ltr" className={className}>{value}{suffix}</span>;
+  return <span ref={ref} dir="ltr" className={className} style={style}>{value}{suffix}</span>;
 }
 
 /** A paragraph whose words light up one after another as it is scrolled through. */

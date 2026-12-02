@@ -72,7 +72,7 @@ export function Partners({ n = 5 }: { n?: number }) {
   return (
     <section ref={root} id="partners" className="relative z-10 py-20 md:py-28">
       <div className="px-6 text-center">
-        <div data-reveal=""><SectionTag n={n}>{h.eyebrow}</SectionTag></div>
+        <div data-reveal="side"><SectionTag n={n}>{h.eyebrow}</SectionTag></div>
         <p data-reveal="" className="mx-auto mt-5 max-w-[26rem] text-[15px] leading-snug text-black/70 md:text-base">{h.supporting}</p>
       </div>
       <div data-reveal="" dir="ltr" className="mt-8 md:mt-12">
@@ -126,7 +126,7 @@ export function Why({ n = 4 }: { n?: number }) {
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <div data-reveal=""><SectionTag n={n}>{b.eyebrow}</SectionTag></div>
+            <div data-reveal="side"><SectionTag n={n}>{b.eyebrow}</SectionTag></div>
             <Split className="nc-tight mt-6 text-[clamp(3rem,6.6vw,6rem)] font-normal uppercase leading-[0.95]">
               {b.heading.map((line, i) => <span key={line} className="block" style={i === b.heading.length - 1 ? { color: PURPLE } : undefined}>{line}</span>)}
             </Split>
@@ -198,7 +198,7 @@ export function Services({ n = 2 }: { n?: number }) {
       <div className="mx-auto max-w-[1400px]">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <div data-reveal=""><SectionTag n={n}>{s.eyebrow}</SectionTag></div>
+            <div data-reveal="side"><SectionTag n={n}>{s.eyebrow}</SectionTag></div>
             <Split className="nc-tight mt-6 text-[clamp(2.8rem,6vw,5.4rem)] font-normal uppercase leading-[0.98]">{s.headingLead} <span style={{ color: PURPLE }}>{s.headingAccent}</span></Split>
           </div>
           <div data-reveal="" className="md:pb-2">
@@ -209,11 +209,11 @@ export function Services({ n = 2 }: { n?: number }) {
             </Link>
           </div>
         </div>
-        <div data-reveal="" className="mt-10 flex flex-col gap-2 md:mt-14 md:h-[520px] md:flex-row">
+        <div className="mt-10 flex flex-col gap-2 md:mt-14 md:h-[520px] md:flex-row">
           {items.map((it, i) => {
             const on = i === active;
             return (
-              <div key={it.name} data-slat="" data-on={on ? "1" : "0"} onPointerEnter={(e) => { if (e.pointerType === "mouse") setActive(i); }} className="group relative min-w-0 overflow-hidden rounded-[24px] border border-black/15 transition-colors duration-300 data-[on='1']:border-transparent data-[on='1']:bg-black data-[on='1']:text-white md:flex-1 md:basis-0">
+              <div key={it.name} data-slat="" data-reveal="" data-on={on ? "1" : "0"} onPointerEnter={(e) => { if (e.pointerType === "mouse") setActive(i); }} className="group relative min-w-0 overflow-hidden rounded-[24px] border border-black/15 transition-colors duration-300 data-[on='1']:border-transparent data-[on='1']:bg-black data-[on='1']:text-white md:flex-1 md:basis-0">
                 <button type="button" onClick={() => setActive(i)} aria-expanded={on} aria-label={it.name} className="flex w-full cursor-pointer items-center gap-4 !rounded-none px-5 py-4 text-start md:absolute md:inset-0 md:z-10 md:p-0">
                   <span className="nc-mono text-[11px] font-medium opacity-55 md:hidden">{pad2(i + 1)}</span>
                   <span className="nc-tight text-[1.35rem] font-medium md:hidden">{it.name}</span>
@@ -284,12 +284,12 @@ export function Voices({ n = 6 }: { n?: number }) {
   return (
     <section ref={root} id="voices" className="relative z-10 px-6 pb-12 pt-20 md:px-12 md:pb-16 md:pt-28">
       <div className="mx-auto max-w-[1200px] text-center">
-        <div data-reveal=""><SectionTag n={n}>{h.eyebrow}</SectionTag></div>
-        <span aria-hidden="true" className="nc-keep mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full pt-4 text-[52px] leading-none text-white" style={{ background: ORANGE, fontFamily: "Georgia,serif" }}>“</span>
+        <div data-reveal="side"><SectionTag n={n}>{h.eyebrow}</SectionTag></div>
+        <span aria-hidden="true" data-reveal="pop" className="nc-keep mx-auto mt-8 flex h-14 w-14 items-center justify-center rounded-full pt-4 text-[52px] leading-none text-white" style={{ background: ORANGE, fontFamily: "Georgia,serif" }}>“</span>
         <div className="mt-8 flex min-h-[15rem] items-center justify-center md:min-h-[17rem]" aria-live="polite">
-          <p ref={quote} key={`${lang}-${active}`} className="nc-tight text-[clamp(1.7rem,4.4vw,4rem)] font-medium leading-[1.12]">{keepLatinRuns(it.text)}</p>
+          <p ref={quote} key={`${lang}-${active}`} className="nc-tight text-[clamp(1.7rem,4.4vw,4rem)] font-medium leading-[1.12]">{lang === "ar" ? keepLatinRuns(it.text) : it.text}</p>
         </div>
-        <div data-reveal="" className="mt-8 flex flex-wrap justify-center gap-2">
+        <div data-reveal="kids" className="mt-8 flex flex-wrap justify-center gap-2">
           {items.map((x, i) => {
             const on = i === active;
             return (

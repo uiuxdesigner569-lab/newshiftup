@@ -260,7 +260,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
   return (
     <section ref={root} id="work" className="relative z-10 pb-16 pt-16 md:pb-24 md:pt-24">
       <div className="px-6 text-center">
-        <div data-reveal=""><SectionTag n={tag}>{t.headings.work.eyebrow}</SectionTag></div>
+        <div data-reveal="side"><SectionTag n={tag}>{t.headings.work.eyebrow}</SectionTag></div>
         <Split className="nc-tight mx-auto mt-6 text-[clamp(2.3rem,5vw,4.6rem)] font-normal leading-[1.03]">
           {c.workTitle.map((line) => <span key={line} className="block">{line}</span>)}
         </Split>
@@ -323,7 +323,7 @@ export function Faq({ n = 7, askHref }: { n?: number; askHref?: string }) {
     <section ref={root} id="faq" className="relative z-10 px-6 pb-28 pt-10 md:px-12 md:pb-36 md:pt-16">
       <div className="mx-auto grid max-w-[1400px] gap-12 md:grid-cols-[0.8fr_1fr] md:gap-20">
         <div className="md:sticky md:top-28 md:self-start">
-          <div data-reveal=""><SectionTag n={n}>{t.headings.faq.eyebrow}</SectionTag></div>
+          <div data-reveal="side"><SectionTag n={n}>{t.headings.faq.eyebrow}</SectionTag></div>
           <Split className="nc-tight mt-6 text-[clamp(3rem,6.2vw,5.6rem)] font-normal uppercase leading-[0.96]">
             {c.faqTitle.map((line) => <span key={line} className="block">{line}</span>)}
           </Split>
@@ -333,7 +333,7 @@ export function Faq({ n = 7, askHref }: { n?: number; askHref?: string }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
           </Link>
         </div>
-        <div data-reveal="" className="flex flex-col gap-1.5">
+        <div data-reveal="kids" className="flex flex-col gap-1.5">
           {items.map((it, i) => {
             const isOpen = i === open;
             return (
@@ -544,6 +544,12 @@ export function FooterNew() {
   const root = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   useReveal(root);
+  // The wordmark comes up from under the card's edge over the last stretch of the page.
+  useGSAP(() => {
+    const el = root.current;
+    if (!el || prefersReduced()) return;
+    gsap.fromTo("[data-mark]", { yPercent: 42 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: el, start: "bottom bottom+=320", end: "bottom bottom", scrub: 0.6 } });
+  }, { scope: root });
   const email = t.footer.email;
   const copy = () => { void navigator.clipboard?.writeText(email).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1600); }).catch(() => {}); };
   const explore = [
@@ -613,7 +619,7 @@ export function FooterNew() {
           <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
         </div>
         {/* The wordmark, set on a curve and cropped by the card. */}
-        <svg aria-hidden="true" viewBox="0 0 1600 380" className="-mb-[7%] mt-6 block w-full" direction="ltr">
+        <svg aria-hidden="true" data-mark="" viewBox="0 0 1600 380" className="-mb-[7%] mt-6 block w-full" direction="ltr">
           <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
           <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
             <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>

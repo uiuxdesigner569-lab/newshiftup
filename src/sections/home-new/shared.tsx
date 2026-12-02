@@ -193,19 +193,49 @@ html.nc-has-cursor .nc input,html.nc-has-cursor .nc textarea{cursor:text!importa
 @media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split,.nc [data-in]{visibility:visible}}
 `;
 
-/** Fades `[data-reveal]` descendants up as they scroll into view (ScrollTrigger batch, staggered). */
+/**
+ * How a `[data-reveal]` piece arrives. The bare attribute fades up; a name picks another light move, so
+ * neighbouring sections do not all come in the same way:
+ *   deal  cards rise with a small alternating tilt and settle       pop   chips and badges spring out of nothing
+ *   side  slides in from the reading side                           kids  the piece stays put, its children follow one another
+ */
+const ARRIVE: Record<string, { from: (i: number, dir: number) => gsap.TweenVars; to: gsap.TweenVars; stagger: number }> = {
+  "": { from: () => ({ y: 36 }), to: { y: 0, duration: 1, ease: "ncOut" }, stagger: 0.08 },
+  deal: { from: (i) => ({ y: 90, rotation: i % 2 ? 4 : -4, scale: 0.94 }), to: { y: 0, rotation: 0, scale: 1, duration: 1, ease: "back.out(1.4)" }, stagger: 0.11 },
+  pop: { from: () => ({ scale: 0.4, rotation: -14 }), to: { scale: 1, rotation: 0, duration: 0.7, ease: "back.out(2.2)" }, stagger: 0.06 },
+  side: { from: (_i, dir) => ({ x: -64 * dir }), to: { x: 0, duration: 1, ease: "ncOut" }, stagger: 0.09 },
+  kids: { from: () => ({ y: 26 }), to: { y: 0, duration: 0.8, ease: "ncOut" }, stagger: 0.06 },
+};
+
+/** Brings `[data-reveal]` descendants in as they scroll into view (ScrollTrigger batch, staggered). See `ARRIVE` for the moves. */
 export function useReveal(root: RefObject<HTMLElement | null>) {
   // Re-run per language: lists keyed by translated text get new elements when the language switches.
-  const { lang } = useI18n();
+  const { lang, isRTL } = useI18n();
   useGSAP(() => {
     const el = root.current;
     if (!el || prefersReduced()) return;
-    const items = gsap.utils.toArray<HTMLElement>("[data-reveal]", el);
-    gsap.set(items, { y: 36 });
-    ScrollTrigger.batch(items, {
-      start: "top 88%",
-      once: true,
-      onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.08, overwrite: true }),
+    const dir = isRTL ? -1 : 1;
+    const groups = new Map<string, HTMLElement[]>();
+    gsap.utils.toArray<HTMLElement>("[data-reveal]", el).forEach((node) => {
+      const kind = node.dataset.reveal && ARRIVE[node.dataset.reveal] ? node.dataset.reveal : "";
+      if (kind === "kids") {
+        // The holder shows at once and hands the entrance to its children.
+        const kids = Array.from(node.children) as HTMLElement[];
+        gsap.set(node, { autoAlpha: 1 });
+        gsap.set(kids, { autoAlpha: 0, ...ARRIVE.kids.from(0, dir) });
+        ScrollTrigger.create({ trigger: node, start: "top 88%", once: true, onEnter: () => gsap.to(kids, { autoAlpha: 1, ...ARRIVE.kids.to, stagger: ARRIVE.kids.stagger, overwrite: "auto" }) });
+        return;
+      }
+      groups.set(kind, [...(groups.get(kind) ?? []), node]);
+    });
+    groups.forEach((items, kind) => {
+      const move = ARRIVE[kind];
+      items.forEach((item, i) => gsap.set(item, move.from(i, dir)));
+      ScrollTrigger.batch(items, {
+        start: "top 88%",
+        once: true,
+        onEnter: (batch) => gsap.to(batch, { autoAlpha: 1, ...move.to, stagger: move.stagger, overwrite: "auto" }),
+      });
     });
   }, { scope: root, dependencies: [lang], revertOnUpdate: true });
 }
