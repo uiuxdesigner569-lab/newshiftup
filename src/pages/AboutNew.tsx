@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { BigTitle, CountUp, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
+import { Challenges } from "@/sections/home-new/Challenges";
 import { Values } from "@/sections/home-new/Values";
 import { Winding } from "@/sections/home-new/Winding";
 import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
@@ -18,8 +19,8 @@ const STAT_LOOK = [
 ];
 const WORD_COLOR = ["var(--nc-ink)", PURPLE, ORANGE];
 
-/** `values` and `challenges` swap those two sections, which is how alternatives are tried in place before one is chosen. */
-export function Body({ values, challenges }: { values?: ReactNode; challenges?: ReactNode }) {
+/** `values`, `challenges` and `stats` (the three numbers in the hero) swap those pieces, which is how alternatives are tried in place before one is chosen. */
+export function Body({ values, challenges, stats }: { values?: ReactNode; challenges?: ReactNode; stats?: ReactNode }) {
   const { t, isRTL } = useI18n();
   const a = t.about;
   const root = useRef<HTMLDivElement>(null);
@@ -30,8 +31,8 @@ export function Body({ values, challenges }: { values?: ReactNode; challenges?: 
     tl.fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0)
       .fromTo("[data-big] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.1, ease: "ncOut", stagger: 0.045 }, 0.1)
       .fromTo("[data-count]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2.4)" }, 0.8)
-      .fromTo("[data-lede]", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.6)
-      .fromTo("[data-card]", { autoAlpha: 0, y: 240, rotation: (i: number) => [-16, 0, 16][i] }, { autoAlpha: 1, y: 0, rotation: 0, duration: 1.3, ease: "ncOut", stagger: 0.12 }, 0.7);
+      .fromTo("[data-lede]", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.6);
+    if (root.current?.querySelector("[data-card]")) tl.fromTo("[data-card]", { autoAlpha: 0, y: 240, rotation: (i: number) => [-16, 0, 16][i] }, { autoAlpha: 1, y: 0, rotation: 0, duration: 1.3, ease: "ncOut", stagger: 0.12 }, 0.7);
   });
 
   useGSAP(() => {
@@ -41,18 +42,6 @@ export function Body({ values, challenges }: { values?: ReactNode; challenges?: 
     // Who we work with: each giant word slides in from the side as its row arrives.
     gsap.utils.toArray<HTMLElement>("[data-word]", el).forEach((word, i) => {
       gsap.from(word, { xPercent: dir * -(18 + i * 8), opacity: 0.2, ease: "none", scrollTrigger: { trigger: word, start: "top 96%", end: "top 55%", scrub: 0.6 } });
-    });
-    // Challenges: the problem gets struck through once you have read it.
-    gsap.utils.toArray<HTMLElement>("[data-strike]", el).forEach((line) => {
-      gsap.fromTo(line, { backgroundSize: "0% 3px" }, { backgroundSize: "100% 3px", ease: "none", scrollTrigger: { trigger: line, start: "top 78%", end: "top 52%", scrub: 0.4 } });
-    });
-    // GSAP owns the transform of what it reveals, so the hover lift sits on the card inside the revealed holder.
-    // ...and each card is ticked off just after it lands: the badge springs out, then the tick draws itself.
-    const row = window.matchMedia("(min-width: 768px)").matches;
-    gsap.utils.toArray<HTMLElement>("[data-solved]", el).forEach((card, i) => {
-      gsap.timeline({ delay: 0.35 + (row ? i * 0.11 : 0), scrollTrigger: { trigger: row ? card.parentElement : card, start: "top 88%", once: true } })
-        .fromTo(card.querySelector("[data-tick]"), { scale: 0, rotation: -120 }, { scale: 1, rotation: 0, duration: 0.65, ease: "back.out(2.6)" })
-        .fromTo(card.querySelector("[data-tick] path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: "power2.out" }, "-=0.3");
     });
   }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
 
@@ -76,7 +65,7 @@ export function Body({ values, challenges }: { values?: ReactNode; challenges?: 
               <p data-in="" data-lede="" className="nc-tight max-w-[22ch] text-[clamp(1.8rem,3.2vw,3.2rem)] font-medium leading-[1.12]">{a.manifesto.lead} <span style={{ color: ORANGE }}>{a.manifesto.leadAccent}</span></p>
               <p data-in="" data-lede="" className="mt-5 max-w-[30rem] text-[15px] leading-snug text-black/70 md:text-[17px]">{a.manifesto.copy}</p>
             </div>
-            <div className="grid grid-cols-3 items-end gap-2.5 md:gap-4">
+            {stats ?? <div className="grid grid-cols-3 items-end gap-2.5 md:gap-4">
               {STATS.map(([value, suffix], i) => (
                 <div key={i} data-in="" data-card="">
                   <div className="relative flex flex-col justify-between rounded-t-[22px] p-4 pb-8 shadow-[0_-24px_50px_-34px_rgba(0,0,0,.45)] md:rounded-t-[30px] md:p-6 md:pb-12" style={{ background: STAT_LOOK[i].bg, color: STAT_LOOK[i].fg, minHeight: ["clamp(170px,22vw,300px)", "clamp(210px,28vw,380px)", "clamp(150px,19vw,260px)"][i], rotate: `${[-3, 0, 3][i] * (isRTL ? -1 : 1)}deg`, transformOrigin: "50% 100%" }}>
@@ -86,7 +75,7 @@ export function Body({ values, challenges }: { values?: ReactNode; challenges?: 
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
       </section>
@@ -134,32 +123,7 @@ export function Body({ values, challenges }: { values?: ReactNode; challenges?: 
       </section>
 
       {/* 03 Challenges we've solved */}
-      {challenges ?? <section id="challenges" className="relative z-10 px-6 py-16 md:px-12 md:py-24">
-        <div className="mx-auto max-w-[1400px]">
-          <div data-reveal="side"><SectionTag n={3}>{a.challenges.heading}</SectionTag></div>
-          <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
-            {a.challenges.items.map((it, i) => (
-              <div key={it.title} data-reveal="deal" data-solved="" className="flex">
-              <article className="flex min-h-[250px] w-full flex-col justify-between rounded-[28px] bg-white p-6 shadow-[0_24px_40px_-28px_rgba(0,0,0,.4)] transition-[translate,box-shadow] duration-500 ease-out hover:-translate-y-2 hover:shadow-[0_34px_50px_-28px_rgba(0,0,0,.5)] md:min-h-[340px] md:p-8">
-                <div className="flex items-start justify-between">
-                  <span className="nc-mono text-[11px] font-medium uppercase text-black/50">{pad2(i + 1)}</span>
-                  <span aria-hidden="true" data-tick="" className="nc-keep flex h-9 w-9 items-center justify-center rounded-full text-white" style={{ background: ORANGE }}>
-                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray="1" /></svg>
-                  </span>
-                </div>
-                <div>
-                  <h3 className="nc-tight text-[1.9rem] font-medium leading-[1.08] md:text-[clamp(1.7rem,2.6vw,2.6rem)]">
-                    {/* The strike is a background, so it follows the title onto a second line. */}
-                    <span data-strike="" className="[box-decoration-break:clone] [-webkit-box-decoration-break:clone]" style={{ backgroundImage: `linear-gradient(${ORANGE},${ORANGE})`, backgroundRepeat: "no-repeat", backgroundPosition: isRTL ? "100% 58%" : "0% 58%", backgroundSize: "100% 3px" }}>{it.title}</span>
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-snug text-black/70">{it.desc}</p>
-                </div>
-              </article>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>}
+      {challenges ?? <Challenges n={3} />}
 
       {/* 04 Process: the winding road of the old page */}
       <Winding n={4} />
