@@ -22,10 +22,15 @@ void main(){ uv = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }`;
 const head = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;`;
 
-// Adds a soft round push (velocity) or a soft round patch of light where the cursor is.
+// Adds a soft round push (velocity) or a soft round patch of light where the cursor is. Pushes add up;
+// light does not (uTop), so a cursor that lingers never grows the lit patch beyond its own size.
 const SPLAT = `${head}
-uniform sampler2D uT; uniform vec2 uP; uniform vec3 uC; uniform float uR, uAsp;
-void main(){ vec2 d = uv - uP; d.x *= uAsp; o = vec4(texture(uT, uv).xyz + uC * exp(-dot(d, d) / uR), 1.); }`;
+uniform sampler2D uT; uniform vec2 uP; uniform vec3 uC; uniform float uR, uAsp, uTop;
+void main(){
+  vec2 d = uv - uP; d.x *= uAsp;
+  vec3 was = texture(uT, uv).xyz, add = uC * exp(-dot(d, d) / uR);
+  o = vec4(mix(was + add, max(was, add), uTop), 1.);
+}`;
 
 // Carries a field along the velocity field, and lets it fade.
 const ADVECT = `${head}
@@ -73,9 +78,9 @@ float clouds(vec2 p, float t){
 void main(){
   vec2 p = (uv - .5) * uRes / min(uRes.x, uRes.y) * 2.;
   // The wake: a few taps of the velocity, so its edges stay soft, turned into a push on the picture.
-  vec2 e = 2.5 / uSim;
+  vec2 e = 1.6 / uSim;
   vec2 v = (texture(uV, uv).xy * 2. + texture(uV, uv + vec2(e.x, 0.)).xy + texture(uV, uv - vec2(e.x, 0.)).xy + texture(uV, uv + vec2(0., e.y)).xy + texture(uV, uv - vec2(0., e.y)).xy) / 6.;
-  vec2 drift = v / uSim * .55;
+  vec2 drift = v / uSim * .42;
   float m = length(drift);
   if (m > .22) drift *= .22 / m;
   p -= drift * 2.;
@@ -90,7 +95,7 @@ void main(){
   float cloud = smoothstep(.12, .9, clouds(q, t));
   // Light: where the cursor has just been. It clears the cloud under it and lays the glow colour over the page.
   float l = (texture(uL, uv).x * 2. + texture(uL, uv + vec2(e.x, 0.)).x + texture(uL, uv - vec2(e.x, 0.)).x + texture(uL, uv + vec2(0., e.y)).x + texture(uL, uv - vec2(0., e.y)).x) / 6.;
-  float lit = 1. - exp(-l * 1.6);
+  float lit = smoothstep(0., .8, l);
   float c = cloud * uCloudA * (1. - lit * .8);
   float g = lit * uGlowA;
   o = vec4(uCloud * c * (1. - g) + uGlow * g, c * (1. - g) + g);
@@ -209,12 +214,14 @@ export function Wake({ look, onFail }: { look: WakeLook; onFail: () => void }) {
           const speed = Math.min(1, Math.hypot(q.dx * asp, q.dy) * 26);
           gl.uniform2f(splat.at.uP, q.x, q.y);
           gl.uniform1i(splat.at.uT, bind(0, velocity.read.tex));
-          gl.uniform3f(splat.at.uC, q.dx * SW * 46, q.dy * SH * 46, 0);
-          gl.uniform1f(splat.at.uR, 0.0042);
+          gl.uniform3f(splat.at.uC, q.dx * SW * 28, q.dy * SH * 28, 0);
+          gl.uniform1f(splat.at.uR, 0.0022);
+          gl.uniform1f(splat.at.uTop, 0);
           draw(velocity.write); velocity.swap();
           gl.uniform1i(splat.at.uT, bind(0, light.read.tex));
-          gl.uniform3f(splat.at.uC, 0.1 + speed * 0.42, 0, 0);
-          gl.uniform1f(splat.at.uR, 0.0048);
+          gl.uniform3f(splat.at.uC, 0.3 + speed * 0.5, 0, 0);
+          gl.uniform1f(splat.at.uR, 0.0026);
+          gl.uniform1f(splat.at.uTop, 1);
           draw(light.write); light.swap();
         }
         queue.length = 0;
@@ -246,7 +253,7 @@ export function Wake({ look, onFail }: { look: WakeLook; onFail: () => void }) {
       draw(velocity.write); velocity.swap();
       gl.uniform1i(advect.at.uV, bind(0, velocity.read.tex));
       gl.uniform1i(advect.at.uS, bind(1, light.read.tex));
-      gl.uniform1f(advect.at.uFade, Math.exp(-0.7 * dt));
+      gl.uniform1f(advect.at.uFade, Math.exp(-1.0 * dt));
       draw(light.write); light.swap();
     };
 
