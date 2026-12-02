@@ -1,16 +1,17 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { INK, ORANGE, PURPLE, YELLOW, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
 
 /**
- * Who we build for, as four passes: one ticket per audience. Each slides in from its own side, its barcode
- * prints itself and its punch mark lands; the stub leans away along the perforation when you point at the
- * ticket, ready to be torn off.
+ * Who we build for, as four passes: one ticket per audience. The ticket itself is plain paper; only its stub
+ * carries a colour, orange and purple in a checker. Each slides in from its own side, its barcode prints
+ * itself and its punch mark lands; the stub leans away along the perforation when you point at the ticket,
+ * ready to be torn off.
  */
 
 const NUM = { fontFamily: '"Inter Tight",sans-serif', letterSpacing: "-0.04em" } as const;
-const TONES = [{ bg: ORANGE, fg: INK }, { bg: PURPLE, fg: "#ffffff" }, { bg: YELLOW, fg: INK }, { bg: "#b79cf2", fg: INK }];
+const TONES = [{ bg: ORANGE, fg: INK }, { bg: PURPLE, fg: "#ffffff" }, { bg: PURPLE, fg: "#ffffff" }, { bg: ORANGE, fg: INK }];
 const BARS = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 2, 4, 1, 3, 1, 2, 1, 1, 4, 2];
 const SEAT = ["LMS", "MVP", "ERP", "∞"];
 const WORDS = {
@@ -58,22 +59,22 @@ export function ServicesPasses() {
           {p.audiences.map((a, i) => {
             const tone = TONES[i % TONES.length];
             return (
-              <article key={i} data-pass="" onMouseEnter={(e) => lean(e, true)} onMouseLeave={(e) => lean(e, false)} className="nc-keep flex flex-col sm:flex-row" style={{ color: tone.fg }}>
-                <div className="flex min-w-0 flex-1 flex-col rounded-[28px] p-6 md:rounded-[34px] md:p-8" style={{ background: tone.bg }}>
-                  <p className="nc-mono flex items-center justify-between text-[11px] font-medium uppercase opacity-75"><span>{w.pass} <span dir="ltr">{pad2(i + 1)}</span></span><span dir="ltr">SHIFT UP</span></p>
+              <article key={i} data-pass="" onMouseEnter={(e) => lean(e, true)} onMouseLeave={(e) => lean(e, false)} className="flex flex-col sm:flex-row">
+                <div className="flex min-w-0 flex-1 flex-col rounded-[28px] border border-black/10 bg-white p-6 md:rounded-[34px] md:p-8">
+                  <p className="nc-mono flex items-center justify-between text-[11px] font-medium uppercase text-black/50"><span className="flex items-center gap-2"><span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: tone.bg }} />{w.pass} <span dir="ltr">{pad2(i + 1)}</span></span><span dir="ltr">SHIFT UP</span></p>
                   <h3 className="nc-tight mt-5 text-[clamp(1.8rem,2.9vw,2.9rem)] font-medium leading-[1.06]">{a.name}</h3>
-                  <p className="mt-3 text-[14px] leading-relaxed opacity-85 md:text-[15px]">{a.desc}</p>
+                  <p className="mt-3 text-[14px] leading-relaxed text-black/70 md:text-[15px]">{a.desc}</p>
                   <ul className="mt-5 flex flex-wrap gap-1.5">
-                    {a.deliverables.map((item, k) => <li key={k} className="rounded-full border border-current px-3 py-1.5 text-[12.5px] font-medium">{item}</li>)}
+                    {a.deliverables.map((item, k) => <li key={k} className="rounded-full border border-black/15 px-3 py-1.5 text-[12.5px] font-medium">{item}</li>)}
                   </ul>
                   <div className="mt-auto pt-6">
-                    <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full pe-1.5 ps-5 text-sm font-medium" style={{ background: tone.fg, color: tone.bg }}>
+                    <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
                       {a.ctaText}
                       <span className="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: tone.bg, color: tone.fg }}>→</span>
                     </Link>
                   </div>
                 </div>
-                <div data-stub="" className="relative flex shrink-0 items-center justify-between gap-4 rounded-[28px] border-t-2 border-dashed border-black/25 p-6 sm:w-[150px] sm:flex-col sm:border-s-2 sm:border-t-0 md:rounded-[34px]" style={{ background: tone.bg }}>
+                <div data-stub="" className="nc-keep relative flex shrink-0 items-center justify-between gap-4 rounded-[28px] border-t-2 border-dashed border-black/25 p-6 sm:w-[150px] sm:flex-col sm:border-s-2 sm:border-t-0 md:rounded-[34px]" style={{ background: tone.bg, color: tone.fg }}>
                   <p className="nc-mono text-[10px] font-medium uppercase opacity-70">{w.seat}</p>
                   <p dir="ltr" className="text-[2.6rem] font-medium leading-none sm:text-[3.4rem]" style={NUM}>{SEAT[i % SEAT.length]}</p>
                   <span data-punch="" aria-hidden="true" className="nc-mono flex h-12 w-12 items-center justify-center rounded-full border-2 border-current text-[10px] font-semibold">{pad2(i + 1)}</span>
