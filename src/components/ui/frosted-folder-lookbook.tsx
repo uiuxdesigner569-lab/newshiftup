@@ -10,7 +10,8 @@ import * as React from "react"
    Shift Up version: every plastic, glow and spine colour is derived from `tint` (pass the
    project colour) instead of the original fixed teal, the prints are bare 16:10 screens
    with no paper frame or caption, text inherits the site font, Arabic text drops the
-   letter spacing (it breaks joined letters), and clicking an opened print calls onSheetClick. */
+   letter spacing (it breaks joined letters), and clicking an opened print calls onSheetClick.
+   On a light stage, set --ffl-hint and --ffl-hint-on on a parent to recolour the line under the folder. */
 
 export type FolderSheet = {
   /** Photo; landscape screens fit best (the print is about 4:3). */
@@ -275,9 +276,9 @@ const CSS =
   ".ffl-spine{position:absolute;z-index:4;left:0;top:0;bottom:0;border-radius:3px 0 0 3px;pointer-events:none;background:linear-gradient(90deg,rgba(255,252,251,.92),color-mix(in srgb,var(--ffl-tint) 30%,rgba(235,230,228,.62)) 30%,rgba(250,246,245,.74) 34%,color-mix(in srgb,var(--ffl-tint) 40%,rgba(210,200,198,.5)) 63%,rgba(246,240,238,.6) 67%,color-mix(in srgb,var(--ffl-tint) 55%,rgba(180,170,168,.36)));box-shadow:inset 1px 0 0 rgba(255,253,252,.8),-10px 0 26px -12px color-mix(in srgb,var(--ffl-tint) 40%,transparent)}" +
   ".ffl-pclip{position:absolute;left:5.6%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}" +
   ".ffl-bclip{position:absolute;z-index:9;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}" +
-  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.9em;padding:0 14px;border:0;background:none;cursor:pointer;color:rgba(246,241,240,.62);font:inherit;font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;border-radius:999px;transition:color .25s}" +
+  ".ffl-hint{position:absolute;left:0;right:0;margin:0 auto;width:max-content;display:flex;align-items:center;gap:.9em;padding:0 14px;border:0;background:none;cursor:pointer;color:var(--ffl-hint,rgba(246,241,240,.62));font:inherit;font-size:11px;line-height:1;letter-spacing:.3em;text-transform:uppercase;border-radius:999px;transition:color .25s}" +
   ".ffl-rtl .ffl-hint{letter-spacing:0;font-size:13px}" +
-  ".ffl-hint:hover{color:#fffbfa}" +
+  ".ffl-hint:hover{color:var(--ffl-hint-on,#fffbfa)}" +
   ".ffl-hint:focus-visible{outline:1px solid color-mix(in srgb,var(--ffl-tint) 80%,#fff);outline-offset:2px}" +
   ".ffl-hint i{display:block;width:5px;height:5px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 10px var(--ffl-tint)}" +
   "@media (prefers-reduced-motion:reduce){.ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}}"

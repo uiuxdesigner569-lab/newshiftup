@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { Link, useParams } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
@@ -285,10 +285,10 @@ function Body({ slug }: { slug?: string }) {
             </ul>
           </section>
 
-          {/* 05 · The project file: a folder on a dark table. Open it and the project's pictures slide out; a picture opens large. */}
+          {/* 05 · The project file: a folder lying on the page. Open it and the project's pictures slide out; a picture opens large. */}
           {pictures.length > 0 && (
             <section data-panel="" className={`${panel} lg:w-screen`}>
-              <div data-hin="" className="nc-keep relative w-full overflow-hidden rounded-[26px] bg-[#050505] [--folder-h:600px] md:rounded-[34px] md:[--folder-h:680px] lg:h-full lg:[--folder-h:100%]">
+              <div data-hin="" className="relative w-full [--ffl-hint-on:var(--nc-ink)] [--ffl-hint:color-mix(in_srgb,var(--nc-ink)_62%,transparent)] [--folder-h:600px] md:[--folder-h:680px] lg:h-full lg:[--folder-h:100%]">
                 <FrostedFolderLookbook
                   title={study.title}
                   subtitle={study.tagline}
@@ -299,25 +299,23 @@ function Body({ slug }: { slug?: string }) {
                   openLabel={t.projectDetail.galleryOpen}
                   closeLabel={t.projectDetail.galleryClose}
                   tint={study.brandColor}
-                  background="#050505"
+                  background="transparent"
                   rtlText={isRTL}
                   height="var(--folder-h)"
                   onSheetClick={setBig}
                 />
-                <span className="nc-mono pointer-events-none absolute start-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-medium uppercase text-white md:start-6 md:top-6 md:text-[11px]"><span dir="ltr" className="text-white/50">03</span>{t.projectDetail.galleryEyebrow}</span>
+                <span className={`${eyebrow} pointer-events-none absolute start-0 top-0`}><span dir="ltr" className="text-black/45">03</span>{t.projectDetail.galleryEyebrow}</span>
               </div>
             </section>
           )}
 
-          {/* 06 · How it was built */}
-          <section data-panel="" className={`${panel} lg:flex-col lg:items-start lg:justify-center`}>
-            <div className="flex flex-wrap items-end justify-between gap-6 lg:w-[86vw]">
-              <div>
-                <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">04</span>{pp.engineeringTitle}</span>
-                <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.processTitle}</h2>
-              </div>
+          {/* 06 · How it was built: six steps you climb, the last one the launch */}
+          <section data-panel="" className={`${panel} lg:gap-[4vw]`}>
+            <div className="lg:w-[25vw] lg:shrink-0">
+              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">04</span>{pp.engineeringTitle}</span>
+              <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.processTitle}</h2>
               {stack.length > 0 && (
-                <div data-hin="0.12" className="max-w-[36rem]">
+                <div data-hin="0.14" className="mt-7 md:mt-9">
                   <p className="nc-mono text-[10px] font-medium uppercase text-black/45 md:text-[11px]">{w.built}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5">
                     {stack.map((item) => <li key={item.name} className="flex h-9 items-center gap-2 rounded-full bg-black/[0.06] px-3.5 text-[12px] font-medium"><span dir="ltr">{item.name}</span><span className="nc-mono text-[9px] uppercase text-black/45">{groups[item.group] ?? item.group}</span></li>)}
@@ -325,18 +323,19 @@ function Body({ slug }: { slug?: string }) {
                 </div>
               )}
             </div>
-            <div className="relative mt-10 lg:mt-[7vh] lg:w-[86vw]">
-              <div data-rail="" className="absolute inset-x-0 top-[21px] hidden h-[2px] bg-black/10 lg:block"><span data-fill="" className="block h-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} /></div>
-              <ol className="grid gap-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-[1.4vw]">
-                {pp.process.map((step, i) => (
-                  <li key={step.label} data-hin={String(0.06 * i)} className="relative">
-                    <span dir="ltr" className="nc-keep nc-mono relative z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black text-[11px] font-medium text-white">{pad2(i + 1)}</span>
+            <ol className="mt-8 flex flex-col gap-3 lg:mt-0 lg:h-[64vh] lg:shrink-0 lg:flex-row lg:items-end lg:gap-[0.9vw]">
+              {pp.process.map((step, i) => {
+                const last = i === pp.process.length - 1;
+                return (
+                  <li key={step.label} data-hin={String(0.07 * i)} className={`relative flex flex-col overflow-hidden rounded-[22px] p-5 md:p-6 lg:h-[var(--rise)] lg:w-[15vw] lg:rounded-[26px] ${last ? "nc-keep text-black" : "bg-black/[0.06]"}`} style={{ "--rise": `${34 + i * 6}vh`, ...(last ? { background: ORANGE } : null) } as CSSProperties}>
+                    <span dir="ltr" className="nc-keep nc-mono flex h-10 w-10 items-center justify-center rounded-full bg-black text-[11px] font-medium text-white">{pad2(i + 1)}</span>
                     <h3 className="nc-tight mt-4 text-xl font-medium leading-tight md:text-2xl">{step.label}</h3>
-                    <p className="mt-2 text-[13px] leading-relaxed text-black/65 md:text-sm">{step.body}</p>
+                    <p className={`mt-2 text-[13px] leading-relaxed md:text-sm ${last ? "text-black/75" : "text-black/65"}`}>{step.body}</p>
+                    <span aria-hidden="true" dir="ltr" className="nc-tight pointer-events-none mt-auto hidden pt-4 text-[clamp(3.4rem,6vw,6.5rem)] font-medium leading-[0.78] opacity-[0.12] lg:block">{pad2(i + 1)}</span>
                   </li>
-                ))}
-              </ol>
-            </div>
+                );
+              })}
+            </ol>
           </section>
 
           {/* 07 · Next project */}
