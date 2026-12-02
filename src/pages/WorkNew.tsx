@@ -3,15 +3,17 @@ import { Flip } from "gsap/Flip";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies, type CaseStudy } from "@/data/caseStudies";
-import { BigTitle, Crumbs, Name, Shell } from "@/sections/home-new/Shell";
+import { Name, Shell } from "@/sections/home-new/Shell";
+import { WorkRibbon } from "@/sections/work/Ribbon";
 import { ORANGE, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 if (typeof window !== "undefined") gsap.registerPlugin(Flip);
 
 /**
- * Case studies as a shelf you can search: one very large title with the count on its shoulder, a tool bar
- * (search, count, filter and sort, two or three columns), then every project as a card. Cards re-flow with
- * Flip when the list changes, and the columns trail each other for a moment while the page is scrolled.
+ * Case studies: the page opens on the ribbon of covers (sections/work/Ribbon), then a shelf you can search:
+ * a tool bar (search, count, filter and sort, two or three columns) and every project as a card. Cards
+ * re-flow with Flip when the list changes, and the columns trail each other for a moment while the page is
+ * scrolled.
  */
 
 const WORDS = {
@@ -106,31 +108,32 @@ function Body() {
     return () => { st.kill(); ScrollTrigger.removeEventListener("scrollEnd", rest); };
   }, { scope: root, dependencies: [list, cols], revertOnUpdate: true });
 
-  // Arrival: the tool bar first, then the cards grow up from small, and the title rises over them.
+  // Arrival: the letters of the title rise on the opening stage.
   useEntrance(root, (tl) => {
-    tl.fromTo("[data-bar]", { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "ncOut" }, 0)
-      .fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0.15)
-      .fromTo("[data-card]", { autoAlpha: 0, scale: 0.22, y: 160, transformOrigin: "50% 100%" }, { autoAlpha: 1, scale: 1, y: 0, duration: 1.2, ease: "ncOut", stagger: 0.08, clearProps: "transform" }, 0.25)
-      .fromTo("[data-big] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.5)
-      .fromTo("[data-count]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2.4)" }, 1.15)
-      .fromTo("[data-lede]", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut" }, 1.05);
+    tl.fromTo("[data-ribbon] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.2);
   });
+  // The shelf arrives when it scrolls in under the ribbon: the tool bar first, then the cards grow up from small.
+  // The trigger stands alone; one attached to the timeline is set up a tick late and can be lost on a rebuild.
+  useGSAP(() => {
+    const el = root.current;
+    if (!el || prefersReduced()) return;
+    const tl = gsap.timeline({ paused: true })
+      .fromTo("[data-bar]", { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "ncOut" }, 0)
+      .fromTo("[data-card]", { autoAlpha: 0, scale: 0.22, y: 160, transformOrigin: "50% 100%" }, { autoAlpha: 1, scale: 1, y: 0, duration: 1.2, ease: "ncOut", stagger: 0.08, clearProps: "transform" }, 0.1);
+    ScrollTrigger.create({ trigger: el.querySelector("[data-shelf]"), start: "top 82%", once: true, onEnter: () => tl.play() });
+  }, { scope: root, dependencies: [lang], revertOnUpdate: true });
 
   const active = (cat ? 1 : 0) + (sort ? 1 : 0);
   const chip = (on: boolean) => `nc-mono flex h-9 cursor-pointer items-center !rounded-full px-3.5 text-[10px] font-medium uppercase transition-colors duration-200 md:text-[11px] ${on ? "bg-black text-white" : "bg-black/[0.06] text-black/70 hover:bg-black/[0.12]"}`;
 
   return (
     <div ref={root}>
-      <section className="relative z-10 px-5 pb-6 pt-28 md:px-12 md:pb-8 md:pt-40">
-        <div className="mx-auto max-w-[1500px]">
-          <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: t.nav.caseStudies }]} />
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 md:mt-7">
-            <BigTitle text={t.nav.caseStudies} count={pad2(all.length)} className={isRTL ? "text-[clamp(3rem,10vw,10.5rem)] !leading-[1.25]" : "text-[clamp(2.9rem,10vw,10.5rem)]"} />
-            <p data-in="" data-lede="" className="max-w-[19rem] pb-2 text-[13px] leading-snug text-black/65 md:pb-5 md:text-sm">{p.heroCaption}</p>
-          </div>
+      <WorkRibbon />
 
+      <section data-shelf="" className="relative z-10 px-5 pb-6 md:px-12 md:pb-8">
+        <div className="mx-auto max-w-[1500px]">
           {/* Tool bar */}
-          <div data-in="" data-bar="" className="relative z-30 mt-7 md:mt-9">
+          <div data-bar="" className="relative z-30">
             <div className="flex flex-wrap items-center gap-2 rounded-[26px] bg-black/[0.05] p-1.5 md:flex-nowrap md:rounded-full">
               <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-black/[0.06] px-4 md:max-w-[300px]">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-black/45" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
@@ -172,7 +175,7 @@ function Body() {
       <section className="relative z-10 px-5 pb-20 md:px-12 md:pb-28">
         <div data-grid="" className={`mx-auto grid max-w-[1500px] grid-cols-1 gap-x-4 gap-y-9 md:gap-x-5 md:gap-y-12 ${cols === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
           {list.map((study, i) => (
-            <Link key={study.slug} href={to(`/case-studies/${study.slug}`)} data-in="" data-card="" data-flip-id={study.slug} data-cursor={c.open} className="group block min-w-0 cursor-pointer">
+            <Link key={study.slug} href={to(`/case-studies/${study.slug}`)} data-card="" data-flip-id={study.slug} data-cursor={c.open} className="group block min-w-0 cursor-pointer">
               <div data-lag="">
                 <div style={{ willChange: "transform" }}>
                   <div className="relative overflow-hidden rounded-[18px] md:rounded-[22px]" style={{ background: study.brandColor, aspectRatio: "1.6" }}>
@@ -195,10 +198,6 @@ function Body() {
                     </h2>
                     <p className="nc-mono mt-1 text-[10px] uppercase text-black/50 md:text-[11px]" style={{ lineHeight: 1.6 }}>{study.services.slice(0, 3).join(" · ")}</p>
                   </div>
-                  <span dir="ltr" className="nc-keep nc-mono mt-0.5 flex h-8 shrink-0 items-center gap-2 rounded-full bg-black pe-3 ps-1.5 text-[11px] font-medium text-white">
-                    <span className="h-5 w-5 rounded-[6px]" style={{ background: ORANGE }} />
-                    {study.year}
-                  </span>
                 </div>
               </div>
             </Link>
