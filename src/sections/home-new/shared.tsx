@@ -8,6 +8,7 @@ import { SplitText } from "gsap/SplitText";
 import { CustomEase } from "gsap/CustomEase";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 import { PiCursorFill, PiHandPointingFill } from "react-icons/pi";
+import { Wake, type WakeLook } from "./Wake";
 
 // Browser only, same reason as in lib/gsap: registering wakes GSAP's ticker.
 if (typeof window !== "undefined") {
@@ -716,16 +717,31 @@ export function Cursor() {
 }
 
 /** The soft grey light that drifts behind the light part of the page, with a fine dot grain on top. */
+/** What the living background is painted with, per theme: the clouds, and the light the cursor leaves behind. */
+const WAKE: Record<Theme, WakeLook> = {
+  light: { cloud: [0.157, 0.157, 0.157], cloudAlpha: 0.17, glow: [1, 1, 1], glowAlpha: 0.92 },
+  dark: { cloud: [0.49, 0.373, 0.706], cloudAlpha: 0.19, glow: [0.66, 0.54, 0.9], glowAlpha: 0.22 },
+};
+
+/** The page's background: clouds the cursor stirs and lights up (see `Wake`). Plain drifting blobs where that cannot run. */
 export function Backdrop() {
+  const { theme } = useTheme();
+  // The blobs stay for reduced motion and for browsers without the WebGL the wake needs.
+  const [flat, setFlat] = useState(false);
+  useEffect(() => { if (prefersReduced()) setFlat(true); }, []);
   const blob = (anim: string, pos: string, a: number) => (
     <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, color-mix(in srgb, var(--nc-blob) ${a * 100}%, transparent), transparent)`, animation: anim, willChange: "transform" }} />
   );
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
       <div className="sticky top-0 h-[100lvh] w-full overflow-hidden">
-        {blob("ncBlobA 19s ease-in-out infinite alternate", "left-[-18%] top-[-30%]", 0.2)}
-        {blob("ncBlobB 24s ease-in-out infinite alternate", "right-[-24%] top-[10%]", 0.17)}
-        {blob("ncBlobC 28s ease-in-out infinite alternate", "left-[20%] bottom-[-50%]", 0.15)}
+        {flat ? (
+          <>
+            {blob("ncBlobA 19s ease-in-out infinite alternate", "left-[-18%] top-[-30%]", 0.2)}
+            {blob("ncBlobB 24s ease-in-out infinite alternate", "right-[-24%] top-[10%]", 0.17)}
+            {blob("ncBlobC 28s ease-in-out infinite alternate", "left-[20%] bottom-[-50%]", 0.15)}
+          </>
+        ) : <Wake look={WAKE[theme]} onFail={() => setFlat(true)} />}
         <div className="nc-grain absolute inset-0" />
       </div>
     </div>
