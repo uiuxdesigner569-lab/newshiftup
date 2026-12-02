@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
@@ -32,10 +32,14 @@ function cardPath(T: number, H: number, g: number, r: number, sl: number, sr: nu
   return `path("${d}Z")`;
 }
 
+/** The projects the home page shows, in the order it shows them. */
+const HOME_ORDER = ["big-hero", "bit-w-byte", "kitopia-lab", "sherbo-assistant", "sherbinis-academy"];
+
 export function Showcase({ n: tag = 3 }: { n?: number }) {
   const { t, isRTL } = useI18n();
   const c = useCopy();
-  const items = useCaseStudies().slice(0, 5);
+  const all = useCaseStudies();
+  const items = useMemo(() => HOME_ORDER.map((slug) => all.find((it) => it.slug === slug)).filter((it): it is NonNullable<typeof it> => !!it), [all]);
   const n = items.length;
   const root = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
