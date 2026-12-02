@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { BigTitle, CountUp, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
+import { Values } from "@/sections/home-new/Values";
 import { Winding } from "@/sections/home-new/Winding";
 import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
 
@@ -170,34 +171,7 @@ export function Body({ values }: { values?: ReactNode }) {
       </section>
 
       {/* 06 Values */}
-      {values ?? (
-      <section id="values" className="relative z-10 px-6 py-16 md:px-12 md:py-24">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div data-reveal=""><SectionTag n={6}>{a.values.eyebrow}</SectionTag></div>
-              <Split className="nc-tight mt-6 text-[clamp(3rem,7.4vw,7rem)] font-normal uppercase leading-[0.95]">
-                <span className="block">{a.values.headingTop}</span>
-                <span className="block" style={{ color: PURPLE }}>{a.values.headingBottom}</span>
-              </Split>
-            </div>
-          </div>
-          <div data-reveal="" className="mt-10 grid overflow-hidden rounded-[30px] border md:mt-14 md:grid-cols-2" style={{ borderColor: "var(--nc-hair)" }}>
-            {a.values.items.map((it, i) => (
-              <article key={it.title} className="group relative overflow-hidden border-b p-7 last:border-b-0 md:p-10 md:[&:nth-child(n+3)]:border-b-0 md:[&:nth-child(odd)]:border-e" style={{ borderColor: "var(--nc-hair)" }}>
-                {/* The fill grows out of the number on hover. */}
-                <span aria-hidden="true" className="absolute start-7 top-7 h-10 w-10 scale-0 rounded-full bg-black transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[40] md:start-10 md:top-10" />
-                <div className="relative transition-colors duration-500 group-hover:text-white">
-                  <span className="nc-keep nc-mono flex h-10 w-10 items-center justify-center rounded-full text-[11px] font-medium text-white" style={{ background: i % 2 ? PURPLE : ORANGE }}>{pad2(i + 1)}</span>
-                  <h3 className="nc-tight mt-10 text-[2rem] font-medium leading-[1.05] md:mt-16 md:text-[clamp(2rem,3.4vw,3.4rem)]">{it.title}</h3>
-                  <p className="mt-3 max-w-[26rem] text-[15px] leading-snug opacity-70 md:text-[17px]">{it.desc}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
+      {values ?? <Values n={6} />}
 
       {/* 07 Why Shift Up */}
       <section className="relative z-10 px-6 pb-28 pt-16 md:px-12 md:pb-40 md:pt-24">
