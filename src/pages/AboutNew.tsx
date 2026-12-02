@@ -18,8 +18,8 @@ const STAT_LOOK = [
 ];
 const WORD_COLOR = ["var(--nc-ink)", PURPLE, ORANGE];
 
-/** `values` swaps the "Core values" section, which is how alternatives are tried in place before one is chosen. */
-export function Body({ values }: { values?: ReactNode }) {
+/** `values` and `challenges` swap those two sections, which is how alternatives are tried in place before one is chosen. */
+export function Body({ values, challenges }: { values?: ReactNode; challenges?: ReactNode }) {
   const { t, isRTL } = useI18n();
   const a = t.about;
   const root = useRef<HTMLDivElement>(null);
@@ -134,7 +134,7 @@ export function Body({ values }: { values?: ReactNode }) {
       </section>
 
       {/* 03 Challenges we've solved */}
-      <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
+      {challenges ?? <section id="challenges" className="relative z-10 px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto max-w-[1400px]">
           <div data-reveal="side"><SectionTag n={3}>{a.challenges.heading}</SectionTag></div>
           <div className="mt-8 grid gap-3 md:mt-12 md:grid-cols-3 md:gap-4">
@@ -159,7 +159,7 @@ export function Body({ values }: { values?: ReactNode }) {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* 04 Process: the winding road of the old page */}
       <Winding n={4} />
