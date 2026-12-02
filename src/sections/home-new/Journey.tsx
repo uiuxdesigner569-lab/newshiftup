@@ -34,11 +34,18 @@ function Sticker({ fly, className, float, tilt = 0, children, viewBox }: { fly: 
   );
 }
 
+/** A drawing for one of the two big stickers: its box, lean, width classes and the SVG content. */
+export type StickerArt = { viewBox: string; tilt: number; size: string; art: React.ReactNode };
+// The two big stickers are sized from the window, so they fill the sides of the hero on any screen. On tablets they sit
+// higher, beside the headline, because the paragraph under it is as wide as the gap between them.
+export const BIG = { start: "w-[clamp(104px,12vw,230px)]", end: "w-[clamp(98px,11vw,212px)]" };
+
 /**
  * The hero's stickers. Two characters of our own: the "shift up" arrow, waving, and a phone with an app
  * on its face, plus two sparks and the turning seal. Eyes blink, an arm waves, the sparks twinkle.
+ * `start` and `end` swap the two characters for other drawings, which is how alternatives are tried in place.
  */
-function Stickers() {
+function Stickers({ start, end }: { start?: StickerArt; end?: StickerArt }) {
   return (
     <>
       <svg width="0" height="0" className="absolute" aria-hidden="true">
@@ -55,7 +62,7 @@ function Stickers() {
       </svg>
 
       {/* The arrow: Shift Up itself, on two legs. */}
-      <Sticker fly="-1.2,-0.8" className="start-[5.5%] top-[21%] w-[150px] max-md:hidden lg:w-[168px]" float="ncFloat 5.2s ease-in-out infinite alternate" tilt={-8} viewBox="0 0 170 190">
+      {start ? <Sticker fly="-1.2,-0.8" className={`start-[7%] top-[19%] max-md:hidden lg:top-[28%] ${start.size}`} float="ncFloat 5.2s ease-in-out infinite alternate" tilt={start.tilt} viewBox={start.viewBox}>{start.art}</Sticker> : <Sticker fly="-1.2,-0.8" className={`start-[7%] top-[19%] max-md:hidden lg:top-[28%] ${BIG.start}`} float="ncFloat 5.2s ease-in-out infinite alternate" tilt={-8} viewBox="0 0 170 190">
         <g fill="none" stroke={DEEP} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round">
           {/* legs and shoes */}
           <path d="M70 128c-1 12-4 20-8 30M100 128c1 12 5 20 10 29" />
@@ -84,10 +91,10 @@ function Stickers() {
         <path d="M74 107c6 8 16 8 22 0" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
         <circle cx="62" cy="103" r="5" fill="#ff9d7a" opacity=".9" />
         <circle cx="108" cy="103" r="5" fill="#ff9d7a" opacity=".9" />
-      </Sticker>
+      </Sticker>}
 
       {/* The phone: an app with a happy face, a message popping out of it. */}
-      <Sticker fly="1.3,-0.7" className="end-[6.5%] top-[16%] w-[136px] max-md:hidden lg:w-[150px]" float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={9} viewBox="0 0 160 200">
+      {end ? <Sticker fly="1.3,-0.7" className={`end-[7%] top-[15%] max-md:hidden lg:top-[23%] ${end.size}`} float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={end.tilt} viewBox={end.viewBox}>{end.art}</Sticker> : <Sticker fly="1.3,-0.7" className={`end-[7%] top-[15%] max-md:hidden lg:top-[23%] ${BIG.end}`} float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={9} viewBox="0 0 160 200">
         <g fill="none" stroke={RUST} strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M66 146c-1 10-3 17-7 25M96 146c1 10 4 17 8 25" />
           <path d="M38 180c0-8 9-12 21-10 4 1 6 4 5 9l-1 4H42c-3 0-4-1-4-3Z" fill={PURPLE} stroke={DEEP} />
@@ -110,12 +117,12 @@ function Stickers() {
           <path d="M112 6h30a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9h-14l-9 9v-9h-7a9 9 0 0 1-9-9V15a9 9 0 0 1 9-9Z" fill={PURPLE} stroke={DEEP} strokeWidth="5" strokeLinejoin="round" />
           <circle cx="116" cy="23" r="3" fill="#fff" /><circle cx="127" cy="23" r="3" fill="#fff" /><circle cx="138" cy="23" r="3" fill="#fff" />
         </g>
-      </Sticker>
+      </Sticker>}
 
-      <Sticker fly="-1.4,0.3" className="start-[3.5%] top-[60%] w-[40px] max-md:top-[10%] md:w-[54px]" float="ncTwinkle 3.4s -1s ease-in-out infinite" viewBox="-10 -10 120 120">
+      <Sticker fly="-1.4,0.3" className="start-[3.4%] top-[59%] w-[40px] max-md:top-[10%] md:w-[clamp(54px,4.8vw,92px)]" float="ncTwinkle 3.4s -1s ease-in-out infinite" viewBox="-10 -10 120 120">
         <path d={SPARK} fill={PURPLE} stroke={DEEP} strokeWidth="6" strokeLinejoin="round" />
       </Sticker>
-      <Sticker fly="-0.9,0.9" className="start-[16%] top-[61%] w-[104px] max-md:hidden" viewBox="-4 -4 108 108">
+      <Sticker fly="-0.9,0.9" className="start-[16.8%] top-[61%] w-[clamp(96px,7.8vw,150px)] max-md:hidden" viewBox="-4 -4 108 108">
         <circle cx="50" cy="50" r="48" fill={INK} />
         <circle cx="50" cy="50" r="41" fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
         <defs><path id="nc-seal" d="M50 50m-31 0a31 31 0 1 1 62 0a31 31 0 1 1 -62 0" /></defs>
@@ -126,14 +133,14 @@ function Stickers() {
         </g>
         <path d="M50 34l15 17h-9v15H44V51h-9z" fill={ORANGE} />
       </Sticker>
-      <Sticker fly="1.2,0.6" className="end-[16%] top-[57%] w-[44px] max-md:end-[6%] max-md:top-[8%] md:w-[60px]" float="ncTwinkle 4s -2.2s ease-in-out infinite" viewBox="-10 -10 120 120">
+      <Sticker fly="1.2,0.6" className="end-[16.8%] top-[57%] w-[44px] max-md:end-[6%] max-md:top-[8%] md:w-[clamp(58px,5.3vw,100px)]" float="ncTwinkle 4s -2.2s ease-in-out infinite" viewBox="-10 -10 120 120">
         <path d={SPARK} fill={ORANGE} stroke={RUST} strokeWidth="6" strokeLinejoin="round" />
       </Sticker>
     </>
   );
 }
 
-export function Journey() {
+export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: StickerArt } }) {
   const { t, isRTL } = useI18n();
   const c = useCopy();
   const stages = t.engine.stages;
@@ -400,7 +407,7 @@ export function Journey() {
 
         {/* Hero */}
         <div ref={flyRef} className="pointer-events-none absolute inset-0 z-20">
-          <Stickers />
+          <Stickers start={stickers?.start} end={stickers?.end} />
         </div>
         <div ref={heroRef} className={`absolute inset-x-0 z-10 flex flex-col items-center px-6 text-center ${isRTL ? "top-[13%] md:top-[14%]" : "top-[15%] md:top-[18%]"}`} style={{ willChange: "transform,opacity" }}>
           <p ref={eyebrowRef} data-in="" className="nc-mono mb-5 min-h-[1.2em] text-[10px] uppercase text-black/55 md:mb-7 md:text-xs">{c.eyebrow}</p>
