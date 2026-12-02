@@ -71,6 +71,24 @@ export function Shell({ children, intro = false, reach = 0, scene = "home", acce
     return () => el.removeEventListener("click", onClick, true);
   }, []);
 
+  // Late fonts, images and a language switch all change how tall the page is, which leaves every
+  // scroll-driven animation below them measuring from the wrong place. Re-measure once the height settles.
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    let last = el.offsetHeight, timer = 0;
+    const watch = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (Math.abs(el.offsetHeight - last) < 4) return;
+        ScrollTrigger.refresh(true);
+        last = el.offsetHeight;
+      }, 250);
+    });
+    watch.observe(el);
+    return () => { watch.disconnect(); window.clearTimeout(timer); };
+  }, []);
+
   // Entrance of the frame, once the opening has handed over (or straight away on pages without one).
   // What is inside the page comes in with each page's own sequence (see `useEntrance`).
   useGSAP(() => {
@@ -273,7 +291,7 @@ export function Pile({ children, top = 96 }: { children: ReactNode[]; top?: numb
     cards.forEach((card, i) => {
       const next = cards[i + 1];
       if (!next) return;
-      gsap.to(card.firstElementChild, { scale: 0.93, filter: "brightness(0.82)", ease: "none", scrollTrigger: { trigger: next, start: "top bottom", end: () => `top ${top + i * 18}px`, scrub: true } });
+      gsap.fromTo(card.firstElementChild, { scale: 1, filter: "brightness(1)" }, { scale: 0.93, filter: "brightness(0.82)", ease: "none", scrollTrigger: { trigger: next, start: "top bottom", end: () => `top ${top + i * 18}px`, scrub: true } });
     });
   }, { scope: root });
   return (

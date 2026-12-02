@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
 import { BigTitle, CountUp, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
+import { Winding } from "@/sections/home-new/Winding";
 import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
 
 /**
@@ -43,14 +44,6 @@ function Body() {
     gsap.utils.toArray<HTMLElement>("[data-strike]", el).forEach((line) => {
       gsap.fromTo(line, { backgroundSize: "0% 3px" }, { backgroundSize: "100% 3px", ease: "none", scrollTrigger: { trigger: line, start: "top 78%", end: "top 52%", scrub: 0.4 } });
     });
-    // Process: the line fills and each step switches on as it is reached.
-    const track = el.querySelector<HTMLElement>("[data-track]");
-    if (track) {
-      const steps = gsap.utils.toArray<HTMLElement>("[data-step]", track);
-      // The rail runs across on desktop and down the side on phones.
-      const axis = window.innerWidth < 768 ? "scaleY" : "scaleX";
-      gsap.fromTo("[data-fill]", { [axis]: 0 }, { [axis]: 1, ease: "none", scrollTrigger: { trigger: track, start: "top 78%", end: "bottom 62%", scrub: 0.5, onUpdate: (self) => steps.forEach((step, i) => { step.dataset.on = self.progress >= i / steps.length - 0.01 ? "1" : "0"; }) } });
-    }
   }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
 
   const mission = [
@@ -154,29 +147,8 @@ function Body() {
         </div>
       </section>
 
-      {/* 04 Process */}
-      <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
-        <div className="mx-auto max-w-[1400px]">
-          <div data-reveal=""><SectionTag n={4}>{a.process.eyebrow}</SectionTag></div>
-          <Split className="nc-tight mt-6 text-[clamp(3.2rem,9vw,8.4rem)] font-normal uppercase leading-[0.95]">{a.process.label}</Split>
-          <div data-track="" className="relative mt-10 md:mt-16">
-            {/* The rail: across the top on desktop, down the side on phones. */}
-            <span aria-hidden="true" className="absolute start-[17px] top-0 h-full w-[3px] rounded-full md:start-0 md:top-[17px] md:h-[3px] md:w-full" style={{ background: "var(--nc-faint)" }} />
-            <span data-fill="" aria-hidden="true" className="absolute start-[17px] top-0 h-full w-[3px] rounded-full md:start-0 md:top-[17px] md:h-[3px] md:w-full" style={{ background: ORANGE, transformOrigin: isRTL ? "100% 0%" : "0% 0%" }} />
-            <ol className="relative grid gap-9 md:grid-cols-4 md:gap-8">
-              {a.process.steps.map((step, i) => (
-                <li key={step.label} data-step="" data-on="0" className="group flex gap-5 md:block">
-                  <span className="nc-keep nc-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[var(--nc-ring)] bg-[var(--nc-paper)] text-[11px] font-medium transition-colors duration-300 group-data-[on=1]:border-transparent group-data-[on=1]:bg-[#FF6B35] group-data-[on=1]:text-white">{pad2(i + 1)}</span>
-                  <div className="opacity-45 transition-opacity duration-500 group-data-[on=1]:opacity-100 md:mt-7">
-                    <h3 className="nc-tight text-[1.7rem] font-medium uppercase leading-[1.05] md:text-[clamp(1.5rem,2.3vw,2.3rem)]">{step.label}</h3>
-                    <p className="mt-3 max-w-[20rem] text-[15px] leading-snug text-black/70">{step.desc}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
+      {/* 04 Process: the winding road of the old page */}
+      <Winding n={4} />
 
       {/* 05 Mission, vision, purpose */}
       <section className="relative z-10 px-6 py-16 md:px-12 md:py-24">
