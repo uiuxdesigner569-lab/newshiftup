@@ -1,40 +1,57 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { Link, useParams } from "@/lib/router-compat";
-import { useCaseStudies, type CaseStudy } from "@/data/caseStudies";
+import { useCaseStudies } from "@/data/caseStudies";
+import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { Crumbs, Name, Shell } from "@/sections/home-new/Shell";
 import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
  * the introduction, a scene built around the project's one-line story, the challenge / approach / outcome,
- * the features beside its screens, how it was built, and the way on to the next project. A tab hangs from
- * the bottom edge the whole way with the project's name and where you are. On phones the strip stacks.
- * Same content as the old project page (useCaseStudies, t.caseStudyDetail, t.projectPage).
+ * every feature, the project file (a folder you open, with the project's pictures inside; a picture opens
+ * large), how it was built, and the way on to the next project. A tab hangs from the bottom edge the whole
+ * way with the project's name and where you are. On phones the strip stacks. Apart from the cover up top,
+ * the project's pictures live only in that folder. Same content as the old project page (useCaseStudies,
+ * t.caseStudyDetail, t.projectPage, t.projectDetail).
  */
 
 const WORDS = {
-  en: { story: ["From problem", "to product."], storyNote: "Three moves took this project from a problem on paper to software people use every day.", screens: "Screens", shot: "View", keep: "Keep scrolling", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
-  ar: { story: ["من المشكلة", "إلى المنتج."], storyNote: "ثلاث خطوات نقلت هذا المشروع من مشكلة على الورق إلى برنامج يُستخدم كل يوم.", screens: "الشاشات", shot: "لقطة", keep: "واصل التمرير", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
+  en: { story: ["From problem", "to product."], storyNote: "Three moves took this project from a problem on paper to software people use every day.", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
+  ar: { story: ["من المشكلة", "إلى المنتج."], storyNote: "ثلاث خطوات نقلت هذا المشروع من مشكلة على الورق إلى برنامج يُستخدم كل يوم.", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
 };
 
-// Five views of the project. Until the real screens arrive they are cut from the one cover we have:
-// the whole picture, then four close crops of it.
-const SHOTS = [
-  { at: "50% 50%", zoom: 1 },
-  { at: "22% 46%", zoom: 2.1 },
-  { at: "76% 42%", zoom: 1.9 },
-  { at: "58% 78%", zoom: 2.4 },
-  { at: "40% 24%", zoom: 2.6 },
-];
-
-function Shot({ study, n, className = "", style, label }: { study: CaseStudy; n: number; className?: string; style?: CSSProperties; label?: string }) {
-  const shot = SHOTS[n % SHOTS.length];
+/** A picture from the project file, opened large over the page. Arrow keys step through, Escape closes. */
+function Lightbox({ images, index, name, labels, onIndex, onClose }: { images: string[]; index: number; name: string; labels: { close: string; prev: string; next: string }; onIndex: (i: number) => void; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const n = images.length;
+  useEffect(() => {
+    const el = box.current;
+    // Caught on the way down, so the folder underneath does not also close on Escape.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      else if (e.key === "ArrowRight") onIndex((index + 1) % n);
+      else if (e.key === "ArrowLeft") onIndex((index - 1 + n) % n);
+    };
+    // The page behind stays where it is while a picture is open.
+    const hold = (e: Event) => e.preventDefault();
+    window.addEventListener("keydown", onKey, true);
+    el?.addEventListener("wheel", hold, { passive: false });
+    el?.addEventListener("touchmove", hold, { passive: false });
+    return () => { window.removeEventListener("keydown", onKey, true); el?.removeEventListener("wheel", hold); el?.removeEventListener("touchmove", hold); };
+  }, [index, n, onClose, onIndex]);
+  useGSAP(() => { if (!prefersReduced()) gsap.fromTo("[data-big]", { autoAlpha: 0, scale: 0.93 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: "ncOut" }); }, { scope: box, dependencies: [index] });
+  const round = "flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center !rounded-full bg-white text-lg text-black transition-transform duration-200 hover:scale-110";
   return (
-    <figure className={`relative overflow-hidden ${className}`} style={{ background: study.brandColor, ...style }}>
-      <img src={study.image} alt={`${study.title} ${n + 1}`} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: shot.at, transform: `scale(${shot.zoom})`, transformOrigin: shot.at }} />
-      {label && <figcaption dir="ltr" className="nc-keep nc-mono absolute start-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-[9px] font-medium uppercase text-white backdrop-blur">{label}</figcaption>}
-    </figure>
+    <div ref={box} role="dialog" aria-modal="true" aria-label={name} onClick={onClose} className="nc-keep fixed inset-0 z-[300] flex flex-col items-center justify-center gap-4 bg-black/90 p-4 backdrop-blur-sm md:gap-5 md:p-8">
+      <button type="button" onClick={onClose} className="nc-mono absolute end-4 top-4 flex h-11 cursor-pointer items-center !rounded-full bg-white px-5 text-[11px] font-medium uppercase text-black transition-transform duration-200 hover:scale-105 md:end-6 md:top-6">{labels.close}</button>
+      <img data-big="" key={index} src={images[index]} alt={`${name} ${index + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-h-[calc(100%-9rem)] max-w-full rounded-[16px] object-contain md:rounded-[22px]" />
+      <div dir="ltr" onClick={(e) => e.stopPropagation()} className="flex items-center gap-4">
+        <button type="button" aria-label={labels.prev} onClick={() => onIndex((index - 1 + n) % n)} className={round}>←</button>
+        <span className="nc-mono text-[11px] font-medium text-white/70"><span className="text-white">{pad2(index + 1)}</span> / {pad2(n)}</span>
+        <button type="button" aria-label={labels.next} onClick={() => onIndex((index + 1) % n)} className={round}>→</button>
+      </div>
+    </div>
   );
 }
 
@@ -67,6 +84,7 @@ function Body({ slug }: { slug?: string }) {
   const tab = useRef<HTMLDivElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
   const meter = useRef<HTMLSpanElement>(null);
+  const [big, setBig] = useState<number | null>(null);
 
   useGSAP(() => {
     const el = root.current, strip = track.current, stage = pin.current;
@@ -165,7 +183,8 @@ function Body({ slug }: { slug?: string }) {
   const lean = (deg: number) => `${isRTL ? -deg : deg}deg`;
   const panel = "relative shrink-0 px-5 py-14 md:px-12 lg:flex lg:h-full lg:items-center lg:px-[4vw] lg:py-0 lg:pb-[84px] lg:pt-[92px]";
   const eyebrow = "nc-mono inline-flex items-center gap-2 rounded-full bg-black/[0.07] px-3 py-1.5 text-[10px] font-medium uppercase text-black md:text-[11px]";
-  const PANELS = 6;
+  const pictures = study.gallery.slice(0, 4);
+  const PANELS = pictures.length ? 7 : 6;
 
   return (
     <div ref={root}>
@@ -179,7 +198,7 @@ function Body({ slug }: { slug?: string }) {
                 <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: t.nav.caseStudies, href: to("/case-studies") }, { label: study.title }]} />
                 <h1 data-title="" className="nc-tight mt-5 text-[clamp(2.7rem,5.6vw,5.8rem)] font-medium leading-[0.98]"><span className={/[؀-ۿ]/.test(study.title) ? undefined : "nc-latin"}><Rise text={study.title} /></span></h1>
                 <p data-in="" data-lede="" className="mt-5 max-w-[30rem] text-lg font-medium leading-snug md:text-xl">{study.tagline}</p>
-                <p data-in="" data-lede="" className="mt-3 max-w-[32rem] text-[14px] leading-relaxed text-black/65 md:text-[15px] lg:line-clamp-4">{study.overview}</p>
+                <p data-in="" data-lede="" className="mt-3 max-w-[32rem] text-[14px] leading-relaxed text-black/65 md:text-[15px]">{study.overview}</p>
                 <div className="mt-7 grid max-w-[32rem] grid-cols-2 gap-6">
                   <Spec title={pp.services} items={study.services.slice(0, 5)} />
                   {stack.length > 0 && <Spec title={d.stackLabel} items={stack.slice(0, 5).map((item) => <span key={item.name} dir="ltr">{item.name}</span>)} />}
@@ -195,7 +214,9 @@ function Body({ slug }: { slug?: string }) {
               </div>
               <div className="relative">
                 <div data-in="" data-cover="">
-                  <Shot study={study} n={0} className="aspect-[16/11] w-full rounded-[24px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" />
+                  <figure className="relative aspect-[16/11] w-full overflow-hidden rounded-[24px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" style={{ background: study.brandColor }}>
+                    <img src={study.image} alt={study.title} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+                  </figure>
                 </div>
                 <span data-in="" data-chip="" dir="ltr" className="nc-keep nc-mono absolute -top-4 end-6 flex h-10 items-center gap-2 rounded-full bg-black px-4 text-[11px] font-medium text-white shadow-lg" style={{ rotate: lean(6) }}><span className="h-2 w-2 rounded-full" style={{ background: ORANGE }} />N° {pad2(Number(study.num))}</span>
                 <span data-in="" data-chip="" dir="ltr" className="nc-keep nc-mono absolute -bottom-4 start-6 flex h-10 items-center rounded-full px-4 text-[11px] font-medium text-white shadow-lg" style={{ background: PURPLE, rotate: lean(-5) }}>{study.year}</span>
@@ -203,8 +224,8 @@ function Body({ slug }: { slug?: string }) {
             </div>
           </section>
 
-          {/* 02 · The brief: the project's one line, with its screens and tags loose around it */}
-          <section data-panel="" className={`${panel} lg:w-[112vw] lg:justify-center`}>
+          {/* 02 · The brief: the project's one line, with its services loose around it */}
+          <section data-panel="" className={`${panel} lg:w-screen lg:justify-center`}>
             <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
               {[78, 56, 34].map((size, i) => <span key={size} data-ring="" className="absolute left-1/2 top-1/2 rounded-full border border-dashed" style={{ width: `${size}vh`, height: `${size}vh`, margin: `${-size / 2}vh 0 0 ${-size / 2}vh`, borderColor: i === 1 ? "var(--nc-ring)" : "var(--nc-hair)" }} />)}
             </div>
@@ -213,15 +234,9 @@ function Body({ slug }: { slug?: string }) {
               <p data-hin="0.08" className="nc-tight mt-6 text-[clamp(1.9rem,3.5vw,3.5rem)] font-medium leading-[1.08]">{study.tagline}</p>
               <p data-hin="0.16" className="nc-mono mt-6 text-[10px] uppercase text-black/50 md:text-[11px]">{study.client}{study.industry ? ` · ${terms[study.industry] ?? study.industry}` : ""}{study.projectType ? ` · ${terms[study.projectType] ?? study.projectType}` : ""}</p>
             </div>
-            <div data-hpar="160" className="relative mt-8 lg:absolute lg:start-[5vw] lg:top-[15%] lg:mt-0 lg:w-[23vw]">
-              <div data-hin=""><Shot study={study} n={1} label={`${w.shot} 02`} className="aspect-[4/3] rounded-[22px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]" style={{ rotate: lean(-7) }} /></div>
-            </div>
-            <div data-hpar="-120" className="relative mt-4 lg:absolute lg:bottom-[15%] lg:end-[6vw] lg:mt-0 lg:w-[21vw]">
-              <div data-hin="0.1"><Shot study={study} n={2} label={`${w.shot} 03`} className="aspect-[4/3] rounded-[22px] shadow-[0_30px_60px_-30px_rgba(0,0,0,.5)]" style={{ rotate: lean(6) }} /></div>
-            </div>
-            {study.services.slice(0, 3).map((service, i) => (
-              <div key={service} data-hpar={[240, -200, 300][i]} className={`absolute z-10 hidden lg:block ${["end-[20vw] top-[19%]", "start-[24vw] bottom-[17%]", "end-[34vw] bottom-[12%]"][i]}`}>
-                <span data-hin={String(0.1 * i)} className="nc-keep nc-mono flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[11px] font-medium uppercase text-white shadow-[0_14px_24px_-12px_rgba(0,0,0,.5)]" style={{ background: [PURPLE, "#0a0a0a", ORANGE][i], rotate: lean([5, -6, 4][i]) }}><span className="h-1.5 w-1.5 rounded-full bg-white" />{service}</span>
+            {study.services.slice(0, 6).map((service, i) => (
+              <div key={service} data-hpar={[240, -200, 300, 180, -150, 220][i]} className={`absolute z-10 hidden lg:block ${["end-[20vw] top-[19%]", "start-[22vw] bottom-[17%]", "end-[30vw] bottom-[12%]", "start-[9vw] top-[21%]", "end-[7vw] bottom-[27%]", "start-[7vw] bottom-[36%]"][i]}`}>
+                <span data-hin={String(0.08 * i)} className="nc-keep nc-mono flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[11px] font-medium uppercase text-white shadow-[0_14px_24px_-12px_rgba(0,0,0,.5)]" style={{ background: [PURPLE, "#0a0a0a", ORANGE][i % 3], rotate: lean([5, -6, 4, -4, 6, -5][i]) }}><span className="h-1.5 w-1.5 rounded-full bg-white" />{service}</span>
               </div>
             ))}
             <div data-hpar="-260" className="absolute end-[9vw] top-[16%] z-10 hidden lg:block">
@@ -254,36 +269,51 @@ function Body({ slug }: { slug?: string }) {
             </div>
           </section>
 
-          {/* 04 · Features beside the screens */}
-          <section data-panel="" className={`${panel} lg:gap-[3.5vw]`}>
-            <div className="lg:w-[30vw] lg:shrink-0">
+          {/* 04 · Every feature */}
+          <section data-panel="" className={`${panel} lg:gap-[4vw]`}>
+            <div className="lg:w-[27vw] lg:shrink-0">
               <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">02</span>{d.keyFeaturesEyebrow ?? pp.featuresTitle}</span>
               <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.featuresHeading.replace("{count}", String(features.length || study.services.length))}</h2>
-              <ul className="mt-6 flex flex-col">
-                {(features.length ? features : study.services).slice(0, 7).map((feature, i) => (
-                  <li key={feature} data-hin={String(0.04 * i)} className="flex items-baseline gap-4 border-t py-2.5 text-[14px] font-medium leading-snug md:text-[15px]" style={{ borderColor: "var(--nc-hair)" }}>
-                    <span dir="ltr" className="nc-mono text-[10px] text-black/40">{pad2(i + 1)}</span>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
             </div>
-            <div className="mt-8 grid grid-cols-3 gap-3 lg:mt-0 lg:flex lg:items-center lg:gap-[1.6vw]">
-              {[3, 4, 1].map((n, i) => (
-                <div key={n} data-hpar={[90, -70, 120][i]} className={["lg:mt-[10vh]", "lg:-mt-[8vh]", "lg:mt-[4vh]"][i]}>
-                  <div data-hin={String(0.1 * i)} className="nc-keep rounded-[26px] bg-black p-1.5 shadow-[0_36px_60px_-30px_rgba(0,0,0,.6)] md:rounded-[34px] md:p-2 lg:w-[15.5vw]">
-                    <Shot study={study} n={n} className="aspect-[9/17] rounded-[20px] md:rounded-[26px]" />
-                  </div>
-                </div>
+            <ul className="mt-7 grid gap-x-[3vw] sm:grid-cols-2 lg:mt-0 lg:w-[52vw] lg:shrink-0">
+              {(features.length ? features : study.services).map((feature, i) => (
+                <li key={feature} data-hin={String(0.04 * i)} className="flex items-baseline gap-4 border-t py-3 text-[14px] font-medium leading-snug md:py-3.5 md:text-[16px]" style={{ borderColor: "var(--nc-hair)" }}>
+                  <span dir="ltr" className="nc-mono text-[10px] text-black/40">{pad2(i + 1)}</span>
+                  {feature}
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
 
-          {/* 05 · How it was built */}
+          {/* 05 · The project file: a folder on a dark table. Open it and the project's pictures slide out; a picture opens large. */}
+          {pictures.length > 0 && (
+            <section data-panel="" className={`${panel} lg:w-screen`}>
+              <div data-hin="" className="nc-keep relative w-full overflow-hidden rounded-[26px] bg-[#050505] [--folder-h:600px] md:rounded-[34px] md:[--folder-h:680px] lg:h-full lg:[--folder-h:100%]">
+                <FrostedFolderLookbook
+                  title={study.title}
+                  subtitle={study.tagline}
+                  line={[study.category ? terms[study.category] ?? study.category : "", study.year].filter(Boolean).join(" · ")}
+                  footer={t.projectDetail.galleryFile}
+                  wordmark="Shift Up"
+                  sheets={pictures.map((image, i) => ({ image, alt: `${study.title} ${i + 1}`, code: pad2(i + 1), title: study.title, detail: study.services[i] }))}
+                  openLabel={t.projectDetail.galleryOpen}
+                  closeLabel={t.projectDetail.galleryClose}
+                  tint={study.brandColor}
+                  background="#050505"
+                  rtlText={isRTL}
+                  height="var(--folder-h)"
+                  onSheetClick={setBig}
+                />
+                <span className="nc-mono pointer-events-none absolute start-4 top-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-medium uppercase text-white md:start-6 md:top-6 md:text-[11px]"><span dir="ltr" className="text-white/50">03</span>{t.projectDetail.galleryEyebrow}</span>
+              </div>
+            </section>
+          )}
+
+          {/* 06 · How it was built */}
           <section data-panel="" className={`${panel} lg:flex-col lg:items-start lg:justify-center`}>
             <div className="flex flex-wrap items-end justify-between gap-6 lg:w-[86vw]">
               <div>
-                <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">03</span>{pp.engineeringTitle}</span>
+                <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">04</span>{pp.engineeringTitle}</span>
                 <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.processTitle}</h2>
               </div>
               {stack.length > 0 && (
@@ -309,7 +339,7 @@ function Body({ slug }: { slug?: string }) {
             </div>
           </section>
 
-          {/* 06 · Next project */}
+          {/* 07 · Next project */}
           <section data-panel="" className={`${panel} pb-24 lg:w-screen`}>
             <Link href={to(`/case-studies/${next.slug}`)} data-cursor={c.open} className="group grid w-full cursor-pointer items-center gap-8 lg:grid-cols-[0.8fr_1fr] lg:gap-[4vw]">
               <div>
@@ -343,6 +373,8 @@ function Body({ slug }: { slug?: string }) {
           <Link href={to("/contact")} className="flex h-11 cursor-pointer items-center rounded-full px-5 text-[13px] font-medium text-white transition-transform duration-200 hover:scale-[1.04]" style={{ background: ORANGE }}>{d.startProject}</Link>
         </div>
       </div>
+
+      {big !== null && <Lightbox images={pictures} index={big} name={study.title} labels={{ close: t.projectDetail.lightboxClose, prev: t.projectDetail.lightboxPrev, next: t.projectDetail.lightboxNext }} onIndex={setBig} onClose={() => setBig(null)} />}
     </div>
   );
 }
