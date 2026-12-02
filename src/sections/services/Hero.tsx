@@ -6,15 +6,14 @@ import { INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, u
 /**
  * How the Services page opens: mid-session. Four teammates are at work on the page in front of you. They
  * carry the ten services in and drop them on the board, then keep going round: frontend selects a word of
- * the title, backend leaves a review note, QA stamps the tests and design presses the button. The bar at
- * the top says who is doing what.
+ * the title, backend leaves a review note, QA stamps the tests and design presses the button.
  */
 
 const TEAM = [
-  { id: "fe", label: "frontend", short: "FE", bg: ORANGE, fg: INK, idle: [0.04, 0.6] },
-  { id: "be", label: "backend", short: "BE", bg: PURPLE, fg: "#ffffff", idle: [0.94, 0.07] },
-  { id: "ux", label: "design", short: "UX", bg: YELLOW, fg: INK, idle: [0.93, 0.62] },
-  { id: "qa", label: "QA", short: "QA", bg: "#0a0a0a", fg: "#ffffff", idle: [0.02, 0.36] },
+  { id: "fe", label: "frontend", bg: ORANGE, fg: INK, idle: [0.04, 0.6] },
+  { id: "be", label: "backend", bg: PURPLE, fg: "#ffffff", idle: [0.94, 0.07] },
+  { id: "ux", label: "design", bg: YELLOW, fg: INK, idle: [0.93, 0.62] },
+  { id: "qa", label: "QA", bg: "#0a0a0a", fg: "#ffffff", idle: [0.02, 0.36] },
 ] as const;
 const CHIP = [
   { bg: ORANGE, fg: INK }, { bg: "var(--nc-ink)", fg: "var(--nc-paper)" }, { bg: PURPLE, fg: "#ffffff" }, { bg: YELLOW, fg: INK },
@@ -23,8 +22,8 @@ const CHIP = [
 ];
 const TILT = [-4, 3, -2, 5, 2, -5, 4, -3, 3, -2];
 const WORDS = {
-  en: { online: "4 online", see: "See who we build for", lgtm: "LGTM, ship it", tests: "tests: passed", doing: ["frontend is styling the title", "backend left a review", "QA is running the tests", "design is pressing the button", "the team is bringing the services in"] },
-  ar: { online: "4 متصلون", see: "اعرف لمن نبني", lgtm: "تمام، جاهز للإطلاق", tests: "الاختبارات: ناجحة", doing: ["frontend يلوّن العنوان", "backend ترك مراجعة", "QA يشغّل الاختبارات", "design يضغط الزر", "الفريق يُحضر الخدمات"] },
+  en: { see: "See who we build for", lgtm: "LGTM, ship it", tests: "tests: passed" },
+  ar: { see: "اعرف لمن نبني", lgtm: "تمام، جاهز للإطلاق", tests: "الاختبارات: ناجحة" },
 };
 
 export function ServicesHero() {
@@ -37,8 +36,6 @@ export function ServicesHero() {
   const loop = useRef<gsap.core.Timeline | null>(null);
   const delivered = useRef(false);
   const words = p.heroWords;
-  const text = useRef(w);
-  text.current = w;
 
   // Every position is measured against the stage, so the whole act is rebuilt when the width changes.
   const build = () => {
@@ -51,23 +48,14 @@ export function ServicesHero() {
     // On a phone the name tags would hang off the edge, so nobody rests in the last quarter of the width.
     const home = (i: number) => ({ x: box.width * (box.width < 700 ? Math.min(TEAM[i].idle[0], 0.7) : TEAM[i].idle[0]), y: box.height * TEAM[i].idle[1] });
     const curs = TEAM.map((m) => q(`[data-cur='${m.id}']`)[0] as HTMLElement);
-    const faces = q("[data-face]");
     const [fe, be, ux, qa] = curs;
-    const sel = q("[data-sel]")[0], note = q("[data-note]")[0], stamp = q("[data-stamp]")[0], cta = q("[data-go]")[0], word = q("[data-word]")[0], status = q("[data-status]")[0];
+    const sel = q("[data-sel]")[0], note = q("[data-note]")[0], stamp = q("[data-stamp]")[0], cta = q("[data-go]")[0], word = q("[data-word]")[0];
     const chips = q("[data-chip]") as HTMLElement[];
-    gsap.killTweensOf([...curs, ...chips, sel, note, stamp, cta, word, status, ...faces]);
+    gsap.killTweensOf([...curs, ...chips, sel, note, stamp, cta, word]);
     gsap.set([sel, note, stamp], { autoAlpha: 0 });
-    gsap.set(faces, { y: 0, scale: 1 });
     curs.forEach((cur, i) => gsap.set(cur, { ...home(i), autoAlpha: 1, scale: 1 }));
     const move = { duration: 0.95, ease: "power3.inOut" };
     const click = (node: Element) => gsap.timeline().to(node, { scale: 0.78, duration: 0.09 }).to(node, { scale: 1, duration: 0.3, ease: "back.out(3)" });
-    // The bar names whoever is acting, and their face hops.
-    const say = (tl: gsap.core.Timeline, who: number, at: number | string) => {
-      const line = () => { status.textContent = who < 0 ? text.current.online : text.current.doing[who]; gsap.fromTo(status, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out", overwrite: true }); };
-      tl.call(line, undefined, at);
-      if (who >= 0 && who < 4) tl.to(faces[who], { y: -7, scale: 1.25, duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1 }, at);
-    };
-
     const tl = gsap.timeline();
     // First pass only: the services are carried in, each by whichever teammate is free.
     if (!delivered.current) {
@@ -75,7 +63,6 @@ export function ServicesHero() {
       const crew = curs.map((cur, i) => ({ cur, i })).filter(({ cur }) => getComputedStyle(cur).display !== "none");
       const free = crew.map(() => 0.15);
       const at = crew.map(({ i }) => home(i));
-      say(tl, 4, 0);
       chips.forEach((chip, k) => {
         const m = k % crew.length;
         const { cur, i } = crew[m];
@@ -96,7 +83,6 @@ export function ServicesHero() {
 
     const acts = gsap.timeline({ repeat: -1, repeatDelay: 1.4 });
     // frontend drags a selection across the last word; the word takes its colour and its letters hop
-    say(acts, 0, 0.2);
     acts.to(fe, { ...spot(sel, 0, 0), ...move }, 0.2)
       .set(sel, { autoAlpha: 1, scaleX: 0, scaleY: 0, transformOrigin: "0% 0%" })
       .to(fe, { ...spot(sel, 1, 1), duration: 0.7, ease: "power2.inOut" }, ">")
@@ -106,19 +92,16 @@ export function ServicesHero() {
       .to(fe, { ...home(0), ...move }, ">0.3")
       .to(sel, { autoAlpha: 0, duration: 0.4 }, ">0.2");
     // backend leaves a review note
-    say(acts, 1, 2.1);
     acts.to(be, { ...spot(note, 0.5, 0.6), ...move }, 2.1)
       .add(click(be), ">")
       .fromTo(note, { autoAlpha: 0, scale: 0, rotation: -14 }, { autoAlpha: 1, scale: 1, rotation: -4, duration: 0.55, ease: "back.out(2.4)" }, ">-0.2")
       .to(be, { ...home(1), ...move }, ">0.4");
     // QA stamps the tests
-    say(acts, 2, 3.9);
     acts.to(qa, { ...spot(stamp, 0.5, 0.5), ...move }, 3.9)
       .add(click(qa), ">")
       .fromTo(stamp, { autoAlpha: 0, scale: 2.2, rotation: 24 }, { autoAlpha: 1, scale: 1, rotation: 7, duration: 0.4, ease: "back.out(2)" }, ">-0.25")
       .to(qa, { ...home(3), ...move }, ">0.4");
     // design presses the button, and the press runs through the services like a wave
-    say(acts, 3, 5.6);
     acts.to(ux, { ...spot(cta, 0.5, 0.55), ...move }, 5.6)
       .add(click(ux), ">")
       .to(cta, { scale: 1.1, duration: 0.14, ease: "power2.out" }, "<")
@@ -126,7 +109,6 @@ export function ServicesHero() {
       .fromTo(q("[data-ripple]"), { scale: 0.6, autoAlpha: 0.7 }, { scale: 1.9, autoAlpha: 0, duration: 0.8, ease: "power2.out" }, "<-0.1")
       .to(chips, { y: -12, duration: 0.2, ease: "power2.out", stagger: { each: 0.05, yoyo: true, repeat: 1 } }, "<")
       .to(ux, { ...home(2), ...move }, ">-0.5");
-    say(acts, -1, ">");
     acts.to([note, stamp], { autoAlpha: 0, scale: 0.6, duration: 0.35, stagger: 0.1 }, ">1.6")
       .to(word, { color: "inherit", duration: 0.3, clearProps: "color" }, "<");
     tl.add(acts, ">0.2");
@@ -136,9 +118,7 @@ export function ServicesHero() {
   useEntrance(root, (tl) => {
     delivered.current = false;
     tl.set("[data-chip]", { autoAlpha: 0, x: 0, y: 0 }, 0)
-      .fromTo("[data-hv='label']", { autoAlpha: 0, y: -16, scale: 0.9 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.7, ease: "back.out(1.8)" }, 0)
       .fromTo("h1 .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.15)
-      .fromTo("[data-face]", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(2.6)", stagger: 0.07 }, 0.2)
       .fromTo("[data-dots]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.out" }, 0.2)
       .fromTo("[data-hv='copy']", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.12 }, 0.8)
       .call(() => { const el = stage.current; if (el) TEAM.forEach((m, i) => gsap.set(el.querySelector(`[data-cur='${m.id}']`), { x: el.offsetWidth * (el.offsetWidth < 700 ? Math.min(m.idle[0], 0.7) : m.idle[0]), y: el.offsetHeight * m.idle[1] })); }, undefined, 1)
@@ -155,7 +135,6 @@ export function ServicesHero() {
   useGSAP(() => {
     // Without motion the board is simply laid out: no cursors, every service in its place.
     if (prefersReduced()) { gsap.set("[data-cur]", { display: "none" }); gsap.set("[data-chip]", { autoAlpha: 1, rotation: (i: number) => TILT[i % TILT.length] }); return; }
-    gsap.to("[data-live]", { scale: 1.7, autoAlpha: 0.2, duration: 0.9, ease: "sine.inOut", repeat: -1, yoyo: true });
     gsap.utils.toArray<HTMLElement>("[data-cur] > span", root.current).forEach((el, i) => gsap.to(el, { x: i % 2 ? 7 : -7, y: i % 2 ? -6 : 6, duration: 1.7 + i * 0.25, ease: "sine.inOut", repeat: -1, yoyo: true }));
   }, { scope: root });
 
@@ -164,21 +143,7 @@ export function ServicesHero() {
     <section ref={root} className="relative z-10 overflow-hidden px-5 pb-14 pt-32 md:px-12 md:pb-20 md:pt-40">
       <span data-in="" data-dots="" aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(var(--nc-hair) 1.3px, transparent 1.4px)", backgroundSize: "26px 26px", maskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)", WebkitMaskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)" }} />
       <div ref={stage} className="relative mx-auto max-w-[1180px] py-4 text-center md:py-10">
-        <div data-in="" data-hv="label" className="mx-auto flex w-fit items-center gap-3 rounded-full border py-1.5 pe-4 ps-1.5" style={{ borderColor: "var(--nc-hair)", background: "var(--nc-paper)" }}>
-          <span dir="ltr" className="flex">
-            {TEAM.map((m, i) => <span key={m.id} data-face="" className={`nc-mono flex h-8 w-8 items-center justify-center rounded-full text-[9px] font-semibold ring-2 ring-[var(--nc-paper)] ${i ? "-ml-2" : ""}`} style={{ background: m.bg, color: m.fg }}>{m.short}</span>)}
-          </span>
-          <span className="nc-mono flex items-center gap-2 text-[10px] font-medium uppercase md:text-[11px]">
-            <span className="relative flex h-2 w-2"><span data-live="" className="absolute inset-0 rounded-full bg-[#2fbf71]" /><span className="relative h-2 w-2 rounded-full bg-[#2fbf71]" /></span>
-            {/* Every line the bar can show is laid in the same cell, so the bar keeps one width while the text changes. */}
-            <span aria-hidden="true" className="inline-grid whitespace-nowrap text-start">
-              {[w.online, ...w.doing].map((line) => <span key={line} className="invisible col-start-1 row-start-1">{line}</span>)}
-              <span data-status="" className="col-start-1 row-start-1">{w.online}</span>
-            </span>
-            <span className="sr-only">{p.heroLabel}</span>
-          </span>
-        </div>
-        <h1 className={`nc-tight mt-7 font-medium ${lang === "ar" ? "text-[clamp(2.9rem,8.2vw,7.8rem)]" : "text-[clamp(3rem,9.4vw,9rem)] leading-[0.98]"}`}>
+        <h1 className={`nc-tight font-medium ${lang === "ar" ? "text-[clamp(2.9rem,8.2vw,7.8rem)]" : "text-[clamp(3rem,9.4vw,9rem)] leading-[0.98]"}`}>
           {words.map((word, i) => (
             <span key={i}>
               {i === words.length - 1 ? (
