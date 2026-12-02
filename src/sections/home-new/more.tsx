@@ -176,15 +176,20 @@ export function Services({ n = 2 }: { n?: number }) {
       const on = i === active;
       const body = el.querySelector<HTMLElement>("[data-body]");
       const edge = el.querySelector<HTMLElement>("[data-edge]");
+      // Fades here start after a short wait. A waiting tween is not "active", so `overwrite: "auto"` leaves it
+      // alone and it would fire after the pointer has already moved on, showing the upright name over an open
+      // slat. Everything queued for these two elements is dropped before the new state is set.
+      if (body) gsap.killTweensOf(body);
+      if (edge) gsap.killTweensOf(edge);
       if (wide) {
         gsap.to(el, { flexGrow: on ? 9 : 1, duration: instant ? 0 : 0.7, ease: "ncInOut", overwrite: "auto" });
         if (body) gsap.set(body, { height: "100%" });
       } else {
         gsap.set(el, { flexGrow: 0 });
-        if (body) gsap.to(body, { height: on ? "auto" : 0, duration: instant ? 0 : 0.55, ease: "ncInOut", overwrite: "auto" });
+        if (body) gsap.to(body, { height: on ? "auto" : 0, duration: instant ? 0 : 0.55, ease: "ncInOut" });
       }
-      if (body) gsap.to(body, { autoAlpha: on ? 1 : 0, duration: instant ? 0 : on ? 0.45 : 0.15, delay: on && !instant ? 0.22 : 0, overwrite: "auto" });
-      if (edge && wide) gsap.to(edge, { autoAlpha: on ? 0 : 1, duration: instant ? 0 : 0.15, delay: on || instant ? 0 : 0.3, overwrite: "auto" });
+      if (body) gsap.to(body, { autoAlpha: on ? 1 : 0, duration: instant ? 0 : on ? 0.45 : 0.15, delay: on && !instant ? 0.22 : 0 });
+      if (edge && wide) gsap.to(edge, { autoAlpha: on ? 0 : 1, duration: instant ? 0 : 0.15, delay: on || instant ? 0 : 0.3 });
     });
   }, { dependencies: [active, lang], scope: root });
 
