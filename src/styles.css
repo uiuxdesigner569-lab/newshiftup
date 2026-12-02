@@ -413,55 +413,6 @@ button,
   }
 }
 
-/* ─── Custom cursor (brand arrow) ─── */
-/* The orange Shift Up arrow replaces the system pointer on mouse devices only.
-   Text fields keep the native caret; the arrow hides there. */
-@media (hover: hover) and (pointer: fine) {
-  html.has-brand-cursor,
-  html.has-brand-cursor * {
-    cursor: none !important;
-  }
-  html.has-brand-cursor :is(input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]) {
-    cursor: text !important;
-  }
-}
-
-.cursor-arrow {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 30px;
-  height: 30px;
-  margin: -3px 0 0 -3px;
-  pointer-events: none;
-  z-index: 10000;
-  will-change: transform;
-}
-
-.cursor-arrow svg {
-  display: block;
-  transform-origin: 3px 3px;
-  filter: drop-shadow(0 4px 10px rgba(113, 61, 173, 0.6));
-}
-
-.cursor-pill {
-  position: fixed;
-  top: 0;
-  left: 0;
-  padding: 6px 12px;
-  border-radius: 99px;
-  pointer-events: none;
-  z-index: 9999;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #fff;
-  background: linear-gradient(135deg, #3d136c, #713dad 55%, #9b6bd6);
-  box-shadow: 0 6px 18px rgba(113, 61, 173, 0.45);
-  will-change: transform, opacity;
-}
-
 /* ─── Film grain overlay ─── */
 .film-grain::before {
   content: "";

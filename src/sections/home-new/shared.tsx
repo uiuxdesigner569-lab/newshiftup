@@ -62,8 +62,8 @@ export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const easeIO = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 export const easeOut = (k: number) => 1 - Math.pow(1 - k, 3);
 export const prefersReduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Where the pages of the new design live while the old site stays up. Empty once it takes over the root. */
-export const BASE = "/new";
+/** Prefix of every page link. Empty: the pages live at the root. */
+export const BASE = "";
 export const to = (path: string) => (path === "/" ? BASE || "/" : `${BASE}${path}`);
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
