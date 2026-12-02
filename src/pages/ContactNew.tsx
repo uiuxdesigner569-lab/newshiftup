@@ -5,6 +5,7 @@ import type { Dictionary } from "@/i18n/en";
 import { SOCIALS } from "@/components/SocialLinks";
 import { submitContactForm } from "@/lib/contact";
 import { Faq } from "@/sections/home-new/sections";
+import { BriefForm, FORM_LOOKS, type FormLook } from "@/sections/contact/Forms";
 import { CountUp, Crumbs, Shell } from "@/sections/home-new/Shell";
 import { ORANGE, PURPLE, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
 
@@ -64,6 +65,12 @@ const WORDS = {
 };
 
 const PHONE = "+20 100 011 5851";
+
+// PREVIEW ONLY: which form is shown (a is the sentence), until one is chosen.
+function readForm(): FormLook {
+  try { const v = localStorage.getItem("shiftup:form") as FormLook | null; if (v && FORM_LOOKS.includes(v)) return v; } catch { /* private mode */ }
+  return "a";
+}
 type Look = "now" | "done" | "todo" | "bad";
 /** A blank's three looks: being asked for (orange), filled (purple), still empty (dashed). */
 const look = (state: Look) =>
@@ -124,6 +131,7 @@ function Body() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "network">("idle");
   const [copied, setCopied] = useState(false);
+  const [form] = useState(readForm);
   const touched = useRef(false);
   const schema = useMemo(() => makeSchema(k.validation), [k.validation]);
   useReveal(root);
@@ -243,12 +251,12 @@ function Body() {
             <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: t.nav.contact }]} />
             <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
               <span data-in="" data-tag="" className="nc-keep nc-mono inline-flex items-center rounded-full px-3.5 py-2 text-[11px] font-medium uppercase text-white md:text-xs" style={{ background: ORANGE }}>{w.tag}</span>
-              <h1 data-in="" data-lead="" className="text-[15px] font-medium text-black/60 md:text-lg">{w.lead}</h1>
+              {form === "a" && <h1 data-in="" data-lead="" className="text-[15px] font-medium text-black/60 md:text-lg">{w.lead}</h1>}
             </div>
           </div>
 
           {/* The brief: one sentence, blanks and all */}
-          <form noValidate onSubmit={(e) => { e.preventDefault(); if (key) next(); else void send(); }} className="mt-9 md:mt-12">
+          {form !== "a" ? <BriefForm look={form} /> : <form noValidate onSubmit={(e) => { e.preventDefault(); if (key) next(); else void send(); }} className="mt-9 md:mt-12">
             <p className="nc-tight max-w-[21em] text-[clamp(1.75rem,5vw,4.9rem)] font-medium leading-[1.5]">
               {w.parts.map((part, i) => {
                 if ("mark" in part) return <span key={i} data-in="" data-w="" className="-ms-[0.05em] inline-block">{part.mark}</span>;
@@ -347,7 +355,7 @@ function Body() {
                 );
               })}
             </ol>
-          </form>
+          </form>}
         </div>
       </section>
 

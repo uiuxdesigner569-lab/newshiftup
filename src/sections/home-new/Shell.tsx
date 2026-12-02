@@ -15,7 +15,7 @@ let lastTheme: Theme | null = null;
 // True from the moment a page is left until the next one has mounted: that page starts under the paper veil.
 let arriving = false;
 
-export function Shell({ children, intro = false, reach = 0, scene = "home", accent, stat }: { children: ReactNode; intro?: boolean; reach?: number; scene?: Scene; accent?: string; stat?: string }) {
+export function Shell({ children, intro = false, reach = 0, scene = "home", accent, stat, after }: { children: ReactNode; intro?: boolean; reach?: number; scene?: Scene; accent?: string; stat?: string; after?: ReactNode }) {
   const root = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
@@ -132,6 +132,7 @@ export function Shell({ children, intro = false, reach = 0, scene = "home", acce
           </div>
           {reach > 0 ? <Reach n={reach} scene={scene} accent={accent} stat={stat} /> : <div className="h-28 md:h-32" />}
           <FooterNew />
+          {after}
         </main>
       </StageContext.Provider>
     </ThemeContext.Provider>
