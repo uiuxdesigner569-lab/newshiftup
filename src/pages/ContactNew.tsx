@@ -68,6 +68,8 @@ const PHONE = "+20 100 011 5851";
 
 // PREVIEW ONLY: which form is shown (a is the sentence), until one is chosen.
 function readForm(): FormLook {
+  const picked = (globalThis as { __ncPick?: Record<string, string> }).__ncPick?.form;
+  if (picked && (FORM_LOOKS as string[]).includes(picked)) return picked as FormLook;
   try { const v = localStorage.getItem("shiftup:form") as FormLook | null; if (v && FORM_LOOKS.includes(v)) return v; } catch { /* private mode */ }
   return "a";
 }

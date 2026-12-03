@@ -19,6 +19,8 @@ import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, us
 
 // PREVIEW ONLY: which of the four breaks before the next project is shown, until one is chosen.
 function readSep(): SepLook {
+  const picked = (globalThis as { __ncPick?: Record<string, string> }).__ncPick?.sep;
+  if (picked && (SEP_LOOKS as string[]).includes(picked)) return picked as SepLook;
   try { const v = localStorage.getItem("shiftup:sep") as SepLook | null; if (v && SEP_LOOKS.includes(v)) return v; } catch { /* private mode */ }
   return "a";
 }
