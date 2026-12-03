@@ -4,14 +4,15 @@ import { Link, useParams } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { Crumbs, Name, Shell } from "@/sections/home-new/Shell";
-import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { NextHold } from "@/sections/work/NextGate";
+import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
  * the introduction, a scene built around the project's one-line story, the challenge / approach / outcome,
  * every feature, the project file (a folder you open, with the project's pictures inside; a picture opens
- * large), how it was built, and the way on to the next project. A tab hangs from the bottom edge the whole
- * way with the project's name and where you are. On phones the strip stacks. Apart from the cover up top,
+ * large), how it was built, and the way on to the next project, which you press and hold to open. A tab
+ * hangs from the bottom edge the whole way with the project's name and where you are. On phones the strip stacks. Apart from the cover up top,
  * the project's pictures live only in that folder. Same content as the old project page (useCaseStudies,
  * t.caseStudyDetail, t.projectPage, t.projectDetail).
  */
@@ -69,7 +70,6 @@ function Spec({ title, items }: { title: string; items: ReactNode[] }) {
 
 function Body({ slug }: { slug?: string }) {
   const { t, isRTL, lang } = useI18n();
-  const c = useCopy();
   const d = t.caseStudyDetail;
   const pp = t.projectPage;
   const w = WORDS[lang === "ar" ? "ar" : "en"];
@@ -338,26 +338,8 @@ function Body({ slug }: { slug?: string }) {
             </ol>
           </section>
 
-          {/* 07 · Next project */}
-          <section data-panel="" className={`${panel} pb-24 lg:w-screen`}>
-            <Link href={to(`/case-studies/${next.slug}`)} data-cursor={c.open} className="group grid w-full cursor-pointer items-center gap-8 lg:grid-cols-[0.8fr_1fr] lg:gap-[4vw]">
-              <div>
-                <span data-hin="" className={eyebrow}><span className="h-1.5 w-1.5 rounded-full" style={{ background: ORANGE }} />{pp.nextProject}</span>
-                <p data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.7rem,6.2vw,6.4rem)] font-medium leading-[0.98]"><Name>{next.title}</Name></p>
-                <p data-hin="0.14" className="mt-4 max-w-[28rem] text-base leading-snug text-black/65 md:text-lg">{next.tagline}</p>
-                <p data-hin="0.2" className="nc-mono mt-4 text-[10px] uppercase text-black/45 md:text-[11px]">{next.services.slice(0, 3).join(" · ")}</p>
-                <span data-hin="0.26" className="nc-keep nc-mono mt-8 inline-flex h-11 items-center gap-3 rounded-full bg-black pe-1.5 ps-4 text-[11px] font-medium uppercase text-white">
-                  {pp.viewProject}
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1" style={{ background: ORANGE }}>→</span>
-                </span>
-              </div>
-              <div data-hin="0.1" className="overflow-hidden rounded-[24px] md:rounded-[30px]">
-                <span className="relative block aspect-[16/11] w-full lg:aspect-auto lg:h-[62vh]" style={{ background: next.brandColor }}>
-                  <img src={next.image} alt={next.title} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]" />
-                </span>
-              </div>
-            </Link>
-          </section>
+          {/* 07 · The break before the next project: press and hold to go on */}
+          <NextHold next={next} panel={panel} />
         </div>
       </div>
 
