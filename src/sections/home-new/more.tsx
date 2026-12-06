@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { PARTNERS, markFrame } from "@/sections/OurClientsSection";
-import { INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, SplitText, gsap, pad2, prefersReduced, to, useGSAP, useReveal } from "./shared";
+import { Go, GoMark, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, SplitText, gsap, pad2, prefersReduced, to, useGSAP, useReveal } from "./shared";
 
 /* ───────────────────────── Partners: two lines of giant names with the logos between them ───────────────────────── */
 
@@ -206,7 +206,7 @@ export function Services({ n = 2 }: { n?: number }) {
             <p className="max-w-[24rem] text-[15px] leading-snug text-black/70 md:text-base">{s.subtext}</p>
             <Link href={to("/services")} className="group mt-5 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
               {s.viewAll}
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+              <Go className="h-9 w-9 bg-white text-black" />
             </Link>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function Services({ n = 2 }: { n?: number }) {
                       <p className="mt-3 max-w-[26rem] text-sm leading-snug opacity-75 md:text-base">{it.desc}</p>
                       <div className="mt-4 flex flex-wrap items-center gap-1.5">
                         {it.tags.map((tag) => <span key={tag} className="nc-mono rounded-md border border-current px-2 py-1 text-[10px] uppercase opacity-60">{tag}</span>)}
-                        <Link href={to("/services")} tabIndex={on ? 0 : -1} className="nc-keep nc-mono pointer-events-auto ms-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[11px] font-medium uppercase text-white" style={{ background: ORANGE }}>{s.explore.replace("{name}", it.shortName)} <span className="rtl:-scale-x-100">→</span></Link>
+                        <Link href={to("/services")} tabIndex={on ? 0 : -1} className="nc-keep nc-mono pointer-events-auto ms-auto inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[11px] font-medium uppercase text-white" style={{ background: ORANGE }}>{s.explore.replace("{name}", it.shortName)} <GoMark /></Link>
                       </div>
                     </div>
                   </div>

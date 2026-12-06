@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { INK, ORANGE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { Go, INK, ORANGE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * The ten core services on a drum. The section holds its place on screen while you scroll, and the scroll
@@ -127,7 +127,7 @@ export function ServicesDrum() {
               <div className="col-span-2 mt-3 flex flex-wrap items-center gap-x-5 gap-y-4 md:mt-5 lg:mt-7">
                 <Link data-swap="" key={`c${active}`} href={to("/contact")} className="nc-keep group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full pe-1.5 ps-5 text-sm font-medium text-white" style={{ background: ORANGE }}>
                   {p.core.cta}
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ color: ORANGE }}>→</span>
+                  <Go className="h-9 w-9 bg-white" style={{ color: ORANGE }} />
                 </Link>
                 <div className="hidden items-center gap-3 md:flex">
                   <Key label={w.prev} onClick={() => go(active - 1)}>↑</Key>

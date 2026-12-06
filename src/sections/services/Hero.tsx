@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { Go, INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * How the Services page opens: mid-session. Four teammates are at work on the page in front of you. They
@@ -164,7 +164,7 @@ export function ServicesHero() {
             <span data-ripple="" aria-hidden="true" className="pointer-events-none invisible absolute inset-0 rounded-full border-2" style={{ borderColor: ORANGE }} />
             <Link href={to("/contact")} className="nc-keep group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full pe-1.5 ps-5 text-sm font-medium text-white" style={{ background: ORANGE }}>
               {c.start}
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+              <Go className="h-9 w-9 bg-white text-black" />
             </Link>
           </span>
           <button type="button" onClick={jump} className="inline-flex h-12 cursor-pointer items-center !rounded-full bg-black px-6 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.04]">{w.see}</button>

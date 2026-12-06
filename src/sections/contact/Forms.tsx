@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useI18n } from "@/i18n";
 import { submitContactForm } from "@/lib/contact";
-import { ORANGE, PURPLE, gsap, pad2, prefersReduced, useGSAP } from "@/sections/home-new/shared";
+import { Go, ORANGE, PURPLE, gsap, pad2, prefersReduced, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * Start a project with a plain form: four numbered, labelled fields (name, email, service, optional details).
@@ -103,7 +103,7 @@ function Tag({ need, b }: { need: boolean; b: Brief }) {
 }
 
 const INPUT = "w-full !rounded-none border-0 border-b-2 bg-transparent pb-2 pt-1 text-[clamp(1.3rem,2.2vw,1.9rem)] font-medium outline-none transition-colors duration-200 placeholder:text-black/25";
-const Arrow = ({ bg = ORANGE }: { bg?: string }) => <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100 md:h-10 md:w-10" style={{ background: bg }}>→</span>;
+const Arrow = ({ bg = ORANGE }: { bg?: string }) => <Go className="h-9 w-9 text-white md:h-10 md:w-10" style={{ background: bg }} />;
 
 function SendButton({ b, label, onClick, dark = false }: { b: Brief; label: string; onClick?: () => void; dark?: boolean }) {
   return (

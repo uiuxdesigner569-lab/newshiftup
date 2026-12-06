@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { Go, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * Who we build for, as four passes: one plain paper ticket per audience, told apart by a small dot and the
@@ -64,7 +64,7 @@ export function ServicesPasses() {
                   <div className="mt-auto pt-6">
                     <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
                       {a.ctaText}
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: tone.bg, color: tone.fg }}>→</span>
+                      <Go className="h-9 w-9" style={{ background: tone.bg, color: tone.fg }} />
                     </Link>
                   </div>
                 </div>

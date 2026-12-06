@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
-import { INK, ORANGE, PURPLE, YELLOW, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, useEntrance, useGSAP, Rise, SectionTag } from "./shared";
+import { GoMark, INK, ORANGE, PURPLE, YELLOW, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, useEntrance, useGSAP, Rise, SectionTag } from "./shared";
 
 /**
  * The opening of the page: the hero, then a pinned walk through the seven stages of
@@ -353,7 +353,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
 
   const ticks = Array.from({ length: 100 }, (_, i) => i);
   return (
-    <section ref={sectionRef} className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
+    <section ref={sectionRef} data-fly="" className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
       <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
         {/* Dial */}
         <div data-dial="" className="absolute inset-0">
@@ -452,7 +452,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
               <a href="#services" className="nc-mono group flex items-center gap-2 pb-1 text-[11px] uppercase text-black/45">
                 <span className="group-has-[[data-last='1']]:hidden">{c.upNext}</span>
                 <span className="hidden group-has-[[data-last='1']]:inline">{c.theEnd}</span>
-                <span className="rtl:-scale-x-100">→</span>
+                <GoMark />
                 <span ref={nextRef} data-last="0" className="text-black data-[last='1']:text-[#FF6B35]" />
               </a>
             </div>

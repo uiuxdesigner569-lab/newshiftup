@@ -5,7 +5,7 @@ import { Link } from "@/lib/router-compat";
 import { useCaseStudies, type CaseStudy } from "@/data/caseStudies";
 import { Name, Shell } from "@/sections/home-new/Shell";
 import { WorkRibbon } from "@/sections/work/Ribbon";
-import { ORANGE, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { Go, ORANGE, ScrollTrigger, gsap, pad2, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 if (typeof window !== "undefined") gsap.registerPlugin(Flip);
 
@@ -184,7 +184,7 @@ function Body() {
                     {study.category && <span className="nc-keep nc-mono absolute start-3 top-3 -translate-y-2 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-medium uppercase text-black opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100 md:text-[10px]">{terms[study.category] ?? study.category}</span>}
                     <span className="nc-keep nc-mono absolute bottom-3 start-3 flex h-9 translate-y-3 items-center gap-2 rounded-full bg-white pe-1.5 ps-3.5 text-[10px] font-medium uppercase text-black opacity-0 transition-[opacity,transform] duration-300 group-hover:translate-y-0 group-hover:opacity-100">
                       {w.explore}
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: ORANGE }}>{isRTL ? "↖" : "↗"}</span>
+                      <Go className="h-6 w-6 text-white" style={{ background: ORANGE }} />
                     </span>
                     <span className="nc-keep nc-mono absolute bottom-3 end-3 flex h-9 min-w-9 translate-y-3 items-center justify-center rounded-full bg-black px-2.5 text-[10px] font-medium text-white opacity-0 transition-[opacity,transform] delay-75 duration-300 group-hover:translate-y-0 group-hover:opacity-100"><span dir="ltr">{pad2(Number(study.num))}</span></span>
                   </div>

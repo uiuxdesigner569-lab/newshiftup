@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useI18n } from "@/i18n";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useGSAP } from "@gsap/react";
@@ -193,6 +193,15 @@ html[lang="ar"] .nc [data-word-pill]{padding-top:.14em;padding-bottom:.2em}
 /* Room inside each line's mask for what the letters hang outside their box: descenders below, a tight-tracked last letter to the side. */
 .nc .nc-line-mask{padding:.24em .12em;margin:-.24em -.12em}
 .nc .nc-sticker{transition:rotate .3s ease-out,scale .3s ease-out}
+/* The call-to-action arrow: the Shift key's block arrow laid on its side. On hover it shoots out ahead and a second one
+   slides in behind it. In a right-to-left page it is mirrored with scale, so the same translate runs the other way. */
+.nc .nc-go{position:relative;display:flex;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;border-radius:9999px}
+.nc .nc-go>svg{width:50%;height:50%;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+.nc .nc-go>svg+svg{position:absolute;transform:translateX(-170%)}
+.nc .group:hover .nc-go>svg:first-child,.nc .group:focus-visible .nc-go>svg:first-child{transform:translateX(170%)}
+.nc .group:hover .nc-go>svg+svg,.nc .group:focus-visible .nc-go>svg+svg{transform:none}
+.nc .nc-go-mark{display:inline-block;width:.95em;height:.95em;vertical-align:-.12em;flex-shrink:0}
+html[dir="rtl"] .nc .nc-go>svg,html[dir="rtl"] .nc .nc-go-mark,.nc [dir="rtl"] .nc-go>svg,.nc [dir="rtl"] .nc-go-mark{scale:-1 1}
 .nc .nc-sticker:hover{rotate:8deg;scale:1.08}
 @media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split,.nc [data-in]{visibility:visible}}
 `;
@@ -558,6 +567,18 @@ export function Intro({ onDone }: { onDone: (played: boolean) => void }) {
 /* ───────────────────────── Flying pointers ───────────────────────── */
 
 // Kept between pages, so the pointers carry on from where they were instead of jumping back.
+/** The Shift key's block arrow, pointing the way the page reads. */
+const GO_PATH = "M2.5 9.2h9.3V4.4L21.5 12l-9.7 7.6v-4.8H2.5Z";
+const GoSvg = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={GO_PATH} fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>;
+/** The round arrow button on every call to action. Size and colours come in through `className` and `style`. */
+export function Go({ className = "", style }: { className?: string; style?: CSSProperties }) {
+  return <span aria-hidden="true" className={`nc-go ${className}`} style={style}><GoSvg /><GoSvg /></span>;
+}
+/** The same arrow inline in a line of text. */
+export function GoMark({ className = "" }: { className?: string }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" className={`nc-go-mark ${className}`}><path d={GO_PATH} fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>;
+}
+
 let flock: Flyer[] | null = null;
 type Flyer = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; until: number; color: string; trail: number[]; speed: number; heading: number; roll: number };
 
@@ -598,24 +619,46 @@ export function Flyers() {
       const ch = (v: number) => Math.round(v + (to - v) * k);
       return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
     };
-    // A section that is busy on its own (marked `data-calm`) sends the darts away while it fills the screen.
-    let calm = false, checked = 0;
+    // The darts are guests, not residents. They fly only over a few marked places (`data-fly`: the home hero and
+    // the closing call to action), one short pass each time such a place comes into view, then they leave.
+    // The same place calls them back only after a rest. A busy section (`data-calm`) still sends them away.
+    const PASS = 6500, REST = 25000;
+    let on = false, zone: Element | null = null, passEnd = 0, checked = 0;
+    const lastPass = new WeakMap<Element, number>();
+    gsap.set(cv, { autoAlpha: 0 });
+    const show = (yes: boolean) => {
+      if (yes === on) return;
+      on = yes;
+      gsap.to(cv, { autoAlpha: yes ? 1 : 0, duration: yes ? 0.5 : 0.8, ease: "power2.out", overwrite: true });
+    };
+    // Each pass starts with the darts coming in from the sides, one from each.
+    const enter = (f: Flyer, i: number) => {
+      f.x = i ? w + 60 : -60; f.y = h * (0.2 + Math.random() * 0.45);
+      f.vx = i ? -220 : 220; f.vy = 0; f.until = 0; f.trail = [];
+    };
     const quiet = (now: number) => {
       if (now - checked < 250) return;
       checked = now;
+      const covers = (el: Element, part: number) => { const box = el.getBoundingClientRect(); return Math.min(box.bottom, h) - Math.max(box.top, 0) > h * part; };
+      let here: Element | null = null;
+      document.querySelectorAll("[data-fly]").forEach((el) => { if (!here && covers(el, 0.4)) here = el; });
       let busy = false;
-      document.querySelectorAll<HTMLElement>("[data-calm]").forEach((el) => {
-        const box = el.getBoundingClientRect();
-        if (Math.min(box.bottom, h) - Math.max(box.top, 0) > h * 0.3) busy = true;
-      });
-      if (busy === calm) return;
-      calm = busy;
-      gsap.to(cv, { autoAlpha: calm ? 0 : 1, duration: calm ? 0.35 : 0.7, ease: "power2.out", overwrite: true });
+      document.querySelectorAll("[data-calm]").forEach((el) => { if (covers(el, 0.3)) busy = true; });
+      if (here && here !== zone && !busy && now - (lastPass.get(here) ?? -1e9) > REST) {
+        lastPass.set(here, now);
+        passEnd = now + PASS;
+        flyers.forEach(enter);
+        show(true);
+      }
+      zone = here;
+      if (on && (now > passEnd || busy || !here)) show(false);
     };
     const frame = (_time: number, delta: number) => {
       if (document.hidden) return;
       const now = performance.now();
       quiet(now);
+      // Between passes nothing is drawn once the fade is done.
+      if (!on && Number(gsap.getProperty(cv, "opacity")) === 0) return;
       const dt = Math.min(0.05, delta / 1000);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);

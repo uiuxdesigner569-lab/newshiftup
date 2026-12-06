@@ -5,7 +5,7 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { Crumbs, Name, Shell } from "@/sections/home-new/Shell";
 import { NextHold } from "@/sections/work/NextGate";
-import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { Go, ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
@@ -18,8 +18,8 @@ import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, us
  */
 
 const WORDS = {
-  en: { challenge: "The challenge", caseHead: ["The problem,", "and how we solved it."], caseNote: "Every build starts as a problem someone lives with every day. Here is the one this project was filed for, and the fix that closed it.", issue: "Issue", open: "Open", solved: "Solved", problem: "The problem", fix: "How we solved it", result: "The result", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
-  ar: { challenge: "التحدّي", caseHead: ["المشكلة،", "وكيف حللناها."], caseNote: "كل مشروع يبدأ بمشكلة يعيشها صاحبها كل يوم. هذه المشكلة التي بدأ منها هذا المشروع، والحلّ الذي أغلقها.", issue: "مشكلة", open: "مفتوحة", solved: "تم الحل", problem: "المشكلة", fix: "كيف حللناها", result: "النتيجة", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
+  en: { challenge: "The challenge", caseHead: ["The problem,", "and how we solved it."], caseNote: "Every build starts as a problem someone lives with every day. Here is the one this project was filed for, and the fix that closed it.", issue: "Issue", open: "Open", solved: "Solved", problem: "The problem", fix: "How we solved it", result: "The result", sheet: "At a glance", sheetHead: ["The whole project,", "in one file."], sheetNote: "Who it was for, what kind of system it is, where it runs and what went into it.", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
+  ar: { challenge: "التحدّي", caseHead: ["المشكلة،", "وكيف حللناها."], caseNote: "كل مشروع يبدأ بمشكلة يعيشها صاحبها كل يوم. هذه المشكلة التي بدأ منها هذا المشروع، والحلّ الذي أغلقها.", issue: "مشكلة", open: "مفتوحة", solved: "تم الحل", problem: "المشكلة", fix: "كيف حللناها", result: "النتيجة", sheet: "المشروع في سطور", sheetHead: ["المشروع كلّه", "في ملف واحد."], sheetNote: "لمن بُني، ونوع النظام، وعلى أي منصات يعمل، وما الخدمات التي دخلت فيه.", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
 };
 
 /** A picture from the project file, opened large over the page. Arrow keys step through, Escape closes. */
@@ -199,7 +199,27 @@ function Body({ slug }: { slug?: string }) {
   const panel = "relative shrink-0 px-5 py-14 md:px-12 lg:flex lg:h-full lg:items-center lg:px-[4vw] lg:py-0 lg:pb-[84px] lg:pt-[92px]";
   const eyebrow = "nc-mono inline-flex items-center gap-2 rounded-full bg-black/[0.07] px-3 py-1.5 text-[10px] font-medium uppercase text-black md:text-[11px]";
   const pictures = study.gallery.slice(0, 4);
-  const PANELS = pictures.length ? 7 : 6;
+  // The project file, as the code that would describe it. Values stay in the page's language.
+  const term = (key?: string) => (key ? terms[key] ?? key : "");
+  const sheet: [string, string | string[]][] = [
+    ["client", study.client],
+    ["industry", term(study.industry)],
+    ["type", term(study.projectType)],
+    ["services", study.services],
+    ["year", study.year],
+  ].filter(([, v]) => (Array.isArray(v) ? v.length : v)) as [string, string | string[]][];
+  const lines: ReactNode[] = [<span key="o" className="text-white/60">{"{"}</span>];
+  const str = (v: string) => <span dir="auto" className="text-[#FFB100]">&quot;{v}&quot;</span>;
+  sheet.forEach(([k, v], i) => {
+    const comma = i < sheet.length - 1 ? <span className="text-white/40">,</span> : null;
+    const key = <><span className="text-[#b48cf0]">&quot;{k}&quot;</span><span className="text-white/40">: </span></>;
+    if (!Array.isArray(v)) { lines.push(<span key={k} className="ps-[2ch]">{key}{k === "year" ? <span style={{ color: ORANGE }}>{v}</span> : str(v)}{comma}</span>); return; }
+    lines.push(<span key={k} className="ps-[2ch]">{key}<span className="text-white/60">[</span></span>);
+    v.forEach((item, j) => lines.push(<span key={`${k}${j}`} className="ps-[4ch]">{str(item)}{j < v.length - 1 ? <span className="text-white/40">,</span> : null}</span>));
+    lines.push(<span key={`${k}]`} className="ps-[2ch]"><span className="text-white/60">]</span>{comma}</span>);
+  });
+  lines.push(<span key="c" className="text-white/60">{"}"}</span>);
+  const PANELS = pictures.length ? 8 : 7;
 
   return (
     <div ref={root}>
@@ -221,7 +241,7 @@ function Body({ slug }: { slug?: string }) {
                 <div className="mt-8 flex flex-wrap items-center gap-2.5">
                   <Link data-in="" data-cta="" href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
                     {d.startProject}
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
+                    <Go className="h-9 w-9 text-white" style={{ background: ORANGE }} />
                   </Link>
                   <Link data-in="" data-cta="" href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-black/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-black">{d.allCaseStudies}</Link>
                 </div>
@@ -313,10 +333,35 @@ function Body({ slug }: { slug?: string }) {
             </div>
           </section>
 
-          {/* 04 · Every feature */}
+          {/* 04 · At a glance: the project written out as its own project.json, typed in line by line */}
+          <section data-panel="" className={`${panel} lg:gap-[4vw]`}>
+            <div className="lg:w-[24vw] lg:shrink-0">
+              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">02</span>{w.sheet}</span>
+              <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.06]">{w.sheetHead.map((line, i) => <span key={line} className="block" style={i ? { color: PURPLE } : undefined}>{line}</span>)}</h2>
+              <p data-hin="0.16" className="mt-5 max-w-[22rem] text-[14px] leading-relaxed text-black/65 md:text-[15px]">{w.sheetNote}</p>
+            </div>
+            <div data-hin="0.1" className="nc-keep mt-8 overflow-hidden rounded-[24px] bg-[#0d0d0d] text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,.6)] lg:mt-0 lg:w-[40vw] lg:shrink-0" style={{ rotate: lean(1) }}>
+              <div dir="ltr" className="flex items-center gap-2 border-b border-white/10 px-5 py-3.5">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: ORANGE }} />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FFB100]" />
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: PURPLE }} />
+                <span className="nc-mono ms-3 rounded-md bg-white/10 px-2.5 py-1 text-[11px] text-white/80">{study.slug}/project.json</span>
+              </div>
+              <ol dir="ltr" className="nc-mono overflow-x-auto px-3 py-4 text-[12px] leading-[1.9] [scrollbar-width:none] md:px-5 md:py-5 md:text-[13.5px]">
+                {lines.map((line, i) => (
+                  <li key={i} data-hin={String(0.03 * i)} className="flex gap-4 whitespace-nowrap">
+                    <span className="w-[2.5ch] shrink-0 text-end text-white/25">{i + 1}</span>
+                    {line}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          {/* 05 · Every feature */}
           <section data-panel="" className={`${panel} lg:gap-[4vw]`}>
             <div className="lg:w-[27vw] lg:shrink-0">
-              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">02</span>{d.keyFeaturesEyebrow ?? pp.featuresTitle}</span>
+              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">03</span>{d.keyFeaturesEyebrow ?? pp.featuresTitle}</span>
               <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.featuresHeading.replace("{count}", String(features.length || study.services.length))}</h2>
             </div>
             <ul className="mt-7 hidden gap-x-[3vw] sm:grid sm:grid-cols-2 lg:mt-0 lg:w-[52vw] lg:shrink-0">
@@ -338,7 +383,7 @@ function Body({ slug }: { slug?: string }) {
             </ul>
           </section>
 
-          {/* 05 · The project file: a folder lying on the page. Open it and the project's pictures slide out; a picture opens large. */}
+          {/* 06 · The project file: a folder lying on the page. Open it and the project's pictures slide out; a picture opens large. */}
           {pictures.length > 0 && (
             <section data-panel="" className={`${panel} lg:w-screen`}>
               <div data-hin="" className="relative w-full [--ffl-hint-on:var(--nc-ink)] [--ffl-hint:color-mix(in_srgb,var(--nc-ink)_62%,transparent)] [--folder-h:600px] md:[--folder-h:680px] lg:-my-6 lg:h-[calc(100%+3rem)] lg:[--folder-h:100%]">
@@ -357,15 +402,15 @@ function Body({ slug }: { slug?: string }) {
                   height="var(--folder-h)"
                   onSheetClick={setBig}
                 />
-                <span className={`${eyebrow} pointer-events-none absolute start-0 top-0`}><span dir="ltr" className="text-black/45">03</span>{t.projectDetail.galleryEyebrow}</span>
+                <span className={`${eyebrow} pointer-events-none absolute start-0 top-0`}><span dir="ltr" className="text-black/45">04</span>{t.projectDetail.galleryEyebrow}</span>
               </div>
             </section>
           )}
 
-          {/* 06 · How it was built: six steps you climb, the last one the launch */}
+          {/* 07 · How it was built: six steps you climb, the last one the launch */}
           <section data-panel="" className={`${panel} lg:gap-[4vw]`}>
             <div className="lg:w-[25vw] lg:shrink-0">
-              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">04</span>{pp.engineeringTitle}</span>
+              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">05</span>{pp.engineeringTitle}</span>
               <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.processTitle}</h2>
               {stack.length > 0 && (
                 <div data-hin="0.14" className="mt-7 md:mt-9">
@@ -391,7 +436,7 @@ function Body({ slug }: { slug?: string }) {
             </ol>
           </section>
 
-          {/* 07 · The break before the next project: press and hold to go on */}
+          {/* 08 · The break before the next project: press and hold to go on */}
           <NextHold next={next} panel={panel} />
         </div>
       </div>

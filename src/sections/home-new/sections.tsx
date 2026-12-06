@@ -3,7 +3,7 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
-import { INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
+import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -289,7 +289,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
               <span dir="ltr" className="nc-mono shrink-0 text-[11px] font-medium text-black/50"><span className="text-black">{pad2(active + 1)}</span> / {pad2(n)}</span>
               <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-black/15"><span ref={meter} className="block h-full rounded-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} /></span>
               <Link href={to("/case-studies")} className="nc-mono group flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-[11px] font-medium uppercase text-black">
-                {c.allWork}<span className="transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">→</span>
+                {c.allWork}<GoMark className="transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
               </Link>
             </div>
             <div ref={caption} className="mt-1 flex min-h-[5.5rem] flex-col items-center gap-3 px-6 text-center" aria-live="polite">
@@ -334,7 +334,7 @@ export function Faq({ n = 7, askHref }: { n?: number; askHref?: string }) {
           <p data-reveal="" className="mt-5 max-w-[22rem] text-[15px] leading-snug text-black/70">{t.headings.faq.supporting}</p>
           <Link data-reveal="" href={askHref ?? to("/contact")} className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
             {c.ask}
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+            <Go className="h-9 w-9 bg-white text-black" />
           </Link>
         </div>
         <div data-reveal="kids" className="flex flex-col gap-1.5">
@@ -445,7 +445,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
   const tilt = (deg: number) => `${isRTL ? -deg : deg}deg`;
 
   return (
-    <section ref={root} id="reach" className="relative overflow-hidden bg-black px-6 pb-16 pt-28 text-white md:px-12 md:pb-24 md:pt-40">
+    <section ref={root} id="reach" data-fly="" className="relative overflow-hidden bg-black px-6 pb-16 pt-28 text-white md:px-12 md:pb-24 md:pt-40">
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[8%] aspect-square w-[150vw] -translate-x-1/2 rounded-full border border-white/[0.08] md:w-[78vw]" />
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
 
@@ -483,7 +483,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
               <p className="mt-3 max-w-[21rem] text-sm leading-relaxed text-black/65 md:text-[15px]">{sc.text}</p>
               <a href={`mailto:${email}`} className="group mt-6 flex cursor-pointer items-center justify-between gap-3 border-y border-black/15 py-3.5">
                 <span dir="ltr" className="nc-tight min-w-0 text-[16px] font-medium [overflow-wrap:anywhere] md:text-lg xl:text-xl">{email}</span>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
+                <Go className="h-10 w-10 text-white" style={{ background: ORANGE }} />
               </a>
               <div className="mt-5 flex flex-wrap gap-2.5">
                 <Link href={to("/contact")} className="inline-flex h-12 cursor-pointer items-center rounded-full bg-black px-6 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.04]">{c.start}</Link>
@@ -580,7 +580,7 @@ export function FooterNew() {
             <div className="mt-6 flex flex-wrap gap-2.5">
               <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-white pe-1.5 ps-5 text-sm font-medium text-black">
                 {t.nav.cta}
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100">→</span>
+                <Go className="h-9 w-9 bg-black text-white" />
               </Link>
               <Link href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
             </div>
@@ -609,7 +609,7 @@ export function FooterNew() {
                 <span className="block text-[11px] text-white/50">{c.custom}</span>
                 <span className="block text-sm font-medium">{c.start}</span>
               </span>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
+              <Go className="h-9 w-9 text-white" style={{ background: ORANGE }} />
             </Link>
             <div className="mt-4 flex flex-wrap gap-2">
               {SOCIALS.map(({ icon: Icon, href, label }) => (
