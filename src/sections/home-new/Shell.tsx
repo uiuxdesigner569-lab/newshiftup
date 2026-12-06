@@ -101,7 +101,7 @@ export function Shell({ children, intro = false, reach = 0, scene = "home", acce
     // Pages that bring their own sequence have neither of these, and GSAP warns about an empty target.
     const rise = gsap.utils.toArray<HTMLElement>(".nc-rise:not([data-own]) > span", root.current);
     const late = gsap.utils.toArray<HTMLElement>(".nc-late", root.current);
-    if (rise.length) gsap.fromTo(rise, { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.15, ease: "ncOut", stagger: 0.09, delay: 0.2 });
+    if (rise.length) gsap.fromTo(rise, { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1.15, ease: "ncOut", stagger: 0.09, delay: 0.2 });
     if (late.length) gsap.fromTo(late, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 1, ease: "ncOut", stagger: 0.07, delay: 0.4, clearProps: "transform" });
   }, { dependencies: [stage.ready], scope: root });
 

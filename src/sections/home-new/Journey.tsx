@@ -37,7 +37,8 @@ function Sticker({ fly, className, float, tilt = 0, children, viewBox }: { fly: 
 /** A drawing for one of the two big stickers: its box, lean, width classes and the SVG content. */
 export type StickerArt = { viewBox: string; tilt: number; size: string; art: React.ReactNode };
 // The two big stickers are sized from the window, so they fill the sides of the hero on any screen. On tablets they sit
-// higher, beside the headline, because the paragraph under it is as wide as the gap between them.
+// higher, beside the headline, because the paragraph under it is as wide as the gap between them. On phones
+// all of them gather in the band between the button and the dial.
 export const BIG = { start: "w-[clamp(104px,12vw,230px)]", end: "w-[clamp(98px,11vw,212px)]" };
 
 const EDGE = { strokeWidth: 6.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -114,13 +115,13 @@ function Stickers({ start, end }: { start?: StickerArt; end?: StickerArt }) {
       </svg>
 
       {/* The code tag, and a browser on localhost: what a developer looks at all day. */}
-      <Sticker fly="-1.2,-0.8" className={`start-[7%] top-[19%] max-md:hidden lg:top-[28%] ${(start ?? TAG).size}`} float="ncFloat 5.2s ease-in-out infinite alternate" tilt={(start ?? TAG).tilt} viewBox={(start ?? TAG).viewBox}>{(start ?? TAG).art}</Sticker>
-      <Sticker fly="1.3,-0.7" className={`end-[7%] top-[15%] max-md:hidden lg:top-[23%] ${(end ?? BROWSER).size}`} float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={(end ?? BROWSER).tilt} viewBox={(end ?? BROWSER).viewBox}>{(end ?? BROWSER).art}</Sticker>
+      <Sticker fly="-1.2,-0.8" className={`start-[7%] top-[19%] max-md:start-[4%] max-md:top-[max(51%,390px)] lg:top-[28%] ${(start ?? TAG).size}`} float="ncFloat 5.2s ease-in-out infinite alternate" tilt={(start ?? TAG).tilt} viewBox={(start ?? TAG).viewBox}>{(start ?? TAG).art}</Sticker>
+      <Sticker fly="1.3,-0.7" className={`end-[7%] top-[15%] max-md:end-[4%] max-md:top-[max(48%,370px)] lg:top-[23%] ${(end ?? BROWSER).size}`} float="ncFloat 6s -2s ease-in-out infinite alternate" tilt={(end ?? BROWSER).tilt} viewBox={(end ?? BROWSER).viewBox}>{(end ?? BROWSER).art}</Sticker>
 
       <Sticker fly="-1.4,0.3" className="start-[3.4%] top-[59%] w-[40px] max-md:top-[10%] md:w-[clamp(54px,4.8vw,92px)]" float="ncTwinkle 3.4s -1s ease-in-out infinite" viewBox="-10 -10 120 120">
         <path d={SPARK} fill={PURPLE} stroke={DEEP} strokeWidth="6" strokeLinejoin="round" />
       </Sticker>
-      <Sticker fly="-0.9,0.9" className="start-[16.8%] top-[61%] w-[clamp(96px,7.8vw,150px)] max-md:hidden" viewBox="-4 -4 108 108">
+      <Sticker fly="-0.9,0.9" className="start-[16.8%] top-[61%] w-[clamp(96px,7.8vw,150px)] max-md:start-[calc(50%-34px)] max-md:top-[max(61%,460px)] max-md:w-[68px]" viewBox="-4 -4 108 108">
         <circle cx="50" cy="50" r="48" fill={INK} />
         <circle cx="50" cy="50" r="41" fill="none" stroke="#fff" strokeWidth="1" opacity=".6" />
         <defs><path id="nc-seal" d="M50 50m-31 0a31 31 0 1 1 62 0a31 31 0 1 1 -62 0" /></defs>
@@ -322,7 +323,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
 
   // The opening sequence shows the real pill before the hero has arrived; its word rolls in when the frame fills.
   useEffect(() => {
-    const onFilled = () => { gsap.fromTo(sectionRef.current?.querySelectorAll("[data-pilltext] > span") ?? [], { yPercent: 112, y: 0 }, { yPercent: 0, duration: 0.7, ease: "ncOut", stagger: 0.05 }); };
+    const onFilled = () => { gsap.fromTo(sectionRef.current?.querySelectorAll("[data-pilltext] > span") ?? [], { yPercent: 125, y: 0 }, { yPercent: 0, duration: 0.7, ease: "ncOut", stagger: 0.05 }); };
     window.addEventListener("nc:intro-filled", onFilled);
     return () => window.removeEventListener("nc:intro-filled", onFilled);
   }, []);
@@ -334,12 +335,12 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
       tl.from("[data-intro='pill']", { scale: 0, duration: 0.75, ease: "back.out(1.8)" }, 0)
         .from("[data-intro='cap']", { scale: 0, duration: 0.6, ease: "back.out(2.2)" }, 0.15)
         .from("[data-dial]", { autoAlpha: 0, duration: 0.9, ease: "power1.out" }, 0)
-        .fromTo("[data-pilltext] > span", { yPercent: 112, y: 0 }, { ...rise, stagger: 0.05 }, 0.3);
+        .fromTo("[data-pilltext] > span", { yPercent: 125, y: 0 }, { ...rise, stagger: 0.05 }, 0.3);
     }
     const eyebrow = eyebrowRef.current;
     let stop = () => {};
     if (eyebrow) tl.set(eyebrow, { visibility: "visible" }, 0.05).call(() => { stop = scramble(eyebrow, c.eyebrow, 1.1); }, [], 0.05);
-    tl.fromTo("h1 .nc-rise:not([data-pilltext]) > span", { yPercent: 112, y: 0 }, { ...rise, stagger: 0.024 }, 0.25)
+    tl.fromTo("h1 .nc-rise:not([data-pilltext]) > span", { yPercent: 125, y: 0 }, { ...rise, stagger: 0.024 }, 0.25)
       .fromTo("[data-sub]", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut" }, 0.95)
       .fromTo("[data-pop]", { autoAlpha: 0, scale: 0, rotation: -28 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.8, ease: "back.out(2.1)", stagger: 0.13 }, 1.05)
       .set("[data-ticks]", { visibility: "visible" }, 0.55)

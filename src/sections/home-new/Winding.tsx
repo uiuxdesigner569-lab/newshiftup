@@ -5,7 +5,7 @@ import { ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, useGSAP 
 /**
  * How we work, on the idea of the old About page's winding road, drawn in the new style: one orange line
  * leaves the title, swings from side to side over the paper and switches each step's card on as it reaches it.
- * A small dart rides its tip.
+ * A small dart rides its tip. On phones the road winds down between the cards instead of across.
  */
 
 const TONES = [ORANGE, PURPLE, ORANGE, PURPLE];
@@ -82,16 +82,65 @@ export function Winding({ n = 4 }: { n?: number }) {
     };
   }, { scope: root, dependencies: [size.w, size.h, isRTL], revertOnUpdate: true });
 
-  // Phones: the road is a straight spine that fills as you go down.
+  // Phones: the same road, wound down the page. The cards sit in one column, every other one pushed to the
+  // far side, and the line swings across behind each card to stop in the gap beside the next one.
+  const mstage = useRef<HTMLDivElement>(null);
+  const [phone, setPhone] = useState<{ w: number; h: number; stops: { x: number; y: number }[] }>({ w: 0, h: 0, stops: [] });
+  useEffect(() => {
+    const el = mstage.current;
+    if (!el) return;
+    const read = () => {
+      const cards = [...el.querySelectorAll<HTMLElement>("[data-mcard]")];
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !cards.length) return;
+      const top = el.getBoundingClientRect().top;
+      // Even cards hug the start edge, so their stop is in the gap at the end side, and the other way round.
+      const gap = (i: number) => ((i % 2 === 0) !== isRTL ? w * 0.9 : w * 0.1);
+      const stops = cards.map((card, i) => { const r = card.getBoundingClientRect(); return { x: gap(i), y: r.top - top + Math.min(r.height / 2, 70) }; });
+      setPhone((old) => (old.w === w && old.h === h && old.stops.every((s, i) => Math.abs(s.y - stops[i].y) < 1) && old.stops.length === stops.length ? old : { w, h, stops }));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [isRTL, t]);
+  const md = phone.stops.length
+    ? (() => {
+        const st = phone.stops, f = (n: number) => n.toFixed(1);
+        let path = `M ${f(st[0].x)} 0 L ${f(st[0].x)} ${f(st[0].y)}`;
+        for (let i = 1; i < st.length; i++) {
+          const dy = (st[i].y - st[i - 1].y) * 0.62;
+          path += ` C ${f(st[i - 1].x)} ${f(st[i - 1].y + dy)}, ${f(st[i].x)} ${f(st[i].y - dy)}, ${f(st[i].x)} ${f(st[i].y)}`;
+        }
+        return `${path} L ${f(st[st.length - 1].x)} ${f(phone.h)}`;
+      })()
+    : "";
   useGSAP(() => {
-    const el = root.current;
-    const spine = el?.querySelector<HTMLElement>("[data-spine]");
-    if (!el || !spine || prefersReduced() || window.innerWidth >= 768) return;
-    const rows = gsap.utils.toArray<HTMLElement>("[data-row]", el);
-    rows.forEach((row) => { row.dataset.on = "0"; });
-    gsap.fromTo(spine, { scaleY: 0 }, { scaleY: 1, ease: "none", scrollTrigger: { trigger: spine.parentElement, start: "top 75%", end: "bottom 60%", scrub: 0.5, onUpdate: (self) => rows.forEach((row, i) => { row.dataset.on = self.progress >= i / rows.length - 0.01 ? "1" : "0"; }) } });
-    return () => rows.forEach((row) => { row.dataset.on = "1"; });
-  }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
+    const el = mstage.current;
+    const line = el?.querySelector<SVGPathElement>("[data-mroad]");
+    if (!el || !line || !phone.w || prefersReduced() || window.innerWidth >= 768) return;
+    const rider = el.querySelector<HTMLElement>("[data-mrider]");
+    const cards = gsap.utils.toArray<HTMLElement>("[data-mstop]", el);
+    const dots = gsap.utils.toArray<HTMLElement>("[data-mdot]", el);
+    const length = line.getTotalLength();
+    const reach = phone.stops.map((s) => {
+      let best = 0, gap = Infinity;
+      for (let k = 0; k <= 400; k++) { const pt = line.getPointAtLength((length * k) / 400), far = (pt.x - s.x) ** 2 + (pt.y - s.y) ** 2; if (far < gap) { gap = far; best = k / 400; } }
+      return best;
+    });
+    const paint = (k: number) => {
+      const here = length * k;
+      line.style.strokeDashoffset = String(length - here);
+      const a = line.getPointAtLength(here), ahead = line.getPointAtLength(Math.min(length, here + 3)), behind = line.getPointAtLength(Math.max(0, here - 3));
+      if (rider) gsap.set(rider, { x: a.x, y: a.y, rotation: (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI, autoAlpha: k > 0.004 && k < 0.99 ? 1 : 0 });
+      reach.forEach((mark, i) => { const on = k >= mark - 0.01 ? "1" : "0"; if (cards[i]) cards[i].dataset.on = on; if (dots[i]) dots[i].dataset.on = on; });
+    };
+    line.style.strokeDasharray = String(length);
+    const state = { k: 0 };
+    paint(0);
+    gsap.to(state, { k: 1, ease: "none", onUpdate: () => paint(state.k), scrollTrigger: { trigger: el, start: "top 70%", end: "bottom 75%", scrub: 0.6 } });
+    return () => { line.style.strokeDasharray = ""; line.style.strokeDashoffset = ""; [...cards, ...dots].forEach((node) => { node.dataset.on = "1"; }); };
+  }, { dependencies: [phone, isRTL], revertOnUpdate: true });
 
   return (
     <section ref={root} className="relative z-10 px-6 py-16 md:px-12 md:py-24">
@@ -136,17 +185,37 @@ export function Winding({ n = 4 }: { n?: number }) {
           ))}
         </div>
 
-        {/* Phones: the same four stops down one spine */}
-        <div className="relative mt-10 md:hidden">
-          <span aria-hidden="true" className="absolute bottom-0 start-[17px] top-0 w-[3px] rounded-full" style={{ background: "var(--nc-faint)" }} />
-          <span data-spine="" aria-hidden="true" className="absolute bottom-0 start-[17px] top-0 w-[3px] origin-top rounded-full" style={{ background: ORANGE }} />
-          <ol className="relative grid gap-9">
+        {/* Phones: the road winds down between the cards */}
+        <div ref={mstage} className="relative mt-10 md:hidden">
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" fill="none">
+            {md && (
+              <>
+                <path d={md} stroke="var(--nc-ring)" strokeWidth="2" strokeDasharray="1 9" strokeLinecap="round" />
+                <path data-mroad="" d={md} stroke={ORANGE} strokeWidth="3" strokeLinecap="round" />
+              </>
+            )}
+          </svg>
+          {phone.stops.map((st, i) => (
+            <span key={i} data-mdot="" data-on="1" aria-hidden="true" className="group absolute z-20" style={{ left: st.x - 17, top: st.y - 17 }}>
+              <span className="absolute inset-0 rounded-full opacity-25 transition-[scale,opacity] duration-700 group-data-[on=0]:scale-0 group-data-[on=1]:scale-[1.8]" style={{ background: TONES[i] }} />
+              <span dir="ltr" className="nc-keep nc-mono relative flex h-[34px] w-[34px] items-center justify-center rounded-full border-2 text-[10px] font-medium transition-colors duration-300 group-data-[on=0]:border-[var(--nc-ring)] group-data-[on=0]:bg-[var(--nc-paper)] group-data-[on=0]:text-[var(--nc-ink)] group-data-[on=1]:border-transparent group-data-[on=1]:bg-[var(--tone)] group-data-[on=1]:text-white" style={{ ["--tone" as string]: TONES[i] }}>{pad2(i + 1)}</span>
+            </span>
+          ))}
+          <div data-mrider="" aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 z-30 h-0 w-0">
+            <svg viewBox="0 0 30 22" className="absolute -left-[19px] -top-[9px] h-[18px] w-[25px] drop-shadow-[0_6px_5px_rgba(0,0,0,.3)]">
+              <path d="M30 11 0 0l7 11Z" fill="#8f5cc9" />
+              <path d="M30 11 0 22l7-11Z" fill={PURPLE} />
+              <path d="M30 11 7 11 0 22Z" fill="#4a2478" opacity=".55" />
+            </svg>
+          </div>
+          <ol className="relative z-10 flex flex-col gap-16 pb-6 pt-14">
             {p.steps.map((step, i) => (
-              <li key={i} data-row="" data-on="1" className="group flex gap-5">
-                <span dir="ltr" className="nc-keep nc-mono flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-medium transition-colors duration-300 group-data-[on=0]:border-[var(--nc-ring)] group-data-[on=0]:bg-[var(--nc-paper)] group-data-[on=0]:text-[var(--nc-ink)] group-data-[on=1]:border-transparent group-data-[on=1]:bg-[var(--tone)] group-data-[on=1]:text-white" style={{ ["--tone" as string]: TONES[i] }}>{pad2(i + 1)}</span>
-                <div className="transition-opacity duration-500 group-data-[on=0]:opacity-45">
-                  <h3 className="nc-tight text-[1.7rem] font-medium uppercase leading-[1.05]">{step.label}</h3>
-                  <p className="mt-3 max-w-[20rem] text-[15px] leading-snug text-black/70">{step.desc}</p>
+              <li key={i} data-mcard="" data-mstop="" data-on="1" className={`group w-[80%] ${i % 2 ? "ms-auto" : ""}`}>
+                <div className={`relative overflow-hidden rounded-[24px] bg-white p-5 shadow-[0_24px_40px_-28px_rgba(0,0,0,.45)] transition-[opacity,translate,scale,rotate] duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-data-[on=0]:scale-95 group-data-[on=0]:opacity-0 ${i % 2 ? "rotate-[1.5deg] group-data-[on=0]:translate-x-8 rtl:group-data-[on=0]:-translate-x-8" : "-rotate-[1.5deg] group-data-[on=0]:-translate-x-8 rtl:group-data-[on=0]:translate-x-8"}`}>
+                  <span aria-hidden="true" dir="ltr" className="nc-tight pointer-events-none absolute -bottom-4 end-2 text-[6.5rem] font-medium leading-none opacity-[0.07]">{pad2(i + 1)}</span>
+                  <span className="block h-1.5 w-10 rounded-full" style={{ background: TONES[i] }} />
+                  <h3 className="nc-tight mt-4 text-[1.65rem] font-medium uppercase leading-[1.05]">{step.label}</h3>
+                  <p className="relative mt-2.5 text-[14.5px] leading-snug text-black/70">{step.desc}</p>
                 </div>
               </li>
             ))}

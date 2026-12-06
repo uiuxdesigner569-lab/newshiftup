@@ -298,10 +298,10 @@ export const en = {
   // ── About page ───────────────────────────────────────────────────────────
   about: {
     wordmark: "about us",
-    breadcrumb: "Based worldwide, Digital Product Studio",
+    breadcrumb: "Based worldwide, Digital Product Company",
     marquee: [
       "Premium Digital Products",
-      "Since 2019",
+      "Since 2016",
       "50+ Products Shipped",
       "100% Client Success",
       "AI-Powered Innovation",
@@ -333,9 +333,9 @@ export const en = {
     },
     whoWeAre: {
       eyebrow: "Who We Are",
-      title: "A digital product studio built for real growth.",
+      title: "A digital product development company built for real growth.",
       copy1:
-        "Shift Up is a digital product studio that helps educators, startups, and companies replace outdated tools and disconnected processes with modern, scalable systems.",
+        "Shift Up is a digital product development company that helps educators, startups, and companies replace outdated tools and disconnected processes with modern, scalable systems.",
       copy2:
         "LMS platforms, websites, mobile apps, and ERP solutions, built around how our clients actually work.",
       tags: ["LMS", "Web", "Mobile", "ERP", "Design", "Automation"],
@@ -428,9 +428,9 @@ export const en = {
       button: "Take Your Project Higher",
     },
     cards: {
-      studio: "Studio",
-      digitalStudio: "Digital Studio",
-      since: "Since 2019",
+      studio: "Company",
+      digitalStudio: "Software Company",
+      since: "Since 2016",
       breadcrumb: "main / about us",
       products: "PRODUCTS",
       aiLabel: "AI",
@@ -624,7 +624,7 @@ export const en = {
     researchSub: "We never assume. We research, validate, and discover.",
     designEyebrow: "Design Process",
     quote: "The best products feel inevitable, not designed.",
-    quoteAttribution: "Shift Up Studio",
+    quoteAttribution: "The Shift Up team",
     developmentEyebrow: "Development",
     technologiesEyebrow: "Technologies Used",
     resultsEyebrow: "Results",

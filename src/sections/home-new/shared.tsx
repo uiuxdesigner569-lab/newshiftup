@@ -179,8 +179,8 @@ html.nc-has-cursor .nc input,html.nc-has-cursor .nc textarea{cursor:text!importa
 @keyframes ncPop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ncDraw{to{stroke-dashoffset:0}}
 @keyframes ncMarq{to{transform:translateX(-50%)}}
-.nc .nc-rise{display:inline-block;overflow:hidden;vertical-align:top;padding-block:.08em;margin-block:-.08em}
-.nc .nc-rise>span{display:inline-block;transform:translateY(112%)}
+.nc .nc-rise{display:inline-block;overflow:hidden;vertical-align:top;padding:.1em .12em;margin:-.1em -.12em}
+.nc .nc-rise>span{display:inline-block;transform:translateY(125%)}
 /* Arabic hangs dots and tails well below the line (the two dots of ي, the tail of م). The room for them is added to the
    rising word itself, so the mask grows with it and the word still clears the mask when it is parked below. */
 html[lang="ar"] .nc .nc-rise{margin-bottom:-.4em}
@@ -190,7 +190,8 @@ html[lang="ar"] .nc [data-word-pill]{padding-top:.14em;padding-bottom:.2em}
 .nc[data-ready="0"] [data-head],.nc[data-ready="0"] [data-foot],.nc [data-in]{visibility:hidden}
 .nc [data-reveal]{opacity:0}
 .nc .nc-split{visibility:hidden}
-.nc .nc-line-mask{padding-block:.16em;margin-block:-.16em}
+/* Room inside each line's mask for what the letters hang outside their box: descenders below, a tight-tracked last letter to the side. */
+.nc .nc-line-mask{padding:.24em .12em;margin:-.24em -.12em}
 .nc .nc-sticker{transition:rotate .3s ease-out,scale .3s ease-out}
 .nc .nc-sticker:hover{rotate:8deg;scale:1.08}
 @media (prefers-reduced-motion:reduce){.nc *{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.nc .nc-rise>span{transform:none}.nc .nc-late,.nc [data-reveal]{opacity:1}.nc .nc-split,.nc [data-in]{visibility:visible}}
@@ -297,7 +298,7 @@ export function Split({ as: Tag = "h2", className = "", children }: { as?: "h1" 
       autoSplit: true,
       onSplit: (self) => {
         gsap.set(el, { visibility: "visible" });
-        return gsap.from(self.lines, { yPercent: 118, duration: 1.15, ease: "ncOut", stagger: 0.1, scrollTrigger: { trigger: el, start: "top 90%", once: true } });
+        return gsap.from(self.lines, { yPercent: 135, duration: 1.15, ease: "ncOut", stagger: 0.1, scrollTrigger: { trigger: el, start: "top 90%", once: true } });
       },
     });
   }, { dependencies: [lang], revertOnUpdate: true });

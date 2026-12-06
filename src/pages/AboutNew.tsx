@@ -24,7 +24,7 @@ export function Body({ values, challenges, stats }: { values?: ReactNode; challe
   // Arrival: the two giant words rise and the year pops onto their shoulder. The three numbers bring their own entrance (HeroStats).
   useEntrance(root, (tl) => {
     tl.fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0)
-      .fromTo("[data-big] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.1, ease: "ncOut", stagger: 0.045 }, 0.1)
+      .fromTo("[data-big] .nc-rise > span", { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1.1, ease: "ncOut", stagger: 0.045 }, 0.1)
       .fromTo("[data-count]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2.4)" }, 0.8)
       .fromTo("[data-lede]", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.6);
   });
@@ -33,9 +33,10 @@ export function Body({ values, challenges, stats }: { values?: ReactNode; challe
     const el = root.current;
     if (!el || prefersReduced()) return;
     const dir = isRTL ? -1 : 1;
-    // Who we work with: each giant word slides in from the side as its row arrives.
+    // Who we work with: each giant word comes up and leans straight as its row arrives. It stays inside the
+    // page the whole way, so no letter is ever cut off at the edge.
     gsap.utils.toArray<HTMLElement>("[data-word]", el).forEach((word, i) => {
-      gsap.from(word, { xPercent: dir * -(18 + i * 8), opacity: 0.2, ease: "none", scrollTrigger: { trigger: word, start: "top 96%", end: "top 55%", scrub: 0.6 } });
+      gsap.from(word, { yPercent: 45, rotation: dir * (i % 2 ? -2.5 : 2.5), opacity: 0, transformOrigin: isRTL ? "100% 100%" : "0% 100%", ease: "none", scrollTrigger: { trigger: word, start: "top 98%", end: "top 72%", scrub: 0.6 } });
     });
   }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
 
@@ -71,7 +72,7 @@ export function Body({ values, challenges, stats }: { values?: ReactNode; challe
         <div className="mx-auto grid max-w-[1400px] gap-10 md:grid-cols-[1fr_1fr] md:gap-20">
           <div>
             <div data-reveal="side"><SectionTag n={1}>{a.whoWeAre.eyebrow}</SectionTag></div>
-            <Split className="nc-tight mt-6 text-[clamp(2.4rem,4.8vw,4.6rem)] font-normal leading-[1.02]">{a.whoWeAre.title}</Split>
+            <Split className={`nc-tight mt-6 font-normal leading-[1.02] ${isRTL ? "text-[clamp(2.2rem,3.9vw,3.8rem)]" : "text-[clamp(2.4rem,4.8vw,4.6rem)]"}`}>{a.whoWeAre.title}</Split>
           </div>
           <div className="md:pt-16">
             <p data-reveal="" className="text-xl font-medium leading-snug md:text-[1.7rem] md:leading-[1.25]">{a.whoWeAre.copy1}</p>

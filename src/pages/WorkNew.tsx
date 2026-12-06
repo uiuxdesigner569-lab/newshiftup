@@ -110,7 +110,7 @@ function Body() {
 
   // Arrival: the letters of the title rise on the opening stage.
   useEntrance(root, (tl) => {
-    tl.fromTo("[data-ribbon] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.2);
+    tl.fromTo("[data-ribbon] .nc-rise > span", { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.2);
   });
   // The shelf arrives when it scrolls in under the ribbon: the tool bar first, then the cards grow up from small.
   // The trigger stands alone; one attached to the timeline is set up a tick late and can be lost on a rebuild.
@@ -192,7 +192,7 @@ function Body() {
                 <div className="mt-3.5 flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     {/* A long name wraps instead of being cut with dots. Arabic gets a taller line, or the dots and tails under the name are cut by the swap mask. */}
-                    <h2 className="relative overflow-hidden text-[17px] font-medium md:text-[19px]">
+                    <h2 className="relative -mx-1.5 overflow-hidden px-1.5 text-[17px] font-medium md:text-[19px]">
                       <span className="block transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-full" style={{ lineHeight: nameLine }}><Name>{study.title}</Name></span>
                       <span aria-hidden="true" className="absolute inset-x-0 top-0 block translate-y-[110%] truncate transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-y-0" style={{ color: ORANGE, lineHeight: nameLine }}>{p.viewCaseStudy}</span>
                     </h2>

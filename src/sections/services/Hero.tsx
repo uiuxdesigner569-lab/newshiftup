@@ -118,7 +118,7 @@ export function ServicesHero() {
   useEntrance(root, (tl) => {
     delivered.current = false;
     tl.set("[data-chip]", { autoAlpha: 0, x: 0, y: 0 }, 0)
-      .fromTo("h1 .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.15)
+      .fromTo("h1 .nc-rise > span", { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.15)
       .fromTo("[data-dots]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.out" }, 0.2)
       .fromTo("[data-hv='copy']", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.12 }, 0.8)
       .call(() => { const el = stage.current; if (el) TEAM.forEach((m, i) => gsap.set(el.querySelector(`[data-cur='${m.id}']`), { x: el.offsetWidth * (el.offsetWidth < 700 ? Math.min(m.idle[0], 0.7) : m.idle[0]), y: el.offsetHeight * m.idle[1] })); }, undefined, 1)

@@ -394,11 +394,11 @@ const SCENES: Record<"en" | "ar", Record<Scene, SceneCopy>> = {
   },
   ar: {
     home: { a: [["فكرتك", 1], ["تبدأ", 0]], b: [["برسالة واحدة", 0]], card: "ابدأ مشروعك", text: "اكتب لنا ما تريد بناءه في سطور قليلة. نقرأ كل رسالة ونردّ خلال 24 ساعة.", label: "", unit: "" },
-    about: { a: [["عرفتَ", 0], ["من نحن.", 1]], b: [["لنتعرّف عليك.", 0]], card: "اعمل معنا", text: "أخبرنا بما تعمل عليه اليوم وما تحتاجه منه، ونريك كيف نبنيه لك.", label: "نبني منذ", unit: "وما زلنا نُطلق" },
-    services: { a: [["اختر", 0], ["خدمة،", 1]], b: [["أو اجمعها كلّها", 0]], card: "لست متأكدًا ممّا تحتاج؟", text: "اشرح لنا المشكلة بكلماتك، ونعود إليك بالتقنيات والخدمات المناسبة لها.", label: "خدمات أساسية", unit: "تحت سقف واحد" },
-    work: { a: [["مشروعك", 1], ["قد يكون", 0]], b: [["التالي هنا", 0]], card: "أضف مشروعك", text: "كل مشروع هنا بدأ برسالة قصيرة. أرسل رسالتك ونردّ خلال 24 ساعة.", label: "مشروعًا أطلقناه", unit: "والعدد يزيد" },
+    about: { a: [["أصبح لديك فكرة عن", 0], ["Shift Up،", 1]], b: [["والآن حان دورك", 0], ["لتعرّفنا بنفسك.", 1]], card: "اعمل معنا", text: "أخبرنا بما تعمل عليه اليوم وما تحتاجه منه، ونريك كيف نبنيه لك.", label: "نبني منذ", unit: "وما زلنا نُطلق" },
+    services: { a: [["ابدأ بتحديد", 0], ["احتياجاتك،", 1]], b: [["واختر الحلّ المناسب لك.", 0]], card: "لست متأكدًا ممّا تحتاج؟", text: "اشرح لنا المشكلة بكلماتك، ونعود إليك بالتقنيات والخدمات المناسبة لها.", label: "خدمات أساسية", unit: "تحت سقف واحد" },
+    work: { a: [["حان الوقت لنضيف", 0], ["مشروعك", 1]], b: [["إلى رحلتنا", 0]], card: "أضف مشروعك", text: "كل مشروع هنا بدأ برسالة قصيرة. أرسل رسالتك ونردّ خلال 24 ساعة.", label: "مشروعًا أطلقناه", unit: "والعدد يزيد" },
     project: { a: [["تريد", 0], ["شيئًا", 0]], b: [["مثل", 0], ["هذا؟", 1]], card: "ابنِ مشروعك", text: "أعجبك هذا المشروع؟ أخبرنا بما تفكّر فيه ونحدّد لك نسخة تُبنى على مقاس عملك.", label: "في هذا المشروع", unit: "تخصّصات وفريق واحد" },
-    contact: { a: [["تفضّل", 0], ["أن", 0]], b: [["نتحدّث", 1], ["مباشرة؟", 0]], card: "بدون نموذج", text: "راسلنا على واتساب أو بالبريد. يقرأ رسالتك شخص حقيقي ويردّ خلال يوم.", label: "", unit: "" },
+    contact: { a: [["ابدأ", 0], ["بالتحدّث معنا", 1]], b: [["عن مشروعك.", 0]], card: "بدون نموذج", text: "راسلنا على واتساب أو بالبريد. يقرأ رسالتك شخص حقيقي ويردّ خلال يوم.", label: "", unit: "" },
   },
 };
 // The big shape's colour and what is drawn on it.
@@ -432,13 +432,15 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
   const shape = { ...SHAPES[scene], ...(accent ? { color: accent } : null) };
   const projects = useCaseStudies().length;
   // The number on the small card: how fast we reply, or the fact that fits the page.
-  const fact = { home: "24", contact: "24", about: "2019", services: String(t.servicesPage.core.items.length), work: String(projects), project: stat ?? "5" }[scene];
+  const fact = { home: "24", contact: "24", about: "2016", services: String(t.servicesPage.core.items.length), work: String(projects), project: stat ?? "5" }[scene];
   const factLabel = sc.label || t.contact.info.responseLabel;
   const factUnit = sc.unit || c.hours;
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   useParallax(root);
   const email = t.footer.email;
+  // A long line steps down a size and stays clear of the big shape beside it.
+  const long = [...sc.a, ...sc.b].map(([w]) => w).join(" ").length > 30;
   // Cards lean the other way in a right-to-left layout.
   const tilt = (deg: number) => `${isRTL ? -deg : deg}deg`;
 
@@ -459,7 +461,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
         })}
 
         <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={n}>{c.touch}</SectionTag></div>
-        <h2 className="nc-tight relative z-20 mt-6 text-[clamp(2.6rem,6.2vw,5.6rem)] font-medium leading-[1.02]">
+        <h2 className={`nc-tight relative z-20 mt-6 font-medium leading-[1.02] md:max-w-[62%] ${long ? "text-[clamp(2.3rem,4.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.2vw,5.6rem)]"}`}>
           <span data-reveal="" className="block">
             {sc.a.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
           </span>
@@ -480,7 +482,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
               <h3 className="nc-tight mt-5 text-[2rem] font-medium leading-[1.05] md:text-[2.5rem]">{sc.card}</h3>
               <p className="mt-3 max-w-[21rem] text-sm leading-relaxed text-black/65 md:text-[15px]">{sc.text}</p>
               <a href={`mailto:${email}`} className="group mt-6 flex cursor-pointer items-center justify-between gap-3 border-y border-black/15 py-3.5">
-                <span dir="ltr" className="nc-tight truncate text-[17px] font-medium md:text-xl">{email}</span>
+                <span dir="ltr" className="nc-tight min-w-0 text-[16px] font-medium [overflow-wrap:anywhere] md:text-lg xl:text-xl">{email}</span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:-rotate-45 rtl:-scale-x-100" style={{ background: ORANGE }}>→</span>
               </a>
               <div className="mt-5 flex flex-wrap gap-2.5">
@@ -622,8 +624,8 @@ export function FooterNew() {
           <span>© {new Date().getFullYear()} {t.footer.rights}</span>
           <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
         </div>
-        {/* The wordmark, set on a curve and cropped by the card. */}
-        <svg aria-hidden="true" data-mark="" viewBox="0 0 1600 380" className="-mb-[7%] mt-6 block w-full" direction="ltr">
+        {/* The wordmark, set on a curve, whole: every letter sits inside the card. */}
+        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 350" className="mb-16 mt-6 block w-full md:mb-6" direction="ltr">
           <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
           <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
             <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>

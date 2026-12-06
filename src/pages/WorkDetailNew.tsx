@@ -9,7 +9,7 @@ import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, us
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
- * the introduction, a scene built around the project's one-line story, the challenge / approach / outcome,
+ * the introduction, a scene built around the project's one-line story, the challenge (the problem filed as an issue and the fix that closes it),
  * every feature, the project file (a folder you open, with the project's pictures inside; a picture opens
  * large), how it was built, and the way on to the next project, which you press and hold to open. A tab
  * hangs from the bottom edge the whole way with the project's name and where you are. On phones the strip stacks. Apart from the cover up top,
@@ -18,8 +18,8 @@ import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, us
  */
 
 const WORDS = {
-  en: { story: ["From problem", "to product."], storyNote: "Three moves took this project from a problem on paper to software people use every day.", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
-  ar: { story: ["من المشكلة", "إلى المنتج."], storyNote: "ثلاث خطوات نقلت هذا المشروع من مشكلة على الورق إلى برنامج يُستخدم كل يوم.", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
+  en: { challenge: "The challenge", caseHead: ["The problem,", "and how we solved it."], caseNote: "Every build starts as a problem someone lives with every day. Here is the one this project was filed for, and the fix that closed it.", issue: "Issue", open: "Open", solved: "Solved", problem: "The problem", fix: "How we solved it", result: "The result", brief: "The brief", colour: "Brand colour", built: "What it runs on", of: "of" },
+  ar: { challenge: "التحدّي", caseHead: ["المشكلة،", "وكيف حللناها."], caseNote: "كل مشروع يبدأ بمشكلة يعيشها صاحبها كل يوم. هذه المشكلة التي بدأ منها هذا المشروع، والحلّ الذي أغلقها.", issue: "مشكلة", open: "مفتوحة", solved: "تم الحل", problem: "المشكلة", fix: "كيف حللناها", result: "النتيجة", brief: "الفكرة", colour: "لون العلامة", built: "على ماذا يعمل", of: "من" },
 };
 
 /** A picture from the project file, opened large over the page. Arrow keys step through, Escape closes. */
@@ -100,6 +100,26 @@ function Body({ slug }: { slug?: string }) {
     }), { threshold: 0.12 });
     if (!reduced) pieces.forEach((piece) => io.observe(piece));
 
+    // The challenge: once the fix is in view, a spark runs down the wire, the issue flips to solved and gets stamped.
+    const fixCard = el.querySelector<HTMLElement>("[data-fix]");
+    const solve = () => gsap.timeline()
+      .fromTo("[data-spark]", { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power2.inOut" }, 0.5)
+      .to("[data-open]", { yPercent: -110, autoAlpha: 0, duration: 0.35, ease: "power2.in" }, 1.3)
+      .fromTo("[data-solved]", { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.45, ease: "back.out(2)" }, 1.45)
+      .fromTo("[data-stamp]", { autoAlpha: 0, scale: 1.9 }, { autoAlpha: 1, scale: 1, duration: 0.42, ease: "power4.in" }, 1.55)
+      .fromTo("[data-result]", { y: 0 }, { y: -6, duration: 0.18, yoyo: true, repeat: 1, ease: "power1.out" }, 2);
+    const fixIo = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      fixIo.disconnect();
+      solve();
+    }), { threshold: 0.6 });
+    if (fixCard && !reduced) fixIo.observe(fixCard);
+    else if (fixCard) {
+      gsap.set(["[data-solved]", "[data-stamp]"], { autoAlpha: 1 });
+      gsap.set("[data-open]", { autoAlpha: 0 });
+      gsap.set("[data-spark]", { "--p": 1 });
+    }
+
     const mm = gsap.matchMedia();
     mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
       const dir = isRTL ? 1 : -1;
@@ -149,14 +169,14 @@ function Body({ slug }: { slug?: string }) {
       hang(!!tween.scrollTrigger?.isActive);
       return () => { tween.scrollTrigger?.kill(); tween.kill(); gsap.set(strip, { clearProps: "transform" }); gsap.set(tab.current, { autoAlpha: 0 }); };
     });
-    return () => { io.disconnect(); mm.revert(); };
+    return () => { io.disconnect(); fixIo.disconnect(); mm.revert(); };
   }, { scope: root, dependencies: [slug, isRTL, lang], revertOnUpdate: true });
 
   // Arrival: the cover grows up from small, the name rises letter by letter, the spec lists follow, the tab comes up last.
   useEntrance(root, (tl) => {
     tl.fromTo("[data-crumb]", { autoAlpha: 0, x: isRTL ? 16 : -16 }, { autoAlpha: 1, x: 0, duration: 0.7, ease: "ncOut" }, 0)
       .fromTo("[data-cover]", { autoAlpha: 0, scale: 0.3, y: 140, rotation: isRTL ? -8 : 8, transformOrigin: "50% 100%" }, { autoAlpha: 1, scale: 1, y: 0, rotation: 0, duration: 1.3, ease: "ncOut" }, 0.1)
-      .fromTo("[data-title] .nc-rise > span", { yPercent: 112, y: 0 }, { yPercent: 0, duration: 1, ease: "ncOut", stagger: 0.03 }, 0.3)
+      .fromTo("[data-title] .nc-rise > span", { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1, ease: "ncOut", stagger: 0.03 }, 0.3)
       .fromTo("[data-lede]", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.75)
       .fromTo("[data-spec]", { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.1 }, 0.95)
       .fromTo("[data-cta]", { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: "back.out(2)", stagger: 0.08 }, 1.15)
@@ -175,11 +195,6 @@ function Body({ slug }: { slug?: string }) {
   const next = all[(idx + 1) % all.length];
   const stack = study.stack ?? [];
   const features = study.features ?? [];
-  const story = [
-    { title: d.challenge, body: study.challenge, tone: "bg-white text-black" },
-    { title: d.approach, body: study.solution, tone: "nc-keep bg-black text-white" },
-    { title: d.outcome, body: study.outcome, tone: "nc-keep text-white" },
-  ];
   const lean = (deg: number) => `${isRTL ? -deg : deg}deg`;
   const panel = "relative shrink-0 px-5 py-14 md:px-12 lg:flex lg:h-full lg:items-center lg:px-[4vw] lg:py-0 lg:pb-[84px] lg:pt-[92px]";
   const eyebrow = "nc-mono inline-flex items-center gap-2 rounded-full bg-black/[0.07] px-3 py-1.5 text-[10px] font-medium uppercase text-black md:text-[11px]";
@@ -212,9 +227,9 @@ function Body({ slug }: { slug?: string }) {
                 </div>
                 <p data-in="" data-lede="" className="nc-mono mt-5 text-[10px] uppercase text-black/45 md:text-[11px]">{study.client} · <span dir="ltr">{study.year}</span>{study.category ? ` · ${terms[study.category] ?? study.category}` : ""}</p>
               </div>
-              <div className="relative">
-                <div data-in="" data-cover="">
-                  <figure className="relative aspect-[16/11] w-full overflow-hidden rounded-[24px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" style={{ background: study.brandColor }}>
+              <div className="relative max-lg:order-first max-lg:mt-2">
+                <div data-in="" data-cover="" className="max-lg:-rotate-2">
+                  <figure className="relative aspect-[4/5] w-full overflow-hidden rounded-[28px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] sm:aspect-[16/11] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" style={{ background: study.brandColor }}>
                     <img src={study.image} alt={study.title} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
                   </figure>
                 </div>
@@ -232,6 +247,11 @@ function Body({ slug }: { slug?: string }) {
             <div className="relative z-10 mx-auto max-w-[44rem] text-center">
               <span data-hin="" className={eyebrow}><span className="h-1.5 w-1.5 rounded-full" style={{ background: ORANGE }} />{w.brief}</span>
               <p data-hin="0.08" className="nc-tight mt-6 text-[clamp(1.9rem,3.5vw,3.5rem)] font-medium leading-[1.08]">{study.tagline}</p>
+              <ul className="mt-9 flex flex-wrap justify-center gap-2.5 lg:hidden">
+                {study.services.slice(0, 6).map((service, i) => (
+                  <li key={service} data-hin={String(0.05 * i)} className="nc-keep nc-mono flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[10px] font-medium uppercase text-white shadow-[0_14px_24px_-12px_rgba(0,0,0,.5)]" style={{ background: [PURPLE, "#0a0a0a", ORANGE][i % 3], rotate: lean([5, -6, 4, -4, 6, -5][i]) }}><span className="h-1.5 w-1.5 rounded-full bg-white" />{service}</li>
+                ))}
+              </ul>
               <p data-hin="0.16" className="nc-mono mt-6 text-[10px] uppercase text-black/50 md:text-[11px]">{study.client}{study.industry ? ` · ${terms[study.industry] ?? study.industry}` : ""}{study.projectType ? ` · ${terms[study.projectType] ?? study.projectType}` : ""}</p>
             </div>
             {study.services.slice(0, 6).map((service, i) => (
@@ -248,24 +268,48 @@ function Body({ slug }: { slug?: string }) {
             </div>
           </section>
 
-          {/* 03 · Challenge, approach, outcome */}
-          <section data-panel="" className={`${panel} lg:gap-[3vw]`}>
-            <div className="lg:w-[24vw] lg:shrink-0">
-              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">01</span>{d.overviewEyebrow}</span>
-              <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.2rem,3.8vw,3.9rem)] font-medium leading-[1.02]">{w.story.map((line) => <span key={line} className="block">{line}</span>)}</h2>
-              <p data-hin="0.16" className="mt-5 max-w-[22rem] text-[14px] leading-relaxed text-black/65 md:text-[15px]">{w.storyNote}</p>
+          {/* 03 · The challenge: the problem filed as an open issue, a wire to the fix, and the issue stamped solved. */}
+          <section data-panel="" data-case="" className={`${panel} max-lg:overflow-x-clip lg:gap-[3.4vw]`}>
+            <div className="lg:w-[23vw] lg:shrink-0">
+              <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">01</span>{w.challenge}</span>
+              <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.2rem,3.8vw,3.9rem)] font-medium leading-[1.06]">{w.caseHead.map((line, i) => <span key={line} className="block" style={i ? { color: ORANGE } : undefined}>{line}</span>)}</h2>
+              <p data-hin="0.16" className="mt-5 max-w-[22rem] text-[14px] leading-relaxed text-black/65 md:text-[15px]">{w.caseNote}</p>
             </div>
-            <div className="mt-8 flex flex-col gap-4 lg:mt-0 lg:flex-row lg:items-start lg:gap-[1.4vw]">
-              {story.map((item, i) => (
-                <article key={item.title} data-hin={String(i * 0.08)} className={`flex flex-col rounded-[26px] p-6 shadow-[0_30px_60px_-36px_rgba(0,0,0,.35)] md:p-8 lg:min-h-[52vh] lg:w-[25vw] ${item.tone} ${["lg:mt-0", "lg:mt-[7vh]", "lg:mt-[14vh]"][i]}`} style={i === 2 ? { background: PURPLE } : undefined}>
-                  <p className="flex items-center justify-between">
-                    <span className="nc-mono text-[10px] font-medium uppercase opacity-60 md:text-[11px]">{item.title}</span>
-                    <span dir="ltr" className="nc-tight text-[2.6rem] font-medium leading-none opacity-25 md:text-[3.4rem]">{pad2(i + 1)}</span>
+            <div className="mt-10 flex flex-col items-stretch lg:mt-0 lg:flex-row lg:items-center">
+              {/* The issue, as it was filed */}
+              <article data-hin="" className="relative rounded-[26px] bg-white p-6 text-black shadow-[0_30px_60px_-34px_rgba(0,0,0,.35)] md:p-8 lg:w-[29vw]" style={{ rotate: lean(-1.5) }}>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="nc-mono text-[10px] font-medium uppercase text-black/50 md:text-[11px]">{w.issue} <span dir="ltr">#{pad2(Number(study.num))}</span></span>
+                  <span className="nc-keep nc-mono grid h-9 overflow-hidden rounded-full text-[10px] font-medium uppercase text-white md:text-[11px]">
+                    <span data-open="" className="col-start-1 row-start-1 flex items-center gap-2 px-4" style={{ background: ORANGE }}><span className="h-1.5 w-1.5 rounded-full bg-white" />{w.open}</span>
+                    <span data-solved="" className="col-start-1 row-start-1 flex items-center gap-2 px-4 opacity-0" style={{ background: PURPLE }}><span className="h-1.5 w-1.5 rounded-full bg-white" />{w.solved}</span>
+                  </span>
+                </div>
+                <p className="nc-mono mt-8 text-[10px] font-medium uppercase text-black/45 md:text-[11px]">{w.problem}</p>
+                <p className="nc-tight mt-3 text-[1.25rem] font-medium leading-[1.45] md:text-[1.5rem]">{study.challenge}</p>
+                <span data-stamp="" aria-hidden="true" className="nc-keep nc-mono pointer-events-none absolute -bottom-5 end-5 flex h-12 items-center rounded-[12px] border-[3px] px-4 text-[13px] font-semibold uppercase opacity-0 md:end-8 md:h-14 md:text-[15px]" style={{ borderColor: PURPLE, color: PURPLE, background: "color-mix(in srgb, #fff 88%, transparent)", rotate: lean(-9) }}>{w.solved}</span>
+              </article>
+              {/* The wire: a spark runs along it from the problem to the fix */}
+              <span aria-hidden="true" className="relative mx-auto block h-16 w-px lg:mx-0 lg:h-px lg:w-[5vw] lg:shrink-0">
+                <span className="absolute inset-0 border-s-2 border-dashed lg:border-s-0 lg:border-t-2" style={{ borderColor: "var(--nc-ring)" }} />
+                <span data-spark="" className="absolute -ms-[5px] -mt-[5px] h-[12px] w-[12px] rounded-full max-lg:start-1/2 max-lg:top-[calc(var(--p,0)*100%)] lg:top-0 lg:start-[calc(var(--p,0)*100%)]" style={{ background: ORANGE, boxShadow: `0 0 0 6px color-mix(in srgb, ${ORANGE} 22%, transparent)` }} />
+              </span>
+              {/* The fix, and what it changed */}
+              <div className="relative lg:w-[29vw]">
+                <article data-hin="0.1" data-fix="" className="nc-keep relative rounded-[26px] bg-black p-6 text-white shadow-[0_30px_60px_-30px_rgba(0,0,0,.55)] md:p-8" style={{ rotate: lean(1.2) }}>
+                  <p className="flex items-center justify-between gap-3">
+                    <span className="nc-mono text-[10px] font-medium uppercase text-white/55 md:text-[11px]">{w.fix}</span>
+                    <span dir="ltr" className="nc-tight text-[2.4rem] font-medium leading-none opacity-25 md:text-[3rem]">{pad2(Number(study.num))}</span>
                   </p>
-                  <h3 className="nc-tight mt-8 text-2xl font-medium leading-tight md:text-[1.9rem] lg:mt-auto">{item.title}</h3>
-                  <p className="mt-3 text-[14px] leading-relaxed opacity-75 md:text-[15px]">{item.body}</p>
+                  <p className="nc-tight mt-6 text-[1.25rem] font-medium leading-[1.45] md:text-[1.5rem]">{study.solution}</p>
                 </article>
-              ))}
+                {study.outcome && (
+                  <div data-hin="0.2" data-result="" className="nc-keep relative z-10 -mt-3 me-4 ms-8 rounded-[20px] p-5 text-black shadow-[0_24px_40px_-24px_rgba(0,0,0,.45)] md:ms-12" style={{ background: "#FFB100", rotate: lean(-1.5) }}>
+                    <p className="nc-mono text-[10px] font-medium uppercase text-black/60 md:text-[11px]">{w.result}</p>
+                    <p className="mt-1.5 text-[14px] font-medium leading-relaxed md:text-[15px]">{study.outcome}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </section>
 
@@ -275,10 +319,19 @@ function Body({ slug }: { slug?: string }) {
               <span data-hin="" className={eyebrow}><span dir="ltr" className="text-black/45">02</span>{d.keyFeaturesEyebrow ?? pp.featuresTitle}</span>
               <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.03]">{pp.featuresHeading.replace("{count}", String(features.length || study.services.length))}</h2>
             </div>
-            <ul className="mt-7 grid gap-x-[3vw] sm:grid-cols-2 lg:mt-0 lg:w-[52vw] lg:shrink-0">
+            <ul className="mt-7 hidden gap-x-[3vw] sm:grid sm:grid-cols-2 lg:mt-0 lg:w-[52vw] lg:shrink-0">
               {(features.length ? features : study.services).map((feature, i) => (
                 <li key={feature} data-hin={String(0.04 * i)} className="flex items-baseline gap-4 border-t py-3 text-[14px] font-medium leading-snug md:py-3.5 md:text-[16px]" style={{ borderColor: "var(--nc-hair)" }}>
                   <span dir="ltr" className="nc-mono text-[10px] text-black/40">{pad2(i + 1)}</span>
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            {/* Phones: every feature as a chip, black, white and outlined in turn, thrown loosely together */}
+            <ul className="mt-8 flex flex-wrap gap-2 sm:hidden">
+              {(features.length ? features : study.services).map((feature, i) => (
+                <li key={feature} data-hin={String(0.03 * i)} className={`flex items-center gap-2.5 rounded-[18px] px-4 py-3 text-[14px] font-medium leading-snug ${["nc-keep bg-black text-white", "bg-white shadow-[0_14px_24px_-16px_rgba(0,0,0,.35)]", "border border-[var(--nc-ring)]"][i % 3]}`} style={{ rotate: lean([-1.5, 1, 0, 1.5, -1, 0.5][i % 6]) }}>
+                  <span dir="ltr" className="nc-mono text-[10px] opacity-50">{pad2(i + 1)}</span>
                   {feature}
                 </li>
               ))}
@@ -323,15 +376,15 @@ function Body({ slug }: { slug?: string }) {
                 </div>
               )}
             </div>
-            <ol className="mt-8 flex flex-col gap-3 lg:mt-0 lg:h-[64vh] lg:shrink-0 lg:flex-row lg:items-end lg:gap-[0.9vw]">
+            <ol className="-mx-5 mt-8 flex snap-x snap-mandatory items-end gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 [scrollbar-width:none] md:-mx-12 md:scroll-px-12 md:px-12 lg:mx-0 lg:mt-0 lg:h-[64vh] lg:shrink-0 lg:snap-none lg:gap-[0.9vw] lg:overflow-visible lg:px-0 lg:pb-0">
               {pp.process.map((step, i) => {
                 const last = i === pp.process.length - 1;
                 return (
-                  <li key={step.label} data-hin={String(0.07 * i)} className={`relative flex flex-col overflow-hidden rounded-[22px] p-5 md:p-6 lg:h-[var(--rise)] lg:w-[15vw] lg:rounded-[26px] ${last ? "nc-keep text-black" : "bg-black/[0.06]"}`} style={{ "--rise": `${34 + i * 6}vh`, ...(last ? { background: ORANGE } : null) } as CSSProperties}>
+                  <li key={step.label} data-hin={String(0.07 * i)} className={`relative flex w-[68vw] max-w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-[22px] p-5 max-lg:h-[var(--mrise)] md:p-6 lg:h-[var(--rise)] lg:w-[15vw] lg:max-w-none lg:rounded-[26px] ${last ? "nc-keep text-black" : "bg-black/[0.06]"}`} style={{ "--rise": `${34 + i * 6}vh`, "--mrise": `${250 + i * 28}px`, ...(last ? { background: ORANGE } : null) } as CSSProperties}>
                     <span dir="ltr" className="nc-keep nc-mono flex h-10 w-10 items-center justify-center rounded-full bg-black text-[11px] font-medium text-white">{pad2(i + 1)}</span>
                     <h3 className="nc-tight mt-4 text-xl font-medium leading-tight md:text-2xl">{step.label}</h3>
                     <p className={`mt-2 text-[13px] leading-relaxed md:text-sm ${last ? "text-black/75" : "text-black/65"}`}>{step.body}</p>
-                    <span aria-hidden="true" dir="ltr" className="nc-tight pointer-events-none mt-auto hidden pt-4 text-[clamp(3.4rem,6vw,6.5rem)] font-medium leading-[0.78] opacity-[0.12] lg:block">{pad2(i + 1)}</span>
+                    <span aria-hidden="true" dir="ltr" className="nc-tight pointer-events-none mt-auto block pt-4 text-[clamp(3.4rem,6vw,6.5rem)] font-medium leading-[0.78] opacity-[0.12]">{pad2(i + 1)}</span>
                   </li>
                 );
               })}
