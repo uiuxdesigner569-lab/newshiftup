@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { Go, INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * How the Services page opens: mid-session. Four teammates are at work on the page in front of you. They
@@ -162,10 +163,7 @@ export function ServicesHero() {
         <div data-in="" data-hv="copy" className="mt-7 flex flex-wrap justify-center gap-2.5">
           <span data-go="" className="relative inline-block">
             <span data-ripple="" aria-hidden="true" className="pointer-events-none invisible absolute inset-0 rounded-full border-2" style={{ borderColor: ORANGE }} />
-            <Link href={to("/contact")} className="nc-keep group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full pe-1.5 ps-5 text-sm font-medium text-white" style={{ background: ORANGE }}>
-              {c.start}
-              <Go className="h-9 w-9 bg-white text-black" />
-            </Link>
+            <Cta href={to("/contact")} tone="orange" accent="#fff" accentInk={INK}>{c.start}</Cta>
           </span>
           <button type="button" onClick={jump} className="inline-flex h-12 cursor-pointer items-center !rounded-full bg-black px-6 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.04]">{w.see}</button>
         </div>

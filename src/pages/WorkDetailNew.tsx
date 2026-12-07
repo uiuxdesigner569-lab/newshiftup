@@ -5,7 +5,8 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { Crumbs, Name, Shell } from "@/sections/home-new/Shell";
 import { NextHold } from "@/sections/work/NextGate";
-import { Go, ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
@@ -239,10 +240,7 @@ function Body({ slug }: { slug?: string }) {
                   {stack.length > 0 && <Spec title={d.stackLabel} items={stack.slice(0, 5).map((item) => <span key={item.name} dir="ltr">{item.name}</span>)} />}
                 </div>
                 <div className="mt-8 flex flex-wrap items-center gap-2.5">
-                  <Link data-in="" data-cta="" href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
-                    {d.startProject}
-                    <Go className="h-9 w-9 text-white" style={{ background: ORANGE }} />
-                  </Link>
+                  <Cta data-in="" data-cta="" href={to("/contact")}>{d.startProject}</Cta>
                   <Link data-in="" data-cta="" href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-black/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-black">{d.allCaseStudies}</Link>
                 </div>
                 <p data-in="" data-lede="" className="nc-mono mt-5 text-[10px] uppercase text-black/45 md:text-[11px]">{study.client} · <span dir="ltr">{study.year}</span>{study.category ? ` · ${terms[study.category] ?? study.category}` : ""}</p>

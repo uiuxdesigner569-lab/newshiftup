@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
-import { Link } from "@/lib/router-compat";
-import { Go, GoMark, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * Who we build for, as four passes: one plain paper ticket per audience, told apart by a small dot and the
- * colour of its tear-off stub, the button, orange and purple in a checker. Each slides in from its own side and lifts a little
+ * colour of its button's arrow, orange and purple in a checker. Each slides in from its own side and lifts a little
  * when you point at it.
  */
 
@@ -15,95 +15,12 @@ const WORDS = {
   ar: { who: "لمن نبني", title: ["لمن", "نبني؟"], note: "تذكرة لكل نوع من العملاء", pass: "تذكرة", admit: "تذكرة دخول" },
 };
 
-// PREVIEW ONLY: which button is shown (a is the tear-off stub), until one is chosen.
-type Look = "a" | "e" | "f" | "g" | "h";
-const LOOKS: Look[] = ["a", "e", "f", "g", "h"];
-function readLook(): Look {
-  const picked = (globalThis as { __ncPick?: Record<string, string> }).__ncPick?.cta;
-  return picked && (LOOKS as string[]).includes(picked) ? (picked as Look) : "a";
-}
-const INKY = "#0a0a0a";
-
-/** Four more ways the pass's button could look: a sticker, a fill that wipes in, a scribbled underline, a marquee. */
-function PassCta({ look, tone, text }: { look: Exclude<Look, "a">; tone: { bg: string; fg: string }; text: string }) {
-  const { isRTL } = useI18n();
-  const ref = useRef<HTMLAnchorElement>(null);
-  const loop = useRef<gsap.core.Tween | null>(null);
-  const dir = isRTL ? -1 : 1;
-
-  useGSAP(() => {
-    const el = ref.current;
-    if (!el || look !== "h" || prefersReduced()) return;
-    loop.current = gsap.to(el.querySelector("[data-track]"), { xPercent: -50 * dir, duration: 7, ease: "none", repeat: -1, paused: true });
-  }, { scope: ref, dependencies: [look, isRTL] });
-
-  const hover = (on: boolean) => {
-    const el = ref.current;
-    if (!el || prefersReduced()) return;
-    if (look === "e") gsap.to(el, { rotation: on ? 0 : dir * -2.5, x: on ? dir * 4 : 0, y: on ? 4 : 0, boxShadow: on ? `${dir * 2}px 2px 0 0 ${INKY}` : `${dir * 6}px 6px 0 0 ${INKY}`, duration: on ? 0.25 : 0.5, ease: on ? "power3.out" : "back.out(2.5)", overwrite: true });
-    if (look === "f") {
-      gsap.to(el.querySelector("[data-fill]"), { scaleX: on ? 1 : 0, duration: on ? 0.55 : 0.4, ease: on ? "power3.out" : "power2.in", overwrite: true });
-      gsap.to(el.querySelector("[data-word]"), { color: on ? tone.fg : "inherit", duration: 0.3, overwrite: true });
-    }
-    if (look === "g" && on) {
-      const path = el.querySelector<SVGPathElement>("[data-scribble]");
-      if (path) { const len = path.getTotalLength(); gsap.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut", overwrite: true }); }
-    }
-    if (look === "h") { if (on) loop.current?.play(); else loop.current?.pause(); }
-  };
-  const events = { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onFocus: () => hover(true), onBlur: () => hover(false) };
-
-  if (look === "e") return (
-    // A sticker slapped on the pass: thick outline, hard shadow, a tilt. Pointing at it presses it flat.
-    <Link ref={ref} href={to("/contact")} {...events} className="nc-keep group inline-flex h-[60px] cursor-pointer items-center gap-3 rounded-[16px] border-[2.5px] px-6 text-[17px] font-semibold md:h-[64px] md:text-[18px]" style={{ background: tone.bg, color: tone.fg, borderColor: INKY, boxShadow: `${dir * 6}px 6px 0 0 ${INKY}`, rotate: `${dir * -2.5}deg` }}>
-      {text}
-      <GoMark className="text-[18px]" />
-    </Link>
-  );
-
-  if (look === "f") return (
-    // An outlined bar; the pass's colour wipes in from the reading side when you point at it.
-    <Link ref={ref} href={to("/contact")} {...events} className="group relative flex h-[64px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-full border-2 border-current pe-2 ps-6 md:h-[70px]">
-      <span data-fill="" aria-hidden="true" className="nc-keep absolute inset-0 scale-x-0" style={{ background: tone.bg, transformOrigin: isRTL ? "100% 50%" : "0% 50%" }} />
-      <span data-word="" className="nc-tight relative text-[18px] font-semibold md:text-[20px]">{text}</span>
-      <Go className="nc-keep relative h-11 w-11 bg-black text-white md:h-12 md:w-12" />
-    </Link>
-  );
-
-  if (look === "g") return (
-    // Words, big, with a marker scribble under them that draws itself again when you point at it.
-    <Link ref={ref} href={to("/contact")} {...events} className="group inline-flex cursor-pointer flex-col items-start">
-      <span className="nc-tight flex items-center gap-3 text-[26px] font-semibold leading-none md:text-[32px]">{text}<GoMark className="text-[22px] transition-transform duration-300 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5 md:text-[26px]" /></span>
-      <svg aria-hidden="true" viewBox="0 0 220 22" preserveAspectRatio="none" className="mt-2 h-[14px] w-full rtl:-scale-x-100">
-        <path data-scribble="" d="M3 13c22-9 40-9 58-2s34 8 52 0 36-9 52-2 30 7 52 0" fill="none" stroke={tone.bg} strokeWidth="6" strokeLinecap="round" />
-      </svg>
-    </Link>
-  );
-
-  return (
-    // A black bar whose words start to run like a ticker when you point at it; the arrow waits at the end.
-    <Link ref={ref} href={to("/contact")} {...events} aria-label={text} className="nc-keep group relative flex h-[64px] w-full cursor-pointer items-center overflow-hidden rounded-full bg-[#0d0d0d] text-white md:h-[70px]">
-      <span aria-hidden="true" className="min-w-0 flex-1 overflow-hidden ps-5 md:ps-6" style={{ maskImage: `linear-gradient(${isRTL ? 270 : 90}deg,#000 84%,transparent)` }}>
-        <span data-track="" className="flex w-max items-center">
-          {[0, 1].map((half) => (
-            <span key={half} className="flex items-center">
-              {[0, 1, 2, 3].map((k) => <span key={k} className="flex items-center gap-5 pe-5 ps-1 text-[18px] font-semibold md:text-[20px]">{text}<span className="h-2 w-2 rounded-full" style={{ background: tone.bg }} /></span>)}
-            </span>
-          ))}
-        </span>
-      </span>
-      <Go className="me-2 h-11 w-11 md:h-12 md:w-12" style={{ background: tone.bg, color: tone.fg }} />
-    </Link>
-  );
-}
-
 export function ServicesPasses() {
   const { t, isRTL, lang } = useI18n();
   const p = t.servicesPage;
   const w = WORDS[lang === "ar" ? "ar" : "en"];
   const dir = isRTL ? -1 : 1;
   const root = useRef<HTMLElement>(null);
-  const look = readLook();
 
   useGSAP(() => {
     const el = root.current;
@@ -120,13 +37,6 @@ export function ServicesPasses() {
   const lift = (e: { currentTarget: HTMLElement }, on: boolean) => {
     if (prefersReduced() || window.innerWidth < 640) return;
     gsap.to(e.currentTarget.querySelector("[data-card]"), { y: on ? -6 : 0, duration: on ? 0.4 : 0.55, ease: on ? "back.out(2.2)" : "power3.out", overwrite: true });
-  };
-
-  // The stub leans away from the pass on its outer corner, as if it is about to be torn off.
-  const tear = (e: { currentTarget: HTMLElement }, on: boolean) => {
-    const stub = e.currentTarget.querySelector("[data-stub]");
-    if (!stub || prefersReduced()) return;
-    gsap.to(stub, { rotation: on ? dir * 9 : 0, x: on ? dir * 7 : 0, y: on ? 3 : 0, transformOrigin: isRTL ? "100% 100%" : "0% 100%", duration: on ? 0.5 : 0.6, ease: on ? "back.out(2.4)" : "elastic.out(1, 0.5)", overwrite: true });
   };
 
   return (
@@ -152,24 +62,7 @@ export function ServicesPasses() {
                     {a.deliverables.map((item, k) => <li key={k} className="rounded-full border border-black/15 px-3 py-1.5 text-[12.5px] font-medium">{item}</li>)}
                   </ul>
                   <div className="mt-auto pt-7">
-                    {/* The button is the pass's tear-off stub: the body says what you get, a perforated line, and the stub with
-                        the arrow, which starts to tear away when you point at it. */}
-                    {look === "a" ? (
-                    <Link href={to("/contact")} onMouseEnter={(e) => tear(e, true)} onMouseLeave={(e) => tear(e, false)} onFocus={(e) => tear(e, true)} onBlur={(e) => tear(e, false)} className="nc-keep group relative flex h-[68px] cursor-pointer items-stretch md:h-[76px]" style={{ color: tone.fg }}>
-                      <span className="flex min-w-0 flex-1 flex-col justify-center rounded-s-[18px] ps-5 pe-4 md:ps-6" style={{ background: tone.bg }}>
-                        <span className="nc-mono text-[9.5px] font-medium uppercase opacity-60 md:text-[10px]">{w.admit} <span dir="ltr">N° {pad2(i + 1)}</span></span>
-                        <span className="nc-tight mt-0.5 truncate text-[17px] font-semibold leading-tight md:text-[19px]">{a.ctaText}</span>
-                      </span>
-                      <span aria-hidden="true" className="relative w-0 border-s-2 border-dashed" style={{ borderColor: tone.bg, background: tone.bg }}>
-                        <span className="absolute -top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-white rtl:translate-x-1/2" style={{ insetInlineStart: 0 }} />
-                        <span className="absolute -bottom-2 h-4 w-4 -translate-x-1/2 rounded-full bg-white rtl:translate-x-1/2" style={{ insetInlineStart: 0 }} />
-                        <span className="absolute inset-y-2.5 start-0 -ms-px border-s-2 border-dashed opacity-40" style={{ borderColor: tone.fg }} />
-                      </span>
-                      <span data-stub="" className="flex w-[68px] shrink-0 items-center justify-center rounded-e-[18px] md:w-[84px]" style={{ background: tone.bg }}>
-                        <Go className="h-10 w-10 md:h-11 md:w-11" />
-                      </span>
-                    </Link>
-                    ) : <PassCta look={look} tone={tone} text={a.ctaText} />}
+                    <Cta href={to("/contact")} accent={tone.bg} accentInk={tone.fg}>{a.ctaText}</Cta>
                   </div>
                 </div>
               </article>
