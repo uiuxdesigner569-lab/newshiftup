@@ -7,6 +7,7 @@ import { Crumbs, Name, Shell } from "@/sections/home-new/Shell";
 import { NextHold } from "@/sections/work/NextGate";
 import { ORANGE, PURPLE, Rise, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
 import { Cta } from "@/sections/home-new/Cta";
+import { Glance, readGlance } from "@/sections/work/Glance";
 
 /**
  * One case study, read sideways. On a wide screen the page pins and scrolling down moves one long strip:
@@ -221,6 +222,7 @@ function Body({ slug }: { slug?: string }) {
   });
   lines.push(<span key="c" className="text-white/60">{"}"}</span>);
   const PANELS = pictures.length ? 8 : 7;
+  const glance = readGlance();
 
   return (
     <div ref={root}>
@@ -338,6 +340,7 @@ function Body({ slug }: { slug?: string }) {
               <h2 data-hin="0.08" className="nc-tight mt-5 text-[clamp(2.1rem,3.5vw,3.6rem)] font-medium leading-[1.06]">{w.sheetHead.map((line, i) => <span key={line} className="block" style={i ? { color: PURPLE } : undefined}>{line}</span>)}</h2>
               <p data-hin="0.16" className="mt-5 max-w-[22rem] text-[14px] leading-relaxed text-black/65 md:text-[15px]">{w.sheetNote}</p>
             </div>
+            {glance === "a" ? (
             <div data-hin="0.1" className="nc-keep mt-8 overflow-hidden rounded-[24px] bg-[#0d0d0d] text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,.6)] lg:mt-0 lg:w-[40vw] lg:shrink-0" style={{ rotate: lean(1) }}>
               <div dir="ltr" className="flex items-center gap-2 border-b border-white/10 px-5 py-3.5">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: ORANGE }} />
@@ -354,6 +357,9 @@ function Body({ slug }: { slug?: string }) {
                 ))}
               </ol>
             </div>
+            ) : (
+              <Glance look={glance} num={study.num} name={study.title} image={study.image} brand={study.brandColor} facts={[{ label: pp.client, value: study.client }, { label: pp.industry, value: term(study.industry) }, { label: pp.projectType, value: term(study.projectType) }].filter((f) => f.value)} services={study.services} servicesLabel={pp.services} year={study.year} yearLabel={pp.year} lean={lean} />
+            )}
           </section>
 
           {/* 05 · Every feature */}
