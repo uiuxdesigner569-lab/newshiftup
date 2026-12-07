@@ -5,7 +5,8 @@ import { Shell } from "@/sections/home-new/Shell";
 import { ServicesHero } from "@/sections/services/Hero";
 import { ServicesDrum } from "@/sections/services/Drum";
 import { ServicesPasses } from "@/sections/services/Passes";
-import { Go, ORANGE, PURPLE, SectionTag, gsap, prefersReduced, to, useCopy, useGSAP, useReveal } from "@/sections/home-new/shared";
+import { ORANGE, PURPLE, SectionTag, gsap, prefersReduced, to, useCopy, useGSAP, useReveal } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * Services: the page opens on a team at work on its title (sections/services/Hero), then four passes say
@@ -70,10 +71,7 @@ export function Body({ audiences: audiencesAlt, core: coreAlt }: { audiences?: R
           <div data-reveal="deal" className="mx-auto mt-10 flex max-w-[640px] flex-col items-center gap-5 rounded-[28px] border border-black/10 bg-white p-6 md:p-8">
             <p className="nc-mono text-[10px] font-medium uppercase text-black/45 md:text-[11px]">{w.then}</p>
             <p key={what} className="text-[17px] font-medium leading-snug md:text-xl" style={{ animation: "ncPop .5s ease both" }}>{core[what].desc}</p>
-            <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
-              {audiences[who].ctaText}
-              <Go className="h-9 w-9 text-white" style={{ background: ORANGE }} />
-            </Link>
+            <Cta href={to("/contact")}>{audiences[who].ctaText}</Cta>
           </div>
         </div>
       </section>

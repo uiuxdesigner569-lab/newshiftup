@@ -4,6 +4,7 @@ import { Link } from "@/lib/router-compat";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
 import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
+import { Cta } from "./Cta";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -332,10 +333,7 @@ export function Faq({ n = 7, askHref }: { n?: number; askHref?: string }) {
             {c.faqTitle.map((line) => <span key={line} className="block">{line}</span>)}
           </Split>
           <p data-reveal="" className="mt-5 max-w-[22rem] text-[15px] leading-snug text-black/70">{t.headings.faq.supporting}</p>
-          <Link data-reveal="" href={askHref ?? to("/contact")} className="group mt-7 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
-            {c.ask}
-            <Go className="h-9 w-9 bg-white text-black" />
-          </Link>
+          <Cta data-reveal="" href={askHref ?? to("/contact")} className="mt-7">{c.ask}</Cta>
         </div>
         <div data-reveal="kids" className="flex flex-col gap-1.5">
           {items.map((it, i) => {
@@ -578,10 +576,7 @@ export function FooterNew() {
             </h2>
             <p className="mt-4 max-w-[19rem] text-sm leading-relaxed text-white/60">{t.footer.blurb}</p>
             <div className="mt-6 flex flex-wrap gap-2.5">
-              <Link href={to("/contact")} className="group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-white pe-1.5 ps-5 text-sm font-medium text-black">
-                {t.nav.cta}
-                <Go className="h-9 w-9 bg-black text-white" />
-              </Link>
+              <Cta href={to("/contact")} tone="paper">{t.nav.cta}</Cta>
               <Link href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
             </div>
           </div>

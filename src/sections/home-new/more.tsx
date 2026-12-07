@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { PARTNERS, markFrame } from "@/sections/OurClientsSection";
-import { Go, GoMark, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, SplitText, gsap, pad2, prefersReduced, to, useGSAP, useReveal } from "./shared";
+import { GoMark, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, SplitText, gsap, pad2, prefersReduced, to, useGSAP, useReveal } from "./shared";
+import { Cta } from "./Cta";
 
 /* ───────────────────────── Partners: two lines of giant names with the logos between them ───────────────────────── */
 
@@ -204,10 +205,7 @@ export function Services({ n = 2 }: { n?: number }) {
           </div>
           <div data-reveal="" className="md:pb-2">
             <p className="max-w-[24rem] text-[15px] leading-snug text-black/70 md:text-base">{s.subtext}</p>
-            <Link href={to("/services")} className="group mt-5 inline-flex h-12 cursor-pointer items-center gap-3 rounded-full bg-black pe-1.5 ps-5 text-sm font-medium text-white">
-              {s.viewAll}
-              <Go className="h-9 w-9 bg-white text-black" />
-            </Link>
+            <Cta href={to("/services")} className="mt-5">{s.viewAll}</Cta>
           </div>
         </div>
         <div className="mt-10 flex flex-col gap-2 md:mt-14 md:h-[520px] md:flex-row">

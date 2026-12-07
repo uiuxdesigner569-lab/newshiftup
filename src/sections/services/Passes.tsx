@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { useI18n } from "@/i18n";
-import { Link } from "@/lib/router-compat";
-import { Go, INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { INK, ORANGE, PURPLE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * Who we build for, as four passes: one plain paper ticket per audience, told apart by a small dot and the
- * colour of its tear-off stub, the button, orange and purple in a checker. Each slides in from its own side and lifts a little
+ * colour of its button's arrow, orange and purple in a checker. Each slides in from its own side and lifts a little
  * when you point at it.
  */
 
@@ -39,13 +39,6 @@ export function ServicesPasses() {
     gsap.to(e.currentTarget.querySelector("[data-card]"), { y: on ? -6 : 0, duration: on ? 0.4 : 0.55, ease: on ? "back.out(2.2)" : "power3.out", overwrite: true });
   };
 
-  // The stub leans away from the pass on its outer corner, as if it is about to be torn off.
-  const tear = (e: { currentTarget: HTMLElement }, on: boolean) => {
-    const stub = e.currentTarget.querySelector("[data-stub]");
-    if (!stub || prefersReduced()) return;
-    gsap.to(stub, { rotation: on ? dir * 9 : 0, x: on ? dir * 7 : 0, y: on ? 3 : 0, transformOrigin: isRTL ? "100% 100%" : "0% 100%", duration: on ? 0.5 : 0.6, ease: on ? "back.out(2.4)" : "elastic.out(1, 0.5)", overwrite: true });
-  };
-
   return (
     <section ref={root} id="audiences" className="relative z-10 overflow-hidden px-5 py-16 md:px-12 md:py-24">
       <div className="mx-auto max-w-[1400px]">
@@ -69,22 +62,7 @@ export function ServicesPasses() {
                     {a.deliverables.map((item, k) => <li key={k} className="rounded-full border border-black/15 px-3 py-1.5 text-[12.5px] font-medium">{item}</li>)}
                   </ul>
                   <div className="mt-auto pt-7">
-                    {/* The button is the pass's tear-off stub: the body says what you get, a perforated line, and the stub with
-                        the arrow, which starts to tear away when you point at it. */}
-                    <Link href={to("/contact")} onMouseEnter={(e) => tear(e, true)} onMouseLeave={(e) => tear(e, false)} onFocus={(e) => tear(e, true)} onBlur={(e) => tear(e, false)} className="nc-keep group relative flex h-[68px] cursor-pointer items-stretch md:h-[76px]" style={{ color: tone.fg }}>
-                      <span className="flex min-w-0 flex-1 flex-col justify-center rounded-s-[18px] ps-5 pe-4 md:ps-6" style={{ background: tone.bg }}>
-                        <span className="nc-mono text-[9.5px] font-medium uppercase opacity-60 md:text-[10px]">{w.admit} <span dir="ltr">N° {pad2(i + 1)}</span></span>
-                        <span className="nc-tight mt-0.5 truncate text-[17px] font-semibold leading-tight md:text-[19px]">{a.ctaText}</span>
-                      </span>
-                      <span aria-hidden="true" className="relative w-0 border-s-2 border-dashed" style={{ borderColor: tone.bg, background: tone.bg }}>
-                        <span className="absolute -top-2 h-4 w-4 -translate-x-1/2 rounded-full bg-white rtl:translate-x-1/2" style={{ insetInlineStart: 0 }} />
-                        <span className="absolute -bottom-2 h-4 w-4 -translate-x-1/2 rounded-full bg-white rtl:translate-x-1/2" style={{ insetInlineStart: 0 }} />
-                        <span className="absolute inset-y-2.5 start-0 -ms-px border-s-2 border-dashed opacity-40" style={{ borderColor: tone.fg }} />
-                      </span>
-                      <span data-stub="" className="flex w-[68px] shrink-0 items-center justify-center rounded-e-[18px] md:w-[84px]" style={{ background: tone.bg }}>
-                        <Go className="h-10 w-10 md:h-11 md:w-11" />
-                      </span>
-                    </Link>
+                    <Cta href={to("/contact")} accent={tone.bg} accentInk={tone.fg}>{a.ctaText}</Cta>
                   </div>
                 </div>
               </article>

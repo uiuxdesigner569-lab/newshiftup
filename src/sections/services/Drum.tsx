@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
-import { Go, INK, ORANGE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { INK, ORANGE, ScrollTrigger, SectionTag, Split, gsap, pad2, prefersReduced, to, useGSAP } from "@/sections/home-new/shared";
+import { Cta } from "@/sections/home-new/Cta";
 
 /**
  * The ten core services on a drum. The section holds its place on screen while you scroll, and the scroll
@@ -125,10 +126,7 @@ export function ServicesDrum() {
               <p dir="ltr" className="overflow-hidden text-[clamp(3.6rem,min(11vw,14svh),10rem)] font-medium leading-[0.85] rtl:text-end" style={{ ...NUM, color: ORANGE }}><span data-big="" className="inline-block">{pad2(active + 1)}</span></p>
               <p data-swap="" key={`d${active}`} className="min-h-[4.2em] max-w-[30rem] text-[15px] leading-snug text-black/75 md:text-[19px] lg:mt-5 lg:text-[21px]">{item.desc}</p>
               <div className="col-span-2 mt-3 flex flex-wrap items-center gap-x-5 gap-y-4 md:mt-5 lg:mt-7">
-                <Link data-swap="" key={`c${active}`} href={to("/contact")} className="nc-keep group inline-flex h-12 cursor-pointer items-center gap-3 rounded-full pe-1.5 ps-5 text-sm font-medium text-white" style={{ background: ORANGE }}>
-                  {p.core.cta}
-                  <Go className="h-9 w-9 bg-white" style={{ color: ORANGE }} />
-                </Link>
+                <Cta data-swap="" key={`c${active}`} href={to("/contact")} tone="orange" accent="#fff" accentInk={ORANGE}>{p.core.cta}</Cta>
                 <div className="hidden items-center gap-3 md:flex">
                   <Key label={w.prev} onClick={() => go(active - 1)}>↑</Key>
                   <Key label={w.next} orange onClick={() => go(active + 1)}>↓</Key>
