@@ -15,85 +15,84 @@ const WORDS = {
   ar: { who: "لمن نبني", title: ["لمن", "نبني؟"], note: "تذكرة لكل نوع من العملاء", pass: "تذكرة", admit: "تذكرة دخول" },
 };
 
-// PREVIEW ONLY: which of the four buttons is shown (a is the tear-off stub), until one is chosen.
-type Look = "a" | "b" | "c" | "d";
-const LOOKS: Look[] = ["a", "b", "c", "d"];
+// PREVIEW ONLY: which button is shown (a is the tear-off stub), until one is chosen.
+type Look = "a" | "e" | "f" | "g" | "h";
+const LOOKS: Look[] = ["a", "e", "f", "g", "h"];
 function readLook(): Look {
   const picked = (globalThis as { __ncPick?: Record<string, string> }).__ncPick?.cta;
   return picked && (LOOKS as string[]).includes(picked) ? (picked as Look) : "a";
 }
-const CTA_WORDS = {
-  en: { enter: "Enter", key: "Shift" },
-  ar: { enter: "إدخال", key: "Shift" },
-};
-// The bars of the barcode: widths in px, a gap after each.
-const BARS = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 3, 1, 2, 4, 1, 2, 1, 3, 1, 2, 2, 1, 4, 1];
+const INKY = "#0a0a0a";
 
-/** The other three ways the pass's button could look: a barcode that gets scanned, a terminal command, a Shift key. */
-function PassCta({ look, tone, text, n }: { look: Exclude<Look, "a">; tone: { bg: string; fg: string }; text: string; n: number }) {
-  const { lang, isRTL } = useI18n();
-  const cw = CTA_WORDS[lang === "ar" ? "ar" : "en"];
+/** Four more ways the pass's button could look: a sticker, a fill that wipes in, a scribbled underline, a marquee. */
+function PassCta({ look, tone, text }: { look: Exclude<Look, "a">; tone: { bg: string; fg: string }; text: string }) {
+  const { isRTL } = useI18n();
   const ref = useRef<HTMLAnchorElement>(null);
-  const deep = `color-mix(in srgb, ${tone.bg} 62%, #000)`;
+  const loop = useRef<gsap.core.Tween | null>(null);
+  const dir = isRTL ? -1 : 1;
 
   useGSAP(() => {
     const el = ref.current;
-    if (!el || prefersReduced() || look !== "c") return;
-    gsap.to(el.querySelector("[data-caret]"), { autoAlpha: 0, duration: 0.5, ease: "steps(1)", repeat: -1, yoyo: true });
-  }, { scope: ref, dependencies: [look] });
+    if (!el || look !== "h" || prefersReduced()) return;
+    loop.current = gsap.to(el.querySelector("[data-track]"), { xPercent: -50 * dir, duration: 7, ease: "none", repeat: -1, paused: true });
+  }, { scope: ref, dependencies: [look, isRTL] });
 
   const hover = (on: boolean) => {
     const el = ref.current;
     if (!el || prefersReduced()) return;
-    if (look === "b") {
-      const beam = el.querySelector("[data-beam]"), code = el.querySelector<HTMLElement>("[data-code]");
-      if (!beam || !code) return;
-      if (on) gsap.fromTo(beam, { x: 0, autoAlpha: 1 }, { x: (isRTL ? -1 : 1) * (code.offsetWidth - 3), duration: 0.55, ease: "power2.inOut", yoyo: true, repeat: 1, overwrite: true, onComplete: () => { gsap.to(beam, { autoAlpha: 0, duration: 0.2 }); } });
-      gsap.to(el.querySelector("[data-label]"), { x: on ? (isRTL ? -6 : 6) : 0, duration: 0.4, ease: "power3.out", overwrite: true });
+    if (look === "e") gsap.to(el, { rotation: on ? 0 : dir * -2.5, x: on ? dir * 4 : 0, y: on ? 4 : 0, boxShadow: on ? `${dir * 2}px 2px 0 0 ${INKY}` : `${dir * 6}px 6px 0 0 ${INKY}`, duration: on ? 0.25 : 0.5, ease: on ? "power3.out" : "back.out(2.5)", overwrite: true });
+    if (look === "f") {
+      gsap.to(el.querySelector("[data-fill]"), { scaleX: on ? 1 : 0, duration: on ? 0.55 : 0.4, ease: on ? "power3.out" : "power2.in", overwrite: true });
+      gsap.to(el.querySelector("[data-word]"), { color: on ? tone.fg : "inherit", duration: 0.3, overwrite: true });
     }
-    if (look === "c") gsap.to(el.querySelector("[data-cap]"), { y: on ? 3 : 0, boxShadow: on ? "0 1px 0 0 #9a9a9a" : "0 4px 0 0 #9a9a9a", duration: on ? 0.12 : 0.3, ease: on ? "power2.out" : "back.out(3)", overwrite: true });
-    if (look === "d") gsap.to(el, { y: on ? 6 : 0, boxShadow: on ? `0 2px 0 0 ${deep}` : `0 8px 0 0 ${deep}`, duration: on ? 0.14 : 0.35, ease: on ? "power2.out" : "back.out(3)", overwrite: true });
+    if (look === "g" && on) {
+      const path = el.querySelector<SVGPathElement>("[data-scribble]");
+      if (path) { const len = path.getTotalLength(); gsap.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.7, ease: "power2.inOut", overwrite: true }); }
+    }
+    if (look === "h") { if (on) loop.current?.play(); else loop.current?.pause(); }
   };
   const events = { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onFocus: () => hover(true), onBlur: () => hover(false) };
 
-  if (look === "b") return (
-    // A boarding-pass barcode: a red line scans it when you point at it.
-    <Link ref={ref} href={to("/contact")} {...events} className="nc-keep group flex h-[72px] cursor-pointer items-stretch gap-3 rounded-[18px] p-2 ps-5 md:h-[80px] md:ps-6" style={{ background: tone.bg, color: tone.fg }}>
-      <span data-label="" className="flex min-w-0 flex-1 flex-col justify-center">
-        <span className="nc-mono text-[9.5px] font-medium uppercase opacity-60 md:text-[10px]"><span dir="ltr">N° {pad2(n)}</span></span>
-        <span className="nc-tight mt-0.5 flex items-center gap-2 truncate text-[17px] font-semibold leading-tight md:text-[19px]">{text}</span>
-      </span>
-      <span data-code="" dir="ltr" className="relative flex w-[112px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[12px] bg-white px-3 text-black md:w-[132px]">
-        <span aria-hidden="true" className="flex h-[30px] items-stretch gap-[2px] md:h-[34px]">{BARS.map((b, k) => <span key={k} className="bg-black" style={{ width: b }} />)}</span>
-        <span className="nc-mono mt-1 text-[8.5px] tracking-[.2em] text-black/60">SU-{pad2(n)}-{2016 + n}</span>
-        <span data-beam="" aria-hidden="true" className="absolute inset-y-1 left-1.5 w-[3px] rounded-full bg-[#ff2d2d] opacity-0 shadow-[0_0_12px_3px_rgba(255,45,45,.55)]" style={isRTL ? { left: "auto", right: 6 } : undefined} />
-      </span>
+  if (look === "e") return (
+    // A sticker slapped on the pass: thick outline, hard shadow, a tilt. Pointing at it presses it flat.
+    <Link ref={ref} href={to("/contact")} {...events} className="nc-keep group inline-flex h-[60px] cursor-pointer items-center gap-3 rounded-[16px] border-[2.5px] px-6 text-[17px] font-semibold md:h-[64px] md:text-[18px]" style={{ background: tone.bg, color: tone.fg, borderColor: INKY, boxShadow: `${dir * 6}px 6px 0 0 ${INKY}`, rotate: `${dir * -2.5}deg` }}>
+      {text}
+      <GoMark className="text-[18px]" />
     </Link>
   );
 
-  if (look === "c") return (
-    // A terminal line: a prompt, the words as the command, a blinking caret, and an Enter key that goes down.
-    <Link ref={ref} href={to("/contact")} {...events} className="nc-keep group flex h-[72px] cursor-pointer items-center gap-3 rounded-[18px] bg-[#0d0d0d] pe-3 ps-5 text-white md:h-[80px] md:ps-6">
-      <span className="nc-mono text-[17px] font-medium md:text-[19px]" style={{ color: tone.bg }}>{isRTL ? "‹" : "›"}</span>
-      <span className="flex min-w-0 flex-1 items-center">
-        <span className="truncate text-[16px] font-medium md:text-[18px]">{text}</span>
-        <span data-caret="" aria-hidden="true" className="ms-1 h-[1.2em] w-[9px] shrink-0" style={{ background: tone.bg }} />
-      </span>
-      <span data-cap="" className="nc-mono flex h-11 shrink-0 items-center gap-2 rounded-[10px] bg-white px-3.5 text-[11px] font-medium uppercase text-black md:h-12" style={{ boxShadow: "0 4px 0 0 #9a9a9a" }}>
-        {cw.enter}
-        <GoMark className="text-[15px]" />
-      </span>
+  if (look === "f") return (
+    // An outlined bar; the pass's colour wipes in from the reading side when you point at it.
+    <Link ref={ref} href={to("/contact")} {...events} className="group relative flex h-[64px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-full border-2 border-current pe-2 ps-6 md:h-[70px]">
+      <span data-fill="" aria-hidden="true" className="nc-keep absolute inset-0 scale-x-0" style={{ background: tone.bg, transformOrigin: isRTL ? "100% 50%" : "0% 50%" }} />
+      <span data-word="" className="nc-tight relative text-[18px] font-semibold md:text-[20px]">{text}</span>
+      <Go className="nc-keep relative h-11 w-11 bg-black text-white md:h-12 md:w-12" />
+    </Link>
+  );
+
+  if (look === "g") return (
+    // Words, big, with a marker scribble under them that draws itself again when you point at it.
+    <Link ref={ref} href={to("/contact")} {...events} className="group inline-flex cursor-pointer flex-col items-start">
+      <span className="nc-tight flex items-center gap-3 text-[26px] font-semibold leading-none md:text-[32px]">{text}<GoMark className="text-[22px] transition-transform duration-300 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5 md:text-[26px]" /></span>
+      <svg aria-hidden="true" viewBox="0 0 220 22" preserveAspectRatio="none" className="mt-2 h-[14px] w-full rtl:-scale-x-100">
+        <path data-scribble="" d="M3 13c22-9 40-9 58-2s34 8 52 0 36-9 52-2 30 7 52 0" fill="none" stroke={tone.bg} strokeWidth="6" strokeLinecap="round" />
+      </svg>
     </Link>
   );
 
   return (
-    // A Shift key: a chunky keycap in the pass's colour, the up arrow in its corner. It goes down when you point at it.
-    <Link ref={ref} href={to("/contact")} {...events} className="nc-keep group relative flex h-[84px] cursor-pointer flex-col justify-between rounded-[20px] px-5 py-3.5 md:h-[92px] md:px-6" style={{ background: tone.bg, color: tone.fg, boxShadow: `0 8px 0 0 ${deep}`, marginBottom: 8 }}>
-      <span className="flex items-center justify-between">
-        <Go className="h-8 w-8 -rotate-90 rtl:rotate-90" />
-        <span dir="ltr" className="nc-mono text-[10px] font-medium uppercase opacity-60">{cw.key}</span>
+    // A black bar whose words start to run like a ticker when you point at it; the arrow waits at the end.
+    <Link ref={ref} href={to("/contact")} {...events} aria-label={text} className="nc-keep group relative flex h-[64px] w-full cursor-pointer items-center overflow-hidden rounded-full bg-[#0d0d0d] text-white md:h-[70px]">
+      <span aria-hidden="true" className="min-w-0 flex-1 overflow-hidden ps-5 md:ps-6" style={{ maskImage: `linear-gradient(${isRTL ? 270 : 90}deg,#000 84%,transparent)` }}>
+        <span data-track="" className="flex w-max items-center">
+          {[0, 1].map((half) => (
+            <span key={half} className="flex items-center">
+              {[0, 1, 2, 3].map((k) => <span key={k} className="flex items-center gap-5 pe-5 ps-1 text-[18px] font-semibold md:text-[20px]">{text}<span className="h-2 w-2 rounded-full" style={{ background: tone.bg }} /></span>)}
+            </span>
+          ))}
+        </span>
       </span>
-      <span className="nc-tight truncate text-[18px] font-semibold leading-tight md:text-[20px]">{text}</span>
+      <Go className="me-2 h-11 w-11 md:h-12 md:w-12" style={{ background: tone.bg, color: tone.fg }} />
     </Link>
   );
 }
@@ -170,7 +169,7 @@ export function ServicesPasses() {
                         <Go className="h-10 w-10 md:h-11 md:w-11" />
                       </span>
                     </Link>
-                    ) : <PassCta look={look} tone={tone} text={a.ctaText} n={i + 1} />}
+                    ) : <PassCta look={look} tone={tone} text={a.ctaText} />}
                   </div>
                 </div>
               </article>
