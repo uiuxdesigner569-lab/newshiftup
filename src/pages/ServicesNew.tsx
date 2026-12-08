@@ -5,6 +5,7 @@ import { Shell } from "@/sections/home-new/Shell";
 import { ServicesHero } from "@/sections/services/Hero";
 import { ServicesDrum } from "@/sections/services/Drum";
 import { ServicesPasses } from "@/sections/services/Passes";
+import { ServicesStack } from "@/sections/services/Stack";
 import { ORANGE, PURPLE, SectionTag, gsap, prefersReduced, to, useCopy, useGSAP, useReveal } from "@/sections/home-new/shared";
 import { Cta } from "@/sections/home-new/Cta";
 
@@ -78,10 +79,13 @@ export function Body({ audiences: audiencesAlt, core: coreAlt }: { audiences?: R
 
       {/* 03 · The ten services on a drum the scroll turns */}
       {coreAlt ?? <ServicesDrum />}
+
+      {/* 04 · The tools we build with, floating round the heading */}
+      <ServicesStack n={4} />
     </div>
   );
 }
 
 export default function ServicesNew() {
-  return <Shell reach={4} scene="services"><Body /></Shell>;
+  return <Shell reach={5} scene="services"><Body /></Shell>;
 }
