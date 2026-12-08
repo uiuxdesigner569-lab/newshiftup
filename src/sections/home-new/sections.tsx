@@ -436,6 +436,25 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   useParallax(root);
+  // The scroll tells the section's story. Coming in, the rings open, the two heading lines slide together from
+  // opposite sides and the brand shape climbs into place with its arrow rising inside it. Going on into the footer,
+  // the rings widen and the shape and its arrow keep going up.
+  useGSAP(() => {
+    const el = root.current;
+    if (!el || prefersReduced()) return;
+    const side = isRTL ? -1 : 1;
+    const far = Math.min(window.innerWidth * 0.16, 220);
+    gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "top bottom", end: "top 12%", scrub: 0.8 } })
+      .fromTo("[data-ring]", { scale: 0.35, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, stagger: 0.15 }, 0)
+      .fromTo("[data-sx='0']", { x: -side * far }, { x: 0 }, 0.1)
+      .fromTo("[data-sx='1']", { x: side * far }, { x: 0 }, 0.1)
+      .fromTo("[data-climb]", { yPercent: 45, rotation: -16 * side, scale: 0.7 }, { yPercent: 0, rotation: 0, scale: 1 }, 0)
+      .fromTo("[data-glyph]", { y: 110 }, { y: 0, ease: "back.out(1.6)" }, 0.35);
+    gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: el, start: "bottom bottom", end: "bottom top", scrub: 0.8 } })
+      .fromTo("[data-ring]", { scale: 1, autoAlpha: 1 }, { scale: 1.35, autoAlpha: 0.3, immediateRender: false }, 0)
+      .fromTo("[data-climb]", { yPercent: 0, rotation: 0 }, { yPercent: -18, rotation: 6 * side, immediateRender: false }, 0)
+      .fromTo("[data-glyph]", { y: 0 }, { y: -80, immediateRender: false }, 0);
+  }, { scope: root, dependencies: [isRTL], revertOnUpdate: true });
   const email = t.footer.email;
   // A long line steps down a size and stays clear of the big shape beside it.
   const long = [...sc.a, ...sc.b].map(([w]) => w).join(" ").length > 30;
@@ -444,8 +463,8 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
 
   return (
     <section ref={root} id="reach" data-fly="" className="relative overflow-hidden bg-black px-6 pb-16 pt-28 text-white md:px-12 md:pb-24 md:pt-40">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[8%] aspect-square w-[150vw] -translate-x-1/2 rounded-full border border-white/[0.08] md:w-[78vw]" />
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
+      <div data-ring="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[8%] aspect-square w-[150vw] -translate-x-1/2 rounded-full border border-white/[0.08] md:w-[78vw]" />
+      <div data-ring="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
 
       <div className="relative mx-auto max-w-[1400px] md:min-h-[820px]">
         {TAGS.map(({ pos, par, rot, look }, i) => {
@@ -461,10 +480,10 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
         <div data-reveal="" className="relative z-20 md:pt-24"><SectionTag n={n}>{c.touch}</SectionTag></div>
         <h2 className={`nc-tight relative z-20 mt-6 font-medium leading-[1.02] md:max-w-[62%] ${long ? "text-[clamp(2.3rem,4.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.2vw,5.6rem)]"}`}>
           <span data-reveal="" className="block">
-            {sc.a.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
+            <span data-sx="0" className="inline-block">{sc.a.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}</span>
           </span>
           <span data-reveal="" className="block">
-            {sc.b.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}
+            <span data-sx="1" className="inline-block">{sc.b.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}</span>
           </span>
         </h2>
 
@@ -520,9 +539,9 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
 
         {/* The big brand shape with the "shift up" arrow. */}
         <div data-par="-80" data-rot="-3" aria-hidden="true" className="relative mx-auto mt-12 w-[78%] md:absolute md:end-0 md:top-10 md:mt-0 md:w-[38%]">
-          <svg viewBox="0 0 400 400" className="w-full" style={{ rotate: isRTL ? "-7deg" : "7deg", filter: `drop-shadow(0 40px 60px color-mix(in srgb, ${shape.color} 38%, transparent))` }}>
+          <svg data-climb="" viewBox="0 0 400 400" className="w-full" style={{ rotate: isRTL ? "-7deg" : "7deg", filter: `drop-shadow(0 40px 60px color-mix(in srgb, ${shape.color} 38%, transparent))` }}>
             <path d="M40 0H290a40 40 0 0 1 40 40v12a26 26 0 0 0 26 26h4a40 40 0 0 1 40 40V360a40 40 0 0 1-40 40H40A40 40 0 0 1 0 360V40A40 40 0 0 1 40 0Z" fill={shape.color} />
-            <Glyph scene={scene} ink={shape.ink} />
+            <g data-glyph=""><Glyph scene={scene} ink={shape.ink} /></g>
           </svg>
         </div>
 
