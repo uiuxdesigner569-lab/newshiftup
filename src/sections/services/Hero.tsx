@@ -107,7 +107,6 @@ export function ServicesHero() {
       .add(click(ux), ">")
       .to(cta, { scale: 1.1, duration: 0.14, ease: "power2.out" }, "<")
       .to(cta, { scale: 1, duration: 0.6, ease: "elastic.out(1,0.4)" }, ">")
-      .fromTo(q("[data-ripple]"), { scale: 0.6, autoAlpha: 0.7 }, { scale: 1.9, autoAlpha: 0, duration: 0.8, ease: "power2.out" }, "<-0.1")
       .to(chips, { y: -12, duration: 0.2, ease: "power2.out", stagger: { each: 0.05, yoyo: true, repeat: 1 } }, "<")
       .to(ux, { ...home(2), ...move }, ">-0.5");
     acts.to([note, stamp], { autoAlpha: 0, scale: 0.6, duration: 0.35, stagger: 0.1 }, ">1.6")
@@ -162,7 +161,6 @@ export function ServicesHero() {
         <p data-in="" data-hv="copy" className="mx-auto mt-6 max-w-[34rem] text-[15px] leading-snug text-black/70 md:text-[17px]">{p.heroSub}</p>
         <div data-in="" data-hv="copy" className="mt-7 flex flex-wrap justify-center gap-2.5">
           <span data-go="" className="relative inline-block">
-            <span data-ripple="" aria-hidden="true" className="pointer-events-none invisible absolute inset-0 rounded-full border-2" style={{ borderColor: ORANGE }} />
             <Cta href={to("/contact")} tone="orange" accent="#fff" accentInk={INK}>{c.start}</Cta>
           </span>
           <button type="button" onClick={jump} className="inline-flex h-12 cursor-pointer items-center !rounded-full bg-black px-6 text-sm font-medium text-white transition-transform duration-200 hover:scale-[1.04]">{w.see}</button>
