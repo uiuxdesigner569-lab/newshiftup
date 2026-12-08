@@ -5,6 +5,7 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
 import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 import { Cta } from "./Cta";
+import { Wordmark, readMark } from "./Mark";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -566,6 +567,7 @@ export function FooterNew() {
   const c = useCopy();
   const root = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
+  const mark = readMark();
   useReveal(root);
   // The wordmark comes up from under the card's edge over the last stretch of the page.
   useGSAP(() => {
@@ -639,12 +641,12 @@ export function FooterNew() {
           <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
         </div>
         {/* The wordmark, set on a curve, whole: every letter sits inside the card. */}
-        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 350" className="mb-16 mt-6 block w-full md:mb-6" direction="ltr">
+        {mark !== "a" ? <Wordmark look={mark} /> : <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 350" className="mb-16 mt-6 block w-full md:mb-6" direction="ltr">
           <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
           <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
             <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>
           </text>
-        </svg>
+        </svg>}
       </div>
     </footer>
   );
