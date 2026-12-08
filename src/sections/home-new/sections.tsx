@@ -640,8 +640,8 @@ export function FooterNew() {
           <span>© {new Date().getFullYear()} {t.footer.rights}</span>
           <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
         </div>
-        {/* The wordmark, set on a curve, whole: every letter sits inside the card. */}
-        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 350" className="mb-16 mt-6 block w-full md:mb-6" direction="ltr">
+        {/* The wordmark, set on a curve, its feet cut off a little by the card's bottom edge. */}
+        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 300" className="mt-6 block w-full" direction="ltr">
           <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
           <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
             <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>
