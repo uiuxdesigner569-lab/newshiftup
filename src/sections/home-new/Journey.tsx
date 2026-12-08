@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
+import { RIGS, type Frame, type JourneyLook } from "./Rigs";
 import { GoMark, INK, ORANGE, PURPLE, YELLOW, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, useEntrance, useGSAP, Rise, SectionTag } from "./shared";
 
 /**
@@ -139,12 +140,15 @@ function Stickers({ start, end }: { start?: StickerArt; end?: StickerArt }) {
   );
 }
 
-export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: StickerArt } }) {
+/** `look` swaps the dial for another instrument driven by the same scroll (see Rigs), which is how alternatives are tried in place. */
+export function Journey({ stickers, look = "a" }: { stickers?: { start?: StickerArt; end?: StickerArt }; look?: JourneyLook }) {
   const { t, isRTL } = useI18n();
   const c = useCopy();
   const stages = t.engine.stages;
   const N = stages.length;
 
+  const Rig = look === "a" ? null : RIGS[look];
+  const paintRef = useRef<((f: Frame) => void) | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -180,7 +184,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
   useEffect(() => {
     const section = sectionRef.current, stage = stageRef.current, hero = heroRef.current, dial = dialRef.current;
     const ring = ringRef.current, needle = needleRef.current, panel = panelRef.current, morph = morphRef.current;
-    if (!section || !stage || !hero || !dial || !ring || !needle || !panel || !morph) return;
+    if (!section || !stage || !hero || !panel || !morph) return;
     const reduced = prefersReduced();
     const dir = isRTL ? -1 : 1;
     let vw = 0, vh = 0, R = 0, D = 0, mobile = false;
@@ -194,7 +198,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
       vw = stage.clientWidth; vh = stage.clientHeight; mobile = vw < 768;
       R = mobile ? Math.min(vw * 0.92, vh * 0.52) : Math.min(vh * 0.63, vw * 0.42);
       D = R * 2.4; tagOff = mobile ? 40 : 62;
-      dial.style.width = dial.style.height = `${D}px`;
+      if (dial) dial.style.width = dial.style.height = `${D}px`;
       c0x = vw / 2; c0y = (mobile ? 0.8 : 0.68) * vh + R;
       c1x = mobile ? vw / 2 : isRTL ? vw - (0.36 * vw - R) : 0.36 * vw - R;
       c1y = mobile ? 0.64 * vh + R : vh / 2;
@@ -228,6 +232,9 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
         pill = { x: r.left - sRect.left, y: r.top - sRect.top, w: r.width, h: r.height };
       }
 
+      // Another instrument in the dial's place paints itself from the same numbers.
+      if (!dial || !ring || !needle) paintRef.current?.({ v, m, e, cur, vw, vh, mobile, dir });
+      else {
       // Dial: swings from under the hero to the side, turning a quarter on the way.
       dial.style.transform = `translate3d(${cx - D / 2}px,${cy - D / 2}px,0)`;
       dial.style.opacity = mobile ? String(1 - e) : "1"; // on phones the dial would ride up through the next section
@@ -252,6 +259,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
         el.style.transform = `translate3d(${cx + (R - 46) * Math.cos(a)}px,${cy + (R - 46) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${beta + off + 90}deg)`;
         el.style.opacity = String(o * 0.6);
       });
+      }
 
       // Stage copy.
       const pr = clamp01((m - 0.55) / 0.45);
@@ -319,7 +327,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
     window.addEventListener("resize", onResize);
     document.fonts?.ready.then(onResize).catch(() => {});
     return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); stopScramble(); };
-  }, [isRTL, N, stages, t.headings.services.eyebrow]);
+  }, [isRTL, N, stages, t.headings.services.eyebrow, look]);
 
   // The opening sequence shows the real pill before the hero has arrived; its word rolls in when the frame fills.
   useEffect(() => {
@@ -355,6 +363,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
   return (
     <section ref={sectionRef} data-fly="" className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
       <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
+        {Rig ? <div data-dial="" className="absolute inset-0"><Rig paint={paintRef} stages={stages} go={scrollToStage} stageLabel={t.engine.stageLabel} /></div> : <>
         {/* Dial */}
         <div data-dial="" className="absolute inset-0">
           <div ref={dialRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ willChange: "transform" }}>
@@ -403,6 +412,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
             </button>
           ))}
         </div>
+        </>}
 
         {/* Hero */}
         <div ref={flyRef} className="pointer-events-none absolute inset-0 z-20">

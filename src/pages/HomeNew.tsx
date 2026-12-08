@@ -1,4 +1,5 @@
 import { Journey, type StickerArt } from "@/sections/home-new/Journey";
+import { readJourney } from "@/sections/home-new/Rigs";
 import { Faq, Showcase } from "@/sections/home-new/sections";
 import { Partners, Services, Voices, Why } from "@/sections/home-new/more";
 import { Shell } from "@/sections/home-new/Shell";
@@ -12,7 +13,7 @@ import { Shell } from "@/sections/home-new/Shell";
 export default function HomeNew({ stickers }: { stickers?: { start?: StickerArt; end?: StickerArt } }) {
   return (
     <Shell intro reach={8}>
-      <Journey stickers={stickers} />
+      <Journey stickers={stickers} look={readJourney()} />
       {/* Promise and process, what we build, proof, why us, who trusts us, objections; the ask comes last. */}
       {/* Whatever follows the journey rises over its last third of a screen, while the dial is leaving. */}
       <div className="relative z-20 -mt-[34vh]"><Services /></div>
