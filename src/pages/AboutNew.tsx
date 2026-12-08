@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n";
 import { BigTitle, Crumbs, Lanes, Pile, Pill, Shell, WordScrub } from "@/sections/home-new/Shell";
 import { Challenges } from "@/sections/home-new/Challenges";
 import { HeroStats } from "@/sections/home-new/HeroStats";
+import { StatLooks, readStats } from "@/sections/about/StatLooks";
 import { Values } from "@/sections/home-new/Values";
 import { Winding } from "@/sections/home-new/Winding";
 import { INK, ORANGE, PURPLE, SectionTag, Split, gsap, pad2, prefersReduced, to, useEntrance, useGSAP, useReveal } from "@/sections/home-new/shared";
@@ -149,5 +150,6 @@ export function Body({ values, challenges, stats }: { values?: ReactNode; challe
 }
 
 export default function AboutNew() {
-  return <Shell reach={8} scene="about"><Body /></Shell>;
+  const look = readStats();
+  return <Shell reach={8} scene="about"><Body stats={look === "a" ? undefined : <StatLooks look={look} />} /></Shell>;
 }
