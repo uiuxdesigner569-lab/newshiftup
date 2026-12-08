@@ -5,6 +5,7 @@ import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
 import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 import { Cta } from "./Cta";
+import { ReachTools, ReachToolsRow } from "@/sections/services/Stack";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -467,7 +468,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
       <div data-ring="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
 
       <div className="relative mx-auto max-w-[1400px] md:min-h-[820px]">
-        {TAGS.map(({ pos, par, rot, look }, i) => {
+        {scene === "services" ? <ReachTools /> : TAGS.map(({ pos, par, rot, look }, i) => {
           const { dot, ...skin } = TAG_LOOK[look];
           return (
             <div key={i} data-par={par} data-rot={rot} aria-hidden="true" className={`nc-mono absolute z-10 flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-xs font-medium uppercase shadow-[0_18px_30px_-12px_rgba(0,0,0,.9)] max-md:hidden md:h-12 md:text-[13px] ${pos}`} style={skin}>
@@ -486,6 +487,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
             <span data-sx="1" className="inline-block">{sc.b.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}</span>
           </span>
         </h2>
+        {scene === "services" && <ReachToolsRow label={lang === "ar" ? "الأدوات التي نستخدمها" : "Tools we use"} />}
 
         {/* Three cards dealt on the table: the ask, the promise, and what happens after you write. */}
         <div className="relative z-10 mt-8 max-md:grid max-md:grid-cols-[0.8fr_1.2fr] max-md:gap-3 md:mt-6 md:h-[470px] md:w-[60%]">
@@ -638,8 +640,8 @@ export function FooterNew() {
           <span>© {new Date().getFullYear()} {t.footer.rights}</span>
           <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
         </div>
-        {/* The wordmark, set on a curve, whole: every letter sits inside the card. */}
-        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 350" className="mb-16 mt-6 block w-full md:mb-6" direction="ltr">
+        {/* The wordmark, set on a curve, its feet cut off a little by the card's bottom edge. */}
+        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 300" className="mt-6 block w-full" direction="ltr">
           <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
           <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
             <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>
