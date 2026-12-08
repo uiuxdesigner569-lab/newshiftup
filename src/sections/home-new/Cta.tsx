@@ -1,26 +1,21 @@
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link } from "@/lib/router-compat";
-import { useI18n } from "@/i18n";
-import { GoMark, ORANGE, gsap, prefersReduced } from "./shared";
+import { ORANGE, gsap, prefersReduced } from "./shared";
 
 /**
- * The call-to-action button used across the site, in two pieces: the label in an outlined capsule and the arrow in
- * its own circle beside it. Pointing at it fills the capsule in from the reading side (GSAP) and the circle tucks in
- * close. One component, so every such button stays the same. `tone` is the colour it sits in (black, orange, or white
- * on a dark section); `accent` is the circle's colour and `accentInk` the arrow on it.
+ * The call-to-action button used across the site: one filled capsule with the label alone. Pointing at it, a second
+ * colour blooms out of the spot where the pointer came in and the capsule leans a little toward the pointer (GSAP);
+ * leaving, the colour shrinks back to where the pointer left. One component, so every such button stays the same.
+ * `tone` is the capsule's colour (black, orange, or white on a dark section); `accent` is the colour that blooms in
+ * and `accentInk` the label on it. On orange the bloom is the page's ink, black or white with the theme, so it reads
+ * on both.
  */
 
-type Tone = {
-  /** The fill that wipes in, as a class or a style. */
-  fill: string; fillStyle?: CSSProperties;
-  /** The outline and the label in the tone's colour, and the label once the capsule is filled. */
-  line: string; lineStyle?: CSSProperties; text: string; textStyle?: CSSProperties; hoverOn: string;
-  keep?: boolean;
-};
-const TONES: Record<"ink" | "orange" | "paper", Tone> = {
-  ink: { fill: "bg-black", line: "border-black", text: "text-black", hoverOn: "group-hover:!text-white group-focus-visible:!text-white" },
-  orange: { fill: "", fillStyle: { background: ORANGE }, line: "", lineStyle: { borderColor: ORANGE }, text: "", textStyle: { color: ORANGE }, hoverOn: "group-hover:!text-white group-focus-visible:!text-white", keep: true },
-  paper: { fill: "bg-white", line: "border-white", text: "text-white", hoverOn: "group-hover:!text-black group-focus-visible:!text-black" },
+/** The capsule's colour and the label on it. Black and white follow the theme. */
+const PAINT = {
+  ink: { main: "var(--color-black)", on: "var(--color-white)" },
+  orange: { main: ORANGE, on: "#000" },
+  paper: { main: "var(--color-white)", on: "var(--color-black)" },
 };
 
 type Props = {
@@ -29,7 +24,7 @@ type Props = {
   onClick?: () => void;
   type?: "button" | "submit";
   disabled?: boolean;
-  tone?: keyof typeof TONES;
+  tone?: keyof typeof PAINT;
   accent?: string;
   accentInk?: string;
   /** Taller, for the form's send button. */
@@ -39,30 +34,54 @@ type Props = {
 };
 
 export function Cta({ children, href, onClick, type = "button", disabled, tone = "ink", accent = ORANGE, accentInk = "#fff", large, className = "", ...data }: Props) {
-  const { isRTL } = useI18n();
-  const t = TONES[tone];
+  const { main, on } = PAINT[tone];
+  const bloom = tone === "orange" ? "var(--color-black)" : accent;
+  const bloomInk = tone === "orange" ? "var(--color-white)" : accentInk;
   const ref = useRef<HTMLElement | null>(null);
-  const dir = isRTL ? -1 : 1;
-  const h = large ? "h-12 md:h-14" : "h-12";
 
-  const hover = (on: boolean) => {
+  const parts = () => {
     const el = ref.current;
-    if (!el || prefersReduced()) return;
-    gsap.to(el.querySelectorAll("[data-fill]"), { scaleX: on ? 1 : 0, duration: on ? 0.5 : 0.35, ease: on ? "power3.out" : "power2.in", overwrite: true });
-    gsap.to(el.querySelectorAll("[data-dot]"), { x: on ? dir * -14 : 0, duration: 0.5, ease: on ? "back.out(2.4)" : "power3.out", overwrite: true });
+    return el ? { el, face: el.querySelector<HTMLElement>("[data-face]")!, b: el.querySelector<HTMLElement>("[data-bloom]")! } : null;
   };
-  const events = { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onFocus: () => hover(true), onBlur: () => hover(false) };
+  const enter = (e?: MouseEvent) => {
+    const p = parts();
+    if (!p) return;
+    p.el.dataset.on = "";
+    if (prefersReduced()) { gsap.set(p.b, { scale: 1, left: -20, top: "-150%", width: "calc(100% + 40px)", height: "400%" }); return; }
+    const box = p.face.getBoundingClientRect();
+    const x = e ? e.clientX - box.left : box.width / 2, y = e ? e.clientY - box.top : box.height / 2;
+    const r = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
+    gsap.set(p.b, { left: x - r, top: y - r, width: r * 2, height: r * 2, transformOrigin: "50% 50%" });
+    gsap.fromTo(p.b, { scale: 0 }, { scale: 1, duration: 0.55, ease: "power3.out", overwrite: true });
+  };
+  const leave = (e?: MouseEvent) => {
+    const p = parts();
+    if (!p) return;
+    delete p.el.dataset.on;
+    if (prefersReduced()) { gsap.set(p.b, { scale: 0 }); return; }
+    if (e) {
+      const box = p.face.getBoundingClientRect();
+      gsap.set(p.b, { transformOrigin: `${e.clientX - box.left - p.b.offsetLeft}px ${e.clientY - box.top - p.b.offsetTop}px` });
+    }
+    gsap.to(p.b, { scale: 0, duration: 0.4, ease: "power2.in", overwrite: true });
+    gsap.to(p.face, { x: 0, y: 0, duration: 0.6, ease: "elastic.out(1,0.5)", overwrite: true });
+  };
+  const move = (e: MouseEvent) => {
+    const p = parts();
+    if (!p || prefersReduced()) return;
+    const box = p.el.getBoundingClientRect();
+    gsap.to(p.face, { x: (e.clientX - box.left - box.width / 2) * 0.18, y: (e.clientY - box.top - box.height / 2) * 0.3, duration: 0.4, ease: "power3.out", overwrite: true });
+  };
+  const events = { onMouseEnter: enter, onMouseLeave: leave, onMouseMove: move, onFocus: () => enter(), onBlur: () => leave() };
 
   const body = (
-    <>
-      <span className={`relative flex ${h} items-center overflow-hidden rounded-full border-2 px-6 ${t.line} ${t.text} ${t.hoverOn} transition-colors duration-300`} style={{ ...t.lineStyle, ...t.textStyle }}>
-        <span data-fill="" aria-hidden="true" className={`${t.keep ? "nc-keep " : ""}absolute inset-0 scale-x-0 ${t.fill}`} style={{ ...t.fillStyle, transformOrigin: isRTL ? "100% 50%" : "0% 50%" }} />
-        <span className="relative">{children}</span>
-      </span>
-      <span data-dot="" className={`nc-keep relative flex ${large ? "h-12 w-12 md:h-14 md:w-14" : "h-12 w-12"} shrink-0 items-center justify-center rounded-full`} style={{ background: accent, color: accentInk }}><GoMark className="text-[18px]" /></span>
-    </>
+    <span data-face="" className={`relative flex ${large ? "h-12 px-8 md:h-14" : "h-12 px-7"} items-center overflow-hidden rounded-full text-[var(--o)] transition-colors duration-300 group-data-[on]:text-[var(--ai)]`} style={{ background: "var(--m)" }}>
+      <span data-bloom="" aria-hidden="true" className="pointer-events-none absolute rounded-full" style={{ background: "var(--a)", transform: "scale(0)" }} />
+      <span className="relative">{children}</span>
+    </span>
   );
-  const cls = `group inline-flex cursor-pointer items-center gap-1.5 ${large ? "text-[15px]" : "text-sm"} font-semibold ${className}`;
-  if (href) return <Link ref={(n: HTMLAnchorElement | null) => { ref.current = n; }} href={href} {...events} {...data} className={cls}>{body}</Link>;
-  return <button ref={(n) => { ref.current = n; }} type={type} onClick={onClick} disabled={disabled} {...events} {...data} className={`${cls} !rounded-full disabled:opacity-60`}>{body}</button>;
+  const cls = `group inline-flex cursor-pointer items-center ${large ? "text-[15px]" : "text-sm"} font-semibold ${className}`;
+  const vars = { "--m": main, "--o": on, "--a": bloom, "--ai": bloomInk } as CSSProperties;
+  if (href) return <Link ref={(n: HTMLAnchorElement | null) => { ref.current = n; }} href={href} {...events} {...data} className={cls} style={vars}>{body}</Link>;
+  return <button ref={(n) => { ref.current = n; }} type={type} onClick={onClick} disabled={disabled} {...events} {...data} className={`${cls} !rounded-full disabled:opacity-60`} style={vars}>{body}</button>;
 }
