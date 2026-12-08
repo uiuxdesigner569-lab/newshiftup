@@ -6,6 +6,7 @@ import { SOCIALS } from "@/components/SocialLinks";
 import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 import { Cta } from "./Cta";
 import { Wordmark, readMark } from "./Mark";
+import { ReachTools, ReachToolsRow } from "@/sections/services/Stack";
 
 /* ───────────────────────── Work: a draggable strip of real projects ───────────────────────── */
 
@@ -468,7 +469,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
       <div data-ring="" aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[26%] aspect-square w-[100vw] -translate-x-1/2 rounded-full border border-white/[0.05] md:w-[50vw]" />
 
       <div className="relative mx-auto max-w-[1400px] md:min-h-[820px]">
-        {TAGS.map(({ pos, par, rot, look }, i) => {
+        {scene === "services" ? <ReachTools /> : TAGS.map(({ pos, par, rot, look }, i) => {
           const { dot, ...skin } = TAG_LOOK[look];
           return (
             <div key={i} data-par={par} data-rot={rot} aria-hidden="true" className={`nc-mono absolute z-10 flex h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-xs font-medium uppercase shadow-[0_18px_30px_-12px_rgba(0,0,0,.9)] max-md:hidden md:h-12 md:text-[13px] ${pos}`} style={skin}>
@@ -487,6 +488,7 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
             <span data-sx="1" className="inline-block">{sc.b.map(([w, hot]) => <span key={w} style={hot ? { color: ORANGE } : undefined}>{w} </span>)}</span>
           </span>
         </h2>
+        {scene === "services" && <ReachToolsRow label={lang === "ar" ? "الأدوات التي نستخدمها" : "Tools we use"} />}
 
         {/* Three cards dealt on the table: the ask, the promise, and what happens after you write. */}
         <div className="relative z-10 mt-8 max-md:grid max-md:grid-cols-[0.8fr_1.2fr] max-md:gap-3 md:mt-6 md:h-[470px] md:w-[60%]">
