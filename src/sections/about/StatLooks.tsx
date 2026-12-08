@@ -4,6 +4,7 @@ import { useI18n } from "@/i18n";
 import { CountUp } from "@/sections/home-new/Shell";
 import { INK, ORANGE, PURPLE, YELLOW, gsap, pad2, prefersReduced, useEntrance } from "@/sections/home-new/shared";
 import { StatLooks2 } from "./StatLooks2";
+import { StatLooks3 } from "./StatLooks3";
 
 /**
  * PREVIEW: other ways to show the three numbers in the About hero (products, industries, years). "a" is the one on
@@ -17,7 +18,7 @@ import { StatLooks2 } from "./StatLooks2";
  *   g Tools     each number is under a different tool: one is being typed, one recoloured, one drawn as a path
  *   h Comments  a comment pin dropped on each number, opening into a note that says what it counts
  */
-export const STAT_LOOKS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"] as const;
+export const STAT_LOOKS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"] as const;
 export type StatLook = (typeof STAT_LOOKS)[number];
 export function readStats(): StatLook {
   const v = (globalThis as { __ncPick?: Record<string, string> }).__ncPick?.stats;
@@ -352,5 +353,6 @@ function Comments() {
 
 export function StatLooks({ look }: { look: Exclude<StatLook, "a"> }) {
   if (look === "i" || look === "j" || look === "k" || look === "l") return <StatLooks2 look={look} />;
+  if (look === "m" || look === "n" || look === "o" || look === "p") return <StatLooks3 look={look} />;
   return look === "b" ? <Counted /> : look === "c" ? <Sentence /> : look === "d" ? <Steps /> : look === "f" ? <Guides /> : look === "g" ? <Tools /> : look === "h" ? <Comments /> : <Canvas />;
 }
