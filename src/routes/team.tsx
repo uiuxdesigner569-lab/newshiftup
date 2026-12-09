@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import Page from "@/pages/TeamNew";
 
 export const Route = createFileRoute("/team")({
-  // `?look=1..5` switches between the alternative layouts while one is being chosen.
-  validateSearch: (search: Record<string, unknown>) => ({ look: Math.min(5, Math.max(1, Number(search.look) || 1)) }),
+  // `?look=1..13` switches between the alternative layouts while one is being chosen.
+  validateSearch: (search: Record<string, unknown>) => ({ look: Math.min(13, Math.max(1, Number(search.look) || 1)) }),
   head: () => ({
     meta: [
       { title: "Team — Shift Up" },

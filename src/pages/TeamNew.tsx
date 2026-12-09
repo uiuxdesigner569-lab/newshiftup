@@ -3,17 +3,19 @@ import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/i18n";
 import { BigTitle, Crumbs, Pill, Shell } from "@/sections/home-new/Shell";
 import { ORANGE, PURPLE, ScrollTrigger, gsap, pad2, prefersReduced, to, useEntrance, useGSAP } from "@/sections/home-new/shared";
+import { IDEAS, IDEAS_CSS, IDEA_LEDES } from "@/sections/team/ideas";
 import { BACKDROP, Face, PEOPLE, Photo, type Person } from "@/sections/team/people";
 
 /**
- * The Team page: who is on your project at each of the seven stages, in five alternative layouts that share
- * one set of people. `look` picks one:
+ * The Team page, in thirteen alternative layouts that share one set of people. `look` picks one.
+ * Looks 1 to 5 (this file) show who is on your project at each of the seven stages:
  *   1 Crowd      a chart made of faces: one column per stage, a face for everyone on it
  *   2 Spotlight  a wall of portraits; the stage you are at keeps its people lit
  *   3 Chapters   the project told stage by stage, with who joins at each one
  *   4 Orbit      everyone circles the project; whoever is on the current stage steps in
  *   5 Ledger     a quiet timetable: one line per person across the stages they cover
- * Once one is chosen, delete the other four, the `look` switch and the `Looks` bar.
+ * Looks 6 to 13 are other ideas altogether and live in `src/sections/team/ideas.tsx`.
+ * Once one is chosen, delete the others, the `look` switch and the `Looks` bar.
  */
 
 // Arabic counts its nouns differently for 2, for 3 to 10, and for 11 and up.
@@ -329,24 +331,31 @@ function Ledger() {
 
 /* ───────────────────────── Page ───────────────────────── */
 
-const LOOKS = [Crowd, Spotlight, Chapters, Orbit, Ledger];
+const LOOKS = [Crowd, Spotlight, Chapters, Orbit, Ledger, ...IDEAS];
 
 /** Review only: flips between the alternative layouts. Goes away with the looks that are not chosen. */
 function Looks({ index }: { index: number }) {
   const { w } = useTeam();
+  const bar = useRef<HTMLElement>(null);
+  // Thirteen numbers do not fit a phone, so the bar scrolls sideways and starts on the current one.
+  useEffect(() => {
+    const now = bar.current?.querySelector<HTMLElement>("[aria-current]");
+    if (bar.current && now) bar.current.scrollLeft = now.offsetLeft - bar.current.clientWidth / 2 + now.offsetWidth / 2;
+  }, [index]);
   return (
-    <nav aria-label={w.looks} className="nc-keep fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#0a0a0a] p-1.5 text-white shadow-[0_14px_30px_-12px_rgba(0,0,0,.6)]">
+    <nav ref={bar} aria-label={w.looks} dir="ltr" className="nc-keep fixed bottom-4 left-1/2 z-50 flex max-w-[calc(100vw-9rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full bg-[#0a0a0a] p-1.5 text-white shadow-[0_14px_30px_-12px_rgba(0,0,0,.6)] [scrollbar-width:none] md:max-w-none">
       <span className="nc-mono px-3 text-[11px] uppercase text-white/60">{w.looks}</span>
       {LOOKS.map((_, i) => (
-        <Link key={i} to="/team" search={{ look: i + 1 }} aria-current={i === index ? "page" : undefined} className={`nc-mono flex h-10 w-10 items-center justify-center rounded-full text-[12px] font-medium transition-colors duration-150 ${i === index ? "bg-white text-[#0a0a0a]" : "text-white hover:bg-white/15"}`}>{i + 1}</Link>
+        <Link key={i} to="/team" search={{ look: i + 1 }} aria-current={i === index ? "page" : undefined} className={`nc-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-medium transition-colors duration-150 ${i === index ? "bg-white text-[#0a0a0a]" : "text-white hover:bg-white/15"}`}>{i + 1}</Link>
       ))}
     </nav>
   );
 }
 
 export function Body({ look = 1 }: { look?: number }) {
-  const { t, isRTL } = useI18n();
+  const { t, lang, isRTL } = useI18n();
   const { w } = useTeam();
+  const ledes = [...w.ledes, ...IDEA_LEDES[lang === "ar" ? "ar" : "en"]];
   const root = useRef<HTMLDivElement>(null);
   const index = Math.min(LOOKS.length, Math.max(1, look)) - 1;
   const Look = LOOKS[index];
@@ -366,13 +375,13 @@ export function Body({ look = 1 }: { look?: number }) {
 
   return (
     <div ref={root}>
-      <style>{TEAM_CSS}</style>
+      <style>{TEAM_CSS + IDEAS_CSS}</style>
       <section className="relative z-10 px-5 pt-28 md:px-12 md:pt-40">
         <div className="mx-auto flex max-w-[1500px] flex-col">
           <Crumbs trail={[{ label: t.nav.home, href: to("/") }, { label: w.crumb }]} />
           <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 md:mt-7">
             <BigTitle text={w.title} count={pad2(PEOPLE.length)} className={isRTL ? "text-[clamp(3.6rem,12vw,12rem)] !leading-[1.25]" : "text-[clamp(3.2rem,11.5vw,12.5rem)]"} />
-            <p data-in="" data-lede="" className="max-w-[25rem] pb-2 text-[15px] leading-snug text-black/70 md:pb-5 md:text-[17px]">{w.ledes[index]}</p>
+            <p data-in="" data-lede="" className="max-w-[25rem] pb-2 text-[15px] leading-snug text-black/70 md:pb-5 md:text-[17px]">{ledes[index]}</p>
           </div>
         </div>
       </section>
