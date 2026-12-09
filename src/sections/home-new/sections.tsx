@@ -235,7 +235,19 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     const onHover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); };
     const onEnter = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); cy = py - PAD; showPill(true); };
     const onLeave = () => { inside = false; showPill(false); };
-    const onResize = () => { measure(); ScrollTrigger.refresh(); };
+    // On a phone the address bar slides in and out as the page scrolls, and each time the browser fires
+    // `resize` with a new height. The strip's scroll length is worked out from that height, so measuring
+    // again then made the page above the footer grow and shrink under the reader's finger and the view
+    // jumped on its own. Only a real change of width (rotation, a resized window) lays the strip out again.
+    let lastW = window.innerWidth, lastH = window.innerHeight;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const onResize = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const barOnly = w === lastW && (touch || Math.abs(h - lastH) < 1);
+      lastW = w; lastH = h;
+      if (barOnly) return;
+      measure(); ScrollTrigger.refresh();
+    };
 
     measure();
     lastPos = st.pos;
