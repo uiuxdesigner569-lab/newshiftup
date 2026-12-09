@@ -47,7 +47,11 @@ function Lightbox({ images, index, name, labels, onIndex, onClose }: { images: s
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label={name} onClick={onClose} className="nc-keep fixed inset-0 z-[300] flex flex-col items-center justify-center gap-4 bg-black/90 p-4 backdrop-blur-sm md:gap-5 md:p-8">
       <button type="button" onClick={onClose} className="nc-mono absolute end-4 top-4 flex h-11 cursor-pointer items-center !rounded-full bg-white px-5 text-[11px] font-medium uppercase text-black transition-transform duration-200 hover:scale-105 md:end-6 md:top-6">{labels.close}</button>
-      <img data-big="" key={index} src={images[index]} alt={`${name} ${index + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-h-[calc(100%-9rem)] max-w-full rounded-[16px] object-contain md:rounded-[22px]" />
+      {/\.mp4($|\?)/i.test(images[index]) ? (
+        <video data-big="" key={index} src={images[index]} aria-label={`${name} ${index + 1}`} autoPlay controls loop playsInline onClick={(e) => e.stopPropagation()} className="max-h-[calc(100%-9rem)] max-w-full rounded-[16px] object-contain md:rounded-[22px]" />
+      ) : (
+        <img data-big="" key={index} src={images[index]} alt={`${name} ${index + 1}`} draggable={false} onClick={(e) => e.stopPropagation()} className="max-h-[calc(100%-9rem)] max-w-full rounded-[16px] object-contain md:rounded-[22px]" />
+      )}
       <div dir="ltr" onClick={(e) => e.stopPropagation()} className="flex items-center gap-4">
         <button type="button" aria-label={labels.prev} onClick={() => onIndex((index - 1 + n) % n)} className={round}>←</button>
         <span className="nc-mono text-[11px] font-medium text-white/70"><span className="text-white">{pad2(index + 1)}</span> / {pad2(n)}</span>
@@ -199,7 +203,11 @@ function Body({ slug }: { slug?: string }) {
   const lean = (deg: number) => `${isRTL ? -deg : deg}deg`;
   const panel = "relative shrink-0 px-5 py-14 md:px-12 lg:flex lg:h-full lg:items-center lg:px-[4vw] lg:py-0 lg:pb-[84px] lg:pt-[92px]";
   const eyebrow = "nc-mono inline-flex items-center gap-2 rounded-full bg-black/[0.07] px-3 py-1.5 text-[10px] font-medium uppercase text-black md:text-[11px]";
-  const pictures = study.gallery.slice(0, 4);
+  // The folder holds four prints; a walkthrough video, when there is one, takes the first.
+  const media = study.video
+    ? [{ src: study.video.src, poster: study.video.poster ?? study.image, video: true }, ...study.gallery.slice(0, 3).map((src) => ({ src, poster: src, video: false }))]
+    : study.gallery.slice(0, 4).map((src) => ({ src, poster: src, video: false }));
+  const pictures = media.map((m) => m.src);
   // The project file, as the code that would describe it. Values stay in the page's language.
   const term = (key?: string) => (key ? terms[key] ?? key : "");
   const sheet: [string, string | string[]][] = [
@@ -391,7 +399,7 @@ function Body({ slug }: { slug?: string }) {
                   line={[study.category ? terms[study.category] ?? study.category : "", study.year].filter(Boolean).join(" · ")}
                   footer={t.projectDetail.galleryFile}
                   wordmark="Shift Up"
-                  sheets={pictures.map((image, i) => ({ image, alt: `${study.title} ${i + 1}`, code: pad2(i + 1), title: study.title, detail: study.services[i] }))}
+                  sheets={media.map((m, i) => ({ image: m.poster, video: m.video ? m.src : undefined, alt: `${study.title} ${i + 1}`, code: pad2(i + 1), title: study.title, detail: study.services[i] }))}
                   openLabel={t.projectDetail.galleryOpen}
                   closeLabel={t.projectDetail.galleryClose}
                   tint={study.brandColor}

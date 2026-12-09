@@ -57,6 +57,8 @@ export interface CaseStudy {
   services: string[];
   image: string;
   gallery: string[];
+  /** Optional walkthrough video; it goes first in the project file, with `poster` as its still. */
+  video?: { src: string; poster?: string };
   client: string;
   year: string;
   overview: string;
@@ -233,6 +235,14 @@ const BRAND_COLORS = [
   "#D6A86A", // CEO Entrepreneurs Institute
 ];
 
+/** A project's own design shots and walkthrough video, by slug. Projects not listed use the covers. */
+const PROJECT_MEDIA: Record<string, { gallery: string[]; video?: { src: string; poster?: string } }> = {
+  sigma: {
+    gallery: [1, 2, 3, 4, 5].map((n) => `/media/projects/sigma/sigma-0${n}.jpg`),
+    video: { src: "/media/projects/sigma/sigma-walkthrough.mp4", poster: "/media/projects/sigma/sigma-walkthrough-poster.jpg" },
+  },
+};
+
 /** Stable slugs, computed once from the English titles. */
 const SLUGS = PDF_PROJECT_CONTENT.en.map((project) => slugify(project.title));
 
@@ -251,12 +261,13 @@ function buildCaseStudies(locale: ProjectLocale): CaseStudy[] {
       year: meta.year,
       client: content.title,
       image: IMAGES[index % IMAGES.length],
-      gallery: [
+      gallery: PROJECT_MEDIA[SLUGS[index]]?.gallery ?? [
         IMAGES[index % IMAGES.length],
         IMAGES[(index + 1) % IMAGES.length],
         IMAGES[(index + 2) % IMAGES.length],
         IMAGES[(index + 3) % IMAGES.length],
       ],
+      video: PROJECT_MEDIA[SLUGS[index]]?.video,
       overview: content.overview,
       challenge: content.challenge,
       solution: content.solution,
