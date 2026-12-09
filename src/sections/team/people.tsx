@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
-import { ORANGE, YELLOW } from "@/sections/home-new/shared";
+import { ORANGE, PURPLE, YELLOW } from "@/sections/home-new/shared";
 
 /**
  * The people on the Team page.
  *
- * Names and roles are the real team. `from`/`to` (which project stages each person is on) are a first
- * guess from their role and should be confirmed with the team.
+ * Names and roles are the real team. Which stages a person is on comes from their job (`ROLES` below), so
+ * everyone with the same job gets the same bar. Those rules are a first proposal to confirm with the team.
  *
  * Photos: put a cut-out portrait (transparent background, square, about 720px, the head filling about 70% of the height) in `public/media/team/`
  * and set `photo` to its file name. Every photo sits on the same backdrop, so the set always matches.
@@ -20,14 +20,14 @@ import { ORANGE, YELLOW } from "@/sections/home-new/shared";
  */
 
 export type L = { en: string; ar: string };
-export type Craft = "lead" | "design" | "fullstack" | "frontend" | "mobile" | "ai" | "quality";
+export type Group = "lead" | "design" | "dev" | "quality";
 
 export type Person = {
   id: string;
   name: L;
   role: L;
-  craft: Craft;
-  /** The journey stages this person is on a project for (indexes into `t.engine.stages`). */
+  group: Group;
+  /** The journey stages this person is on a project for (indexes into `t.engine.stages`). They come from the role. */
   from: number;
   to: number;
   /** File name inside `public/media/team/`. */
@@ -41,43 +41,54 @@ const PHOTOS_VERSION = 3;
 export const BACKDROP = "radial-gradient(120% 95% at 50% 18%, #a9a8a4 0%, #94938f 55%, #7f7e7a 100%)";
 const LINE = "#17130f";
 
-/** One colour per craft, with the text colour that reads on it. */
-export const CRAFT_COLOR: Record<Craft, { bg: string; on: string }> = {
-  lead: { bg: ORANGE, on: "#0a0a0a" },
-  design: { bg: YELLOW, on: "#0a0a0a" },
-  fullstack: { bg: "#43226b", on: "#fff" },
-  frontend: { bg: "#1f9d55", on: "#fff" },
-  mobile: { bg: "#b79be0", on: "#0a0a0a" },
-  ai: { bg: "#0e7c86", on: "#fff" },
-  quality: { bg: "#c9471a", on: "#fff" },
+/** The four kinds of work on a project. Each has one colour from the site's palette, and the text colour that reads on it. */
+export const GROUPS: Record<Group, { name: L; bg: string; on: string }> = {
+  lead: { name: { en: "Management", ar: "الإدارة" }, bg: ORANGE, on: "#0a0a0a" },
+  design: { name: { en: "Design", ar: "التصميم" }, bg: YELLOW, on: "#0a0a0a" },
+  dev: { name: { en: "Development", ar: "التطوير" }, bg: PURPLE, on: "#fff" },
+  quality: { name: { en: "Quality", ar: "الجودة" }, bg: "var(--nc-ink)", on: "var(--nc-paper)" },
 };
 
-const ROLE = {
-  ceo: { en: "CEO", ar: "CEO" },
-  pm: { en: "Project manager", ar: "إدارة المشاريع" },
-  design: { en: "UI/UX designer", ar: "تصميم واجهات وتجربة مستخدم" },
-  fullstack: { en: "Full stack developer", ar: "تطوير Full Stack" },
-  frontend: { en: "Frontend developer", ar: "تطوير الواجهات الأمامية" },
-  flutter: { en: "Flutter developer", ar: "تطوير Flutter" },
-  ai: { en: "AI engineer", ar: "الذكاء الاصطناعي" },
-  tester: { en: "Tester", ar: "اختبار الجودة" },
-} satisfies Record<string, L>;
+/**
+ * One rule per job: its group, and the stages it is on a project for. Everyone with the same job gets the same bar.
+ * Stages: 0 Understand, 1 Design, 2 Build, 3 Test, 4 Launch, 5 Support, 6 Scale.
+ */
+const ROLES = {
+  // Opens the project: the first conversations and the direction.
+  ceo: { title: { en: "CEO", ar: "CEO" }, group: "lead", from: 0, to: 0 },
+  // Beside the client from the first call to the last stage.
+  pm: { title: { en: "Project manager", ar: "إدارة المشاريع" }, group: "lead", from: 0, to: 6 },
+  // Research with the client, design the product, then stay through the build to hand the designs over.
+  design: { title: { en: "UI/UX designer", ar: "تصميم واجهات وتجربة مستخدم" }, group: "design", from: 0, to: 2 },
+  // Every developer: build it, fix what testing finds, ship it, and keep it running.
+  fullstack: { title: { en: "Full stack developer", ar: "تطوير Full Stack" }, group: "dev", from: 2, to: 5 },
+  frontend: { title: { en: "Frontend developer", ar: "تطوير الواجهات الأمامية" }, group: "dev", from: 2, to: 5 },
+  flutter: { title: { en: "Flutter developer", ar: "تطوير Flutter" }, group: "dev", from: 2, to: 5 },
+  ai: { title: { en: "AI engineer", ar: "الذكاء الاصطناعي" }, group: "dev", from: 2, to: 5 },
+  // Tests the build, then signs off the launch.
+  tester: { title: { en: "Tester", ar: "اختبار الجودة" }, group: "quality", from: 3, to: 4 },
+} satisfies Record<string, { title: L; group: Group; from: number; to: number }>;
 
-// Listed by when each person's part of the project ends, so the lit bars move down the chart as you scroll it.
+const person = (id: string, en: string, ar: string, job: keyof typeof ROLES): Person => {
+  const { title, group, from, to } = ROLES[job];
+  return { id, name: { en, ar }, role: title, group, from, to, photo: `${id}.webp` };
+};
+
+// In the order the jobs join a project, so the chart steps down the page as the needle moves across it.
 export const PEOPLE: Person[] = [
-  { id: "qusai-gamal", name: { en: "Qusai Gamal", ar: "قصي جمال" }, role: ROLE.ceo, craft: "lead", from: 0, to: 1, photo: "qusai-gamal.webp" },
-  { id: "mariam-tourky", name: { en: "Mariam Tourky", ar: "مريم تركي" }, role: ROLE.pm, craft: "lead", from: 0, to: 6, photo: "mariam-tourky.webp" },
-  { id: "ali-adel", name: { en: "Ali Adel", ar: "علي عادل" }, role: ROLE.design, craft: "design", from: 0, to: 2, photo: "ali-adel.webp" },
-  { id: "mohamed-magdy", name: { en: "Mohamed Magdy", ar: "محمد مجدي" }, role: ROLE.design, craft: "design", from: 1, to: 3, photo: "mohamed-magdy.webp" },
-  { id: "ahmed-mohamed", name: { en: "Ahmed Mohamed", ar: "أحمد محمد" }, role: ROLE.fullstack, craft: "fullstack", from: 2, to: 4, photo: "ahmed-mohamed.webp" },
-  { id: "karim-mohamed", name: { en: "Karim Mohamed", ar: "كريم محمد" }, role: ROLE.frontend, craft: "frontend", from: 2, to: 4, photo: "karim-mohamed.webp" },
-  { id: "estabraq-soliman", name: { en: "Estabraq Soliman", ar: "استبرق سليمان" }, role: ROLE.flutter, craft: "mobile", from: 2, to: 4, photo: "estabraq-soliman.webp" },
-  { id: "ahmed-el-banna", name: { en: "Ahmed El Banna", ar: "أحمد البنا" }, role: ROLE.flutter, craft: "mobile", from: 2, to: 5, photo: "ahmed-el-banna.webp" },
-  { id: "beshoy-qulta", name: { en: "Beshoy Qulta", ar: "بيشوي قلته" }, role: ROLE.ai, craft: "ai", from: 2, to: 5, photo: "beshoy-qulta.webp" },
-  { id: "abdallah-momen", name: { en: "Abdallah Momen", ar: "عبدالله مؤمن" }, role: ROLE.fullstack, craft: "fullstack", from: 2, to: 5, photo: "abdallah-momen.webp" },
-  { id: "mohamed-emad", name: { en: "Mohamed Emad", ar: "محمد عماد" }, role: ROLE.tester, craft: "quality", from: 3, to: 5, photo: "mohamed-emad.webp" },
-  { id: "eslam-amr", name: { en: "Eslam Amr", ar: "إسلام عمرو" }, role: ROLE.fullstack, craft: "fullstack", from: 1, to: 6, photo: "eslam-amr.webp" },
-  { id: "abdallah-taha", name: { en: "Abdallah Taha", ar: "عبدالله طه" }, role: ROLE.fullstack, craft: "fullstack", from: 2, to: 6, photo: "abdallah-taha.webp" },
+  person("qusai-gamal", "Qusai Gamal", "قصي جمال", "ceo"),
+  person("mariam-tourky", "Mariam Tourky", "مريم تركي", "pm"),
+  person("ali-adel", "Ali Adel", "علي عادل", "design"),
+  person("mohamed-magdy", "Mohamed Magdy", "محمد مجدي", "design"),
+  person("eslam-amr", "Eslam Amr", "إسلام عمرو", "fullstack"),
+  person("ahmed-mohamed", "Ahmed Mohamed", "أحمد محمد", "fullstack"),
+  person("abdallah-momen", "Abdallah Momen", "عبدالله مؤمن", "fullstack"),
+  person("abdallah-taha", "Abdallah Taha", "عبدالله طه", "fullstack"),
+  person("karim-mohamed", "Karim Mohamed", "كريم محمد", "frontend"),
+  person("estabraq-soliman", "Estabraq Soliman", "استبرق سليمان", "flutter"),
+  person("ahmed-el-banna", "Ahmed El Banna", "أحمد البنا", "flutter"),
+  person("beshoy-qulta", "Beshoy Qulta", "بيشوي قلته", "ai"),
+  person("mohamed-emad", "Mohamed Emad", "محمد عماد", "tester"),
 ];
 
 const initials = (name: string) => {
