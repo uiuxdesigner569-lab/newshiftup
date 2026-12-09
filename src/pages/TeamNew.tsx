@@ -67,9 +67,9 @@ const PER_STAGE = 0.42;
  * Scrolling walks the needle: `--p` on `chart` runs from just inside the first stage to the end of the last, and
  * `set` hears the stage the needle is in. Pinned, the scroll room is the spacer under the chart inside `room`;
  * otherwise it is the chart's own height passing through the screen.
- * Returns `jump`, which scrolls the page to where the needle sits in the middle of a stage.
+ * Returns `jump`, which scrolls the page to where the needle sits in the middle of a stage. The arrow keys use it too.
  */
-function useNeedle(room: RefObject<HTMLElement | null>, chart: RefObject<HTMLElement | null>, pinned: boolean, set: (stage: number) => void) {
+function useNeedle(room: RefObject<HTMLElement | null>, chart: RefObject<HTMLElement | null>, pinned: boolean, isRTL: boolean, set: (stage: number) => void) {
   const trigger = useRef<ScrollTrigger | null>(null);
   const FIRST = 0.03;
   useGSAP(() => {
@@ -90,12 +90,40 @@ function useNeedle(room: RefObject<HTMLElement | null>, chart: RefObject<HTMLEle
     });
     trigger.current = walk.scrollTrigger ?? null;
   }, { dependencies: [pinned], revertOnUpdate: true });
-  return (i: number) => {
+  const jump = (i: number) => {
     const t = trigger.current;
     if (!t) return;
     const share = Math.max(0, ((i + 0.5) / STAGES - FIRST) / (0.999 - FIRST));
     window.scrollTo({ top: t.start + share * (t.end - t.start), behavior: prefersReduced() ? "auto" : "smooth" });
   };
+
+  // The arrow keys walk the needle a stage at a time, next to the wheel and touch, which keep scrolling freely.
+  // Left and right always step while the chart is around. Down and up step only while the chart is pinned, and
+  // hand back to the page's own scrolling past the last stage and before the first, so the keys never trap you.
+  const aim = useRef({ stage: -1, at: 0 });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = trigger.current;
+      const along = e.key === "ArrowRight" || e.key === "ArrowLeft";
+      if (!t || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!along && !(pinned && (e.key === "ArrowDown" || e.key === "ArrowUp"))) return;
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+      const forward = along ? (e.key === "ArrowRight") !== isRTL : e.key === "ArrowDown";
+      const y = window.scrollY, screen = window.innerHeight;
+      if (y < t.start - screen || y > t.end + screen) return;
+      // Where the needle is, or where the last key press sent it if that scroll is still on its way.
+      const share = (y - t.start) / (t.end - t.start);
+      const from = performance.now() - aim.current.at < 900 && aim.current.stage >= 0 ? aim.current.stage : y < t.start - 4 ? -1 : y > t.end + 4 ? STAGES : Math.floor((FIRST + Math.min(1, Math.max(0, share)) * (0.999 - FIRST)) * STAGES);
+      const next = from + (forward ? 1 : -1);
+      if (next < 0 || next >= STAGES) { aim.current.stage = -1; if (along) e.preventDefault(); return; }
+      e.preventDefault();
+      aim.current = { stage: next, at: performance.now() };
+      jump(next);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  return jump;
 }
 
 // A bar of one or two stages is too short to hold a name until the screen is wide enough: `in` hides the name
@@ -141,7 +169,7 @@ function Track() {
   const [pinned, setPinned] = useState(false);
   const room = useRef<HTMLDivElement>(null);
   const chart = useRef<HTMLDivElement>(null);
-  const jump = useNeedle(room, chart, pinned, setStage);
+  const jump = useNeedle(room, chart, pinned, isRTL, setStage);
   const here = PEOPLE.filter((p) => onAt(p, stage)).length;
 
   // Pin the chart only where all of it fits under the page header.
