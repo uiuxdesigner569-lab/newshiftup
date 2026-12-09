@@ -42,7 +42,25 @@ const SECURITY_HEADERS = {
 // `continue: true` lets Vercel keep routing (static files, then the server) after adding the headers.
 const vercelNitro = {
   preset: "vercel",
-  vercel: { config: { routes: [{ src: "/(.*)", headers: SECURITY_HEADERS, continue: true }] } },
+  vercel: {
+    config: {
+      routes: [
+        { src: "/(.*)", headers: SECURITY_HEADERS, continue: true },
+        // Files in public/ are otherwise revalidated on every visit. Fonts never change under the same name;
+        // media is cached for a week (most of it is also versioned with ?v=<hash>, see scripts/sync-assets.mjs).
+        {
+          src: "/fonts/(.*)",
+          headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+          continue: true,
+        },
+        {
+          src: "/media/(.*)",
+          headers: { "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400" },
+          continue: true,
+        },
+      ],
+    },
+  },
 };
 
 export default defineConfig({
