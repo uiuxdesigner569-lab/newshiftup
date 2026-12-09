@@ -49,7 +49,7 @@ export const PARTNERS: ClientLogo[] = [
   { name: "Ghoniem", url: ghoniem.url, box: [49, 222, 1814, 626, 1827, 861] },
   { name: "Sigma Academy", url: sigmaAcademy.url, box: [2, 0, 246, 299, 246, 300] },
   { name: "Perfect Technology", url: perfectTechnology.url, box: [100, 177, 945, 920, 1005, 1036] },
-  { name: "NISH Academy", url: nishAcademy.url, box: [1, 12, 758, 332, 765, 358] },
+  { name: "Nash Academy", url: nishAcademy.url, box: [1, 12, 758, 332, 765, 358] },
   { name: "Bit W Byte", url: bitWByte.url, box: [1, 0, 1518, 1198, 1518, 1198] },
   { name: "CEO Business School", url: ceoBusinessSchool.url, box: [38, 50, 345, 362, 400, 400] },
 ];
