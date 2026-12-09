@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ORANGE, YELLOW } from "@/sections/home-new/shared";
 
 /**
  * The people on the Team page.
@@ -40,6 +41,17 @@ const PHOTOS_VERSION = 3;
 export const BACKDROP = "radial-gradient(120% 95% at 50% 18%, #a9a8a4 0%, #94938f 55%, #7f7e7a 100%)";
 const LINE = "#17130f";
 
+/** One colour per craft, with the text colour that reads on it. */
+export const CRAFT_COLOR: Record<Craft, { bg: string; on: string }> = {
+  lead: { bg: ORANGE, on: "#0a0a0a" },
+  design: { bg: YELLOW, on: "#0a0a0a" },
+  fullstack: { bg: "#43226b", on: "#fff" },
+  frontend: { bg: "#1f9d55", on: "#fff" },
+  mobile: { bg: "#b79be0", on: "#0a0a0a" },
+  ai: { bg: "#0e7c86", on: "#fff" },
+  quality: { bg: "#c9471a", on: "#fff" },
+};
+
 const ROLE = {
   ceo: { en: "CEO", ar: "CEO" },
   pm: { en: "Project manager", ar: "إدارة المشاريع" },
@@ -73,9 +85,11 @@ const initials = (name: string) => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
+export const photoUrl = (person: Person) => `/media/team/${person.photo}?v=${PHOTOS_VERSION}`;
+
 /** The cut-out portrait alone (or the person's initials), with no frame: the caller supplies the backdrop. */
 export function Face({ person, className = "" }: { person: Person; className?: string }) {
-  if (person.photo) return <img src={`/media/team/${person.photo}?v=${PHOTOS_VERSION}`} alt="" loading="lazy" decoding="async" draggable={false} className={`block aspect-square object-cover object-top ${className}`} />;
+  if (person.photo) return <img src={photoUrl(person)} alt="" loading="lazy" decoding="async" draggable={false} className={`block aspect-square object-cover object-top ${className}`} />;
   return (
     <svg viewBox="0 0 100 100" className={`block aspect-square ${className}`}><text x="50" y="52" textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize="38" fontWeight="600" style={{ fontFamily: "inherit", letterSpacing: "-0.02em" }}>{initials(person.name.en)}</text></svg>
   );
