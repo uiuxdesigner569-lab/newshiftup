@@ -6,6 +6,45 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+/**
+ * Security headers for the production site on Vercel. They are added only to Vercel builds so the
+ * Lovable editor (which shows the site inside a frame) keeps working.
+ * Inline scripts/styles stay allowed: the SSR hydration data and the theme bootstrap are inline.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": CSP,
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy":
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+// Declared apart from defineConfig so the Vercel-only keys pass its narrow option type.
+// `continue: true` lets Vercel keep routing (static files, then the server) after adding the headers.
+const vercelNitro = {
+  preset: "vercel",
+  vercel: { config: { routes: [{ src: "/(.*)", headers: SECURITY_HEADERS, continue: true }] } },
+};
+
 export default defineConfig({
   vite: {
     server: { allowedHosts: true },
@@ -15,4 +54,5 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  ...(process.env.VERCEL ? { nitro: vercelNitro } : {}),
 });
