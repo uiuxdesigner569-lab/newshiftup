@@ -440,6 +440,24 @@ export function FrostedFolderLookbook({
     [kick, onOpenChange],
   )
 
+  // Videos load and play only while the folder is on screen: a walkthrough is several megabytes, and starting
+  // every one of them with the page (and decoding them off screen) slowed phones down for nothing.
+  React.useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        el.querySelectorAll("video").forEach((v) => {
+          if (entry.isIntersecting) v.play().catch(() => {})
+          else v.pause()
+        })
+      },
+      { rootMargin: "200px 0px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   // Escape closes it wherever the focus is
   React.useEffect(() => {
     if (!open) return
@@ -542,7 +560,7 @@ export function FrostedFolderLookbook({
               <div className="ffl-in">
                 <div className="ffl-photo">
                   {sh.video ? (
-                    <video src={sh.video} poster={sh.image} aria-label={sh.alt || sh.title} autoPlay muted loop playsInline preload="metadata" draggable={false} style={{ maxWidth: "none" }} />
+                    <video src={sh.video} poster={sh.image} aria-label={sh.alt || sh.title} muted loop playsInline preload="none" draggable={false} style={{ maxWidth: "none" }} />
                   ) : (
                     <img src={sh.image} alt={sh.alt || sh.title} decoding="async" loading="lazy" draggable={false} style={{ maxWidth: "none" }} />
                   )}
