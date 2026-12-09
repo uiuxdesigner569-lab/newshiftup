@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as StatsLabRouteImport } from './routes/stats-lab'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
 import { Route as NewSplatRouteImport } from './routes/new.$'
@@ -37,6 +38,11 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatsLabRoute = StatsLabRouteImport.update({
+  id: '/stats-lab',
+  path: '/stats-lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CaseStudiesIndexRoute = CaseStudiesIndexRouteImport.update({
   id: '/case-studies/',
   path: '/case-studies/',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/services': typeof ServicesRoute
+  '/stats-lab': typeof StatsLabRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/new/$': typeof NewSplatRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/services': typeof ServicesRoute
+  '/stats-lab': typeof StatsLabRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/new/$': typeof NewSplatRoute
   '/case-studies': typeof CaseStudiesIndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/services': typeof ServicesRoute
+  '/stats-lab': typeof StatsLabRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/new/$': typeof NewSplatRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/services'
+    | '/stats-lab'
     | '/case-studies/$slug'
     | '/new/$'
     | '/case-studies/'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/services'
+    | '/stats-lab'
     | '/case-studies/$slug'
     | '/new/$'
     | '/case-studies'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/contact'
     | '/services'
+    | '/stats-lab'
     | '/case-studies/$slug'
     | '/new/$'
     | '/case-studies/'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
   ServicesRoute: typeof ServicesRoute
+  StatsLabRoute: typeof StatsLabRoute
   CaseStudiesSlugRoute: typeof CaseStudiesSlugRoute
   NewSplatRoute: typeof NewSplatRoute
   CaseStudiesIndexRoute: typeof CaseStudiesIndexRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stats-lab': {
+      id: '/stats-lab'
+      path: '/stats-lab'
+      fullPath: '/stats-lab'
+      preLoaderRoute: typeof StatsLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/case-studies/': {
       id: '/case-studies/'
       path: '/case-studies'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
   ServicesRoute: ServicesRoute,
+  StatsLabRoute: StatsLabRoute,
   CaseStudiesSlugRoute: CaseStudiesSlugRoute,
   NewSplatRoute: NewSplatRoute,
   CaseStudiesIndexRoute: CaseStudiesIndexRoute,
