@@ -245,6 +245,10 @@ const PROJECT_MEDIA: Record<string, { gallery: string[]; video?: { src: string; 
     gallery: [1, 2, 3, 4, 5].map((n) => `/media/projects/big-hero/big-hero-0${n}.jpg`),
     video: { src: "/media/projects/big-hero/big-hero-walkthrough.mp4", poster: "/media/projects/big-hero/big-hero-walkthrough-poster.jpg" },
   },
+  "mr-ghoniem": {
+    gallery: [1, 2, 3, 4, 5].map((n) => `/media/projects/mr-ghoniem/mr-ghoniem-0${n}.jpg`),
+    video: { src: "/media/projects/mr-ghoniem/mr-ghoniem-walkthrough.mp4", poster: "/media/projects/mr-ghoniem/mr-ghoniem-walkthrough-poster.jpg" },
+  },
 };
 
 /** Stable slugs, computed once from the English titles. */
