@@ -17,6 +17,8 @@ type Service = (typeof SERVICE_KEYS)[number];
 type Values = { name: string; email: string; service: string; details: string };
 type Key = keyof Values;
 const EMPTY: Values = { name: "", email: "", service: "", details: "" };
+/** Same caps as the server (src/routes/api/contact.ts). */
+const MAX = { name: 100, email: 254, details: 4000 } as const;
 
 const WORDS = {
   en: {
@@ -25,7 +27,7 @@ const WORDS = {
     required: "Required", optional: "Optional",
     services: { lms: "LMS platform", website: "Website", mobile: "Mobile app", uiux: "UI/UX design", erp: "ERP system" } as Record<Service, string>,
     send: "Send", sending: "Sending…", sent: "Received. We will reply within 24 hours.", again: "Start a new one",
-    fail: "We could not send it from here. Send the same brief yourself:", whatsapp: "On WhatsApp", mail: "By email", subject: "New project brief",
+    fail: "We could not send it from here. Send the same brief yourself:", limited: "Too many sends from your connection. Try again later, or send the same brief directly:", whatsapp: "On WhatsApp", mail: "By email", subject: "New project brief",
     bTitle: ["Tell us about", "your project."], bNote: "Four questions, one of them optional. The work order is exactly what we receive.",
     order: "Work order", client: "Client", reply: "Reply to", need: "Needs", notes: "Notes", replyIn: "Reply within", hours: "24 hours", blank: "…", stamp: "Received", sendOrder: "Send the order",
   },
@@ -35,7 +37,7 @@ const WORDS = {
     required: "مطلوب", optional: "اختياري",
     services: { lms: "منصّة تعليمية LMS", website: "موقع إلكتروني", mobile: "تطبيق جوال", uiux: "تصميم واجهات UI/UX", erp: "نظام ERP" } as Record<Service, string>,
     send: "أرسل", sending: "جارٍ الإرسال…", sent: "وصلنا طلبك. سنرد عليك خلال 24 ساعة.", again: "ابدأ طلبًا جديدًا",
-    fail: "تعذّر الإرسال من هنا. أرسل الطلب نفسه بنفسك:", whatsapp: "على واتساب", mail: "بالبريد", subject: "طلب مشروع جديد",
+    fail: "تعذّر الإرسال من هنا. أرسل الطلب نفسه بنفسك:", limited: "أرسلت طلبات كثيرة في وقت قصير. حاول لاحقًا، أو أرسل الطلب نفسه مباشرة:", whatsapp: "على واتساب", mail: "بالبريد", subject: "طلب مشروع جديد",
     bTitle: ["احكِ لنا", "عن مشروعك."], bNote: "أربعة أسئلة، واحد منها اختياري. بطاقة الطلب هي ما سيصلنا بالضبط.",
     order: "طلب عمل", client: "العميل", reply: "الرد على", need: "المطلوب", notes: "ملاحظات", replyIn: "الرد خلال", hours: "24 ساعة", blank: "…", stamp: "تم الاستلام", sendOrder: "أرسل الطلب",
   },
@@ -48,14 +50,16 @@ function useBrief() {
   const k = t.contact;
   const w = WORDS[lang === "ar" ? "ar" : "en"];
   const schema = useMemo(() => z.object({
-    name: z.string().min(2, k.validation.name),
-    email: z.string().email(k.validation.email),
+    name: z.string().min(2, k.validation.name).max(MAX.name, k.validation.name),
+    email: z.string().email(k.validation.email).max(MAX.email, k.validation.email),
     service: z.string().min(1, k.validation.service),
-    details: z.string().optional(),
+    details: z.string().max(MAX.details).optional(),
   }), [k.validation]);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "network">("idle");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "network" | "limited">("idle");
+  /** Honeypot: a hidden field only bots fill in. */
+  const trap = useRef<HTMLInputElement>(null);
 
   const set = (name: Key, value: string) => { setValues((v) => ({ ...v, [name]: value })); if (errors[name]) setErrors((e) => ({ ...e, [name]: undefined })); };
   /** Checks one field; returns true when it is fine. */
@@ -76,15 +80,15 @@ function useBrief() {
     }
     setStatus("sending");
     try {
-      const res = await submitContactForm({ ...clean, company: "" });
-      setStatus(res.ok ? "sent" : "error");
+      const res = await submitContactForm({ ...clean, company: trap.current?.value ?? "" });
+      setStatus(res.ok ? "sent" : res.status === 429 ? "limited" : "error");
       return res.ok;
     } catch { setStatus("network"); return false; }
   };
   const reset = () => { setValues(EMPTY); setErrors({}); setStatus("idle"); };
   const service = values.service ? w.services[values.service as Service] : "";
   const plain = [`${w.client}: ${values.name.trim() || "…"}`, `${w.reply}: ${values.email.trim() || "…"}`, `${w.need}: ${service || "…"}`, values.details.trim() ? `${w.notes}: ${values.details.trim()}` : ""].filter(Boolean).join("\n");
-  return { k, w, lang, isRTL, values, set, errors, check, send, status, reset, service, plain, failed: status === "error" || status === "network" };
+  return { k, w, lang, isRTL, values, set, errors, check, send, status, reset, service, plain, failed: status === "error" || status === "network" || status === "limited", trap };
 }
 type Brief = ReturnType<typeof useBrief>;
 
@@ -92,7 +96,7 @@ function Fallback({ b, dark = false }: { b: Brief; dark?: boolean }) {
   if (!b.failed) return null;
   return (
     <div role="alert" className="mt-4 flex flex-wrap items-center gap-2">
-      <span className={`me-1 w-full text-[13px] font-medium ${dark ? "text-white/75" : "text-black/65"}`}>{b.w.fail}</span>
+      <span className={`me-1 w-full text-[13px] font-medium ${dark ? "text-white/75" : "text-black/65"}`}>{b.status === "limited" ? b.w.limited : b.w.fail}</span>
       <a href={`https://wa.me/201000115851?text=${encodeURIComponent(b.plain)}`} target="_blank" rel="noreferrer" className={`flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[13px] font-medium ${dark ? "bg-white text-black" : "bg-black text-white"}`}><span className="h-2 w-2 rounded-full bg-[#25D366]" />{b.w.whatsapp}</a>
       <a href={`mailto:${b.k.info.emailValue}?subject=${encodeURIComponent(b.w.subject)}&body=${encodeURIComponent(b.plain)}`} className={`flex h-10 cursor-pointer items-center rounded-full border px-4 text-[13px] font-medium ${dark ? "border-white/35 text-white" : "border-black/25"}`}>{b.w.mail}</a>
     </div>
@@ -143,7 +147,7 @@ function ReceiptForm() {
   const field = (key: "name" | "email", n: number, type: string) => (
     <label data-field="" className="block">
       <span className="flex items-center gap-3"><span dir="ltr" className="nc-mono text-[11px] text-black/40">{pad2(n)}</span><span className="text-[15px] font-medium md:text-base">{w.labels[key]}</span><Tag need b={b} /></span>
-      <input type={type} dir={key === "email" ? "ltr" : undefined} autoComplete={key} value={values[key]} disabled={sent} onChange={(e) => set(key, e.target.value)} onBlur={() => values[key] && check(key)} placeholder={w.holders[key]}
+      <input type={type} dir={key === "email" ? "ltr" : undefined} autoComplete={key} maxLength={MAX[key]} value={values[key]} disabled={sent} onChange={(e) => set(key, e.target.value)} onBlur={() => values[key] && check(key)} placeholder={w.holders[key]}
         className={`${INPUT} mt-2 ${key === "email" && b.isRTL ? "text-right" : ""}`} style={{ borderColor: errors[key] ? "#e5484d" : values[key] ? PURPLE : "var(--nc-ring)" }} />
       {errors[key] && <span className="mt-1.5 block text-[13px] font-medium text-[#e5484d]">{errors[key]}</span>}
     </label>
@@ -158,6 +162,7 @@ function ReceiptForm() {
   return (
     <div ref={root} className="mt-10 grid items-start gap-10 md:mt-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-[5vw]">
       <form noValidate onSubmit={(e) => { e.preventDefault(); void b.send(); }}>
+        <input ref={b.trap} type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" className="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0" />
         <h1 className="nc-tight text-[clamp(2.2rem,5vw,4.6rem)] font-medium leading-[1]"><span className="block">{w.bTitle[0]}</span><span className="block" style={{ color: ORANGE }}>{w.bTitle[1]}</span></h1>
         <p className="mt-4 max-w-[30rem] text-[15px] leading-relaxed text-black/60">{w.bNote}</p>
         <div className="mt-10 grid gap-9">
@@ -175,7 +180,7 @@ function ReceiptForm() {
           </div>
           <label data-field="" className="block">
             <span className="flex items-center gap-3"><span dir="ltr" className="nc-mono text-[11px] text-black/40">04</span><span className="text-[15px] font-medium md:text-base">{w.labels.details}</span><Tag need={false} b={b} /></span>
-            <textarea rows={3} value={values.details} disabled={sent} onChange={(e) => set("details", e.target.value)} placeholder={w.holders.details} className={`${INPUT} mt-2 resize-none !text-[clamp(1.05rem,1.6vw,1.3rem)]`} style={{ borderColor: values.details ? PURPLE : "var(--nc-ring)" }} />
+            <textarea rows={3} maxLength={MAX.details} value={values.details} disabled={sent} onChange={(e) => set("details", e.target.value)} placeholder={w.holders.details} className={`${INPUT} mt-2 resize-none !text-[clamp(1.05rem,1.6vw,1.3rem)]`} style={{ borderColor: values.details ? PURPLE : "var(--nc-ring)" }} />
           </label>
         </div>
       </form>
