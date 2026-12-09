@@ -63,42 +63,6 @@ export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const easeIO = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 export const easeOut = (k: number) => 1 - Math.pow(1 - k, 3);
 export const prefersReduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/**
- * Slow-device check for the purely decorative motion (the living background and the paper darts).
- * A machine with few cores and little memory counts as slow straight away. Otherwise the frame rate is sampled
- * for a couple of seconds once the page has settled: under ~35 fps the decoration is dropped so scrolling and
- * the content animations get the whole frame budget. Callers subscribe and switch to their light version.
- */
-let slowDevice = false;
-let slowWatch = false;
-const slowSubs = new Set<() => void>();
-const markSlow = () => { if (slowDevice) return; slowDevice = true; slowSubs.forEach((cb) => cb()); slowSubs.clear(); };
-export function onSlowDevice(cb: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  if (slowDevice) { cb(); return () => {}; }
-  slowSubs.add(cb);
-  if (!slowWatch) {
-    slowWatch = true;
-    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-    if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 4 && (nav.deviceMemory ?? 8) <= 4) || nav.connection?.saveData) markSlow();
-    else {
-      const sample = () => {
-        if (document.hidden) { window.setTimeout(sample, 2000); return; }
-        let frames = 0, start = 0;
-        const tick = (t: number) => {
-          if (!start) start = t;
-          frames++;
-          if (t - start < 2500) requestAnimationFrame(tick);
-          else if ((frames * 1000) / (t - start) < 35 && !document.hidden) markSlow();
-        };
-        requestAnimationFrame(tick);
-      };
-      window.setTimeout(sample, 1500);
-    }
-  }
-  return () => { slowSubs.delete(cb); };
-}
 /** Prefix of every page link. Empty: the pages live at the root. */
 export const BASE = "";
 export const to = (path: string) => (path === "/" ? BASE || "/" : `${BASE}${path}`);
@@ -629,10 +593,12 @@ export function Flyers() {
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     let w = 0, h = 0, dpr = 1;
+    const shadows = new Map<string, HTMLCanvasElement>();
     let mx = -1, my = -1, mouseAt = 0;
     const size = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
+      shadows.clear();
       cv.width = w * dpr; cv.height = h * dpr;
     };
     size();
@@ -647,9 +613,29 @@ export function Flyers() {
     };
     // A folded paper dart seen from above: two wings that meet on a centre crease. `roll` (-1…1) banks it,
     // so the wing on the inside of a turn narrows and the other opens, and the two take different light.
-    const wing = (s: number, side: 1 | -1, roll: number) => {
+    const wing = (s: number, side: 1 | -1, roll: number, c: CanvasRenderingContext2D = ctx) => {
       const half = 12.5 * s * Math.max(0.18, 1 + side * roll * 0.85);
-      ctx.beginPath(); ctx.moveTo(19 * s, 0); ctx.lineTo(-14 * s, side * half); ctx.lineTo(-6.5 * s, 0); ctx.closePath();
+      c.beginPath(); c.moveTo(19 * s, 0); c.lineTo(-14 * s, side * half); c.lineTo(-6.5 * s, 0); c.closePath();
+    };
+    // The soft shadow, blurred once per size and bank angle and then reused. Blurring it with a canvas filter on
+    // every frame cost more than everything else on the page put together on slower laptops; the picture is the same.
+    const SHADOW_BOX = 60, ROLL_STEPS = 40;
+    const shadow = (s: number, roll: number) => {
+      const step = Math.round(((roll + 1) / 2) * ROLL_STEPS);
+      const key = `${s}:${step}`;
+      let img = shadows.get(key);
+      if (!img) {
+        img = document.createElement("canvas");
+        img.width = img.height = Math.ceil(SHADOW_BOX * dpr);
+        const c = img.getContext("2d")!;
+        c.setTransform(dpr, 0, 0, dpr, img.width / 2, img.height / 2);
+        c.scale(0.94, 0.78);
+        c.filter = "blur(1.6px)"; c.fillStyle = "rgba(40,40,40,.34)";
+        const r = (step / ROLL_STEPS) * 2 - 1;
+        wing(s, -1, r, c); c.fill(); wing(s, 1, r, c); c.fill();
+        shadows.set(key, img);
+      }
+      return img;
     };
     const tone = (hex: string, amt: number) => {
       const n = parseInt(hex.slice(1), 16);
@@ -724,11 +710,8 @@ export function Flyers() {
         f.heading = a;
         f.roll += (Math.max(-1, Math.min(1, (turn / Math.max(dt, 0.001)) * 0.38)) - f.roll) * Math.min(1, dt * 5);
         // The shadow falls on the page below, soft and a little smaller; the dart floats above it.
-        ctx.save(); ctx.translate(f.x + 11 * s, f.y + 17 * s); ctx.rotate(a); ctx.scale(0.94, 0.78);
-        // A canvas blur filter here cost more than everything else on the page put together on slower laptops
-        // (it re-rasterises through an offscreen pass for every dart, every frame); a lighter flat shadow reads the same.
-        ctx.fillStyle = "rgba(40,40,40,.22)";
-        wing(s, -1, f.roll); ctx.fill(); wing(s, 1, f.roll); ctx.fill();
+        ctx.save(); ctx.translate(f.x + 11 * s, f.y + 17 * s); ctx.rotate(a);
+        ctx.drawImage(shadow(s, f.roll), -SHADOW_BOX / 2, -SHADOW_BOX / 2, SHADOW_BOX, SHADOW_BOX);
         ctx.restore();
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a);
         // Lit wing, shaded wing, then the crease and a rim of light on the leading edge.
@@ -749,9 +732,7 @@ export function Flyers() {
     window.addEventListener("resize", size);
     window.addEventListener("pointermove", onMove, { passive: true });
     gsap.ticker.add(frame);
-    const stop = () => { gsap.ticker.remove(frame); gsap.killTweensOf(cv); gsap.set(cv, { autoAlpha: 0 }); };
-    const unsubscribe = onSlowDevice(stop);
-    return () => { unsubscribe(); gsap.ticker.remove(frame); window.removeEventListener("resize", size); window.removeEventListener("pointermove", onMove); };
+    return () => { gsap.ticker.remove(frame); window.removeEventListener("resize", size); window.removeEventListener("pointermove", onMove); };
   }, []);
   return <canvas ref={ref} data-flyers="" aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 h-full w-full" />;
 }
@@ -837,8 +818,6 @@ export function Backdrop() {
   useEffect(() => {
     const touch = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     setMode(prefersReduced() || touch ? "flat" : "wake");
-    // On a slow machine the fluid simulation gives way to the same drifting blobs phones get.
-    return onSlowDevice(() => setMode("flat"));
   }, []);
   const blob = (anim: string, pos: string, a: number) => (
     <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, color-mix(in srgb, var(--nc-blob) ${a * 100}%, transparent), transparent)`, animation: anim, willChange: "transform" }} />
