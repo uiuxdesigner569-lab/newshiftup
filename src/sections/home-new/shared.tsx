@@ -587,7 +587,9 @@ export function Flyers() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
-    if (!cv || prefersReduced()) return;
+    // Touch screens skip the darts: there is no pointer for them to chase, and redrawing a full-screen canvas
+    // on every frame was the single biggest cost on phones (it kept the main thread busy for most of each second).
+    if (!cv || prefersReduced() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     let w = 0, h = 0, dpr = 1;
@@ -785,9 +787,17 @@ const WAKE: Record<Theme, WakeLook> = {
 /** The page's background: clouds the cursor stirs and lights up (see `Wake`). Plain drifting blobs where that cannot run. */
 export function Backdrop() {
   const { theme } = useTheme();
-  // The blobs stay for reduced motion and for browsers without the WebGL the wake needs.
-  const [flat, setFlat] = useState(false);
-  useEffect(() => { if (prefersReduced()) setFlat(true); }, []);
+  // The blobs stay for reduced motion, for browsers without the WebGL the wake needs, and for touch screens:
+  // there is no cursor to stir the clouds there, and a fluid simulation on every frame costs a phone most of
+  // its frame budget (and its battery) for a picture the blobs give just as well. Nothing is drawn until
+  // that is decided, so a phone never starts the WebGL work only to drop it.
+  const [mode, setMode] = useState<"" | "flat" | "wake">("");
+  const flat = mode === "flat";
+  const setFlat = (on: boolean) => setMode(on ? "flat" : "wake");
+  useEffect(() => {
+    const touch = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    setMode(prefersReduced() || touch ? "flat" : "wake");
+  }, []);
   const blob = (anim: string, pos: string, a: number) => (
     <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, color-mix(in srgb, var(--nc-blob) ${a * 100}%, transparent), transparent)`, animation: anim, willChange: "transform" }} />
   );
@@ -800,7 +810,7 @@ export function Backdrop() {
             {blob("ncBlobB 24s ease-in-out infinite alternate", "right-[-24%] top-[10%]", 0.17)}
             {blob("ncBlobC 28s ease-in-out infinite alternate", "left-[20%] bottom-[-50%]", 0.15)}
           </>
-        ) : <Wake look={WAKE[theme]} onFail={() => setFlat(true)} />}
+        ) : mode === "wake" ? <Wake look={WAKE[theme]} onFail={() => setFlat(true)} /> : null}
         <div className="nc-grain absolute inset-0" />
       </div>
     </div>

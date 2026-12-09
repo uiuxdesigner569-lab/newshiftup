@@ -117,7 +117,13 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     };
 
     // One ticker frame: where the page scroll puts the strip, tilt from its real speed, the pull of each edge toward the pointer, then the outlines.
+    // The strip only needs its frame loop while it is on (or about to come on) screen. Off screen the loop
+    // would still measure the page and restyle every card on every frame, which is most of a phone's frame budget.
+    let near = false;
+    const io = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; }, { rootMargin: "100% 0px" });
+    io.observe(tr);
     const tick = (_time: number, delta: number) => {
+      if (!near && !dragging && !settling) return;
       const dt = Math.max(1, Math.min(50, delta));
       const top = tr.getBoundingClientRect().top;
       y0 = window.scrollY + top - stickTop;
@@ -243,7 +249,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
-      gsap.ticker.remove(tick); gsap.killTweensOf(window);
+      gsap.ticker.remove(tick); gsap.killTweensOf(window); io.disconnect();
       vp.removeEventListener("pointerdown", onDown);
       vp.removeEventListener("pointermove", onHover);
       vp.removeEventListener("pointerenter", onEnter);
