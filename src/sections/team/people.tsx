@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { ORANGE, PURPLE, YELLOW } from "@/sections/home-new/shared";
 
 /**
  * The people on the Team page.
@@ -7,12 +6,13 @@ import { ORANGE, PURPLE, YELLOW } from "@/sections/home-new/shared";
  * Names and roles are the real team. `from`/`to` (which project stages each person is on) are a first
  * guess from their role and should be confirmed with the team.
  *
- * Photos: put a cut-out portrait (transparent background, square, about 400px) in `public/media/team/`
+ * Photos: put a cut-out portrait (transparent background, square, about 720px, the head filling about 70% of the height) in `public/media/team/`
  * and set `photo` to its file name. Every photo sits on the same backdrop, so the set always matches.
  * Without a photo, the person's initials stand in.
  *
- * STAND-IN PHOTOS: the files in `public/media/team/` today are AI-generated faces of people who do not
- * exist, used only to judge the layout. Replace every one with the real person's photo.
+ * STAND-IN PHOTOS: the files in `public/media/team/` today are stock studio portraits from Lummi (lummi.ai),
+ * cut out and cropped to one framing, used only to judge the layout. They are not the team. Replace every
+ * one with the real person's photo.
  *
  * REMOVING THE PAGE: it is self-contained and nothing else links to it. Delete `src/routes/team.tsx`,
  * `src/pages/TeamNew.tsx`, `src/sections/team/` and `public/media/team/`; the route tree regenerates on build.
@@ -34,22 +34,11 @@ export type Person = {
 };
 
 /** `/media` is cached for a week, so bump this whenever a photo file is replaced. */
-const PHOTOS_VERSION = 1;
+const PHOTOS_VERSION = 3;
 
-/** The one backdrop behind every portrait. */
-export const BACKDROP = PURPLE;
+/** The one backdrop behind every portrait: a studio grey, lit from above. */
+export const BACKDROP = "radial-gradient(120% 95% at 50% 18%, #a9a8a4 0%, #94938f 55%, #7f7e7a 100%)";
 const LINE = "#17130f";
-
-/** A bar takes the colour of its craft once the project reaches it; `on` is the text colour that reads on it. */
-export const CRAFT_COLOR: Record<Craft, { bg: string; on: string }> = {
-  lead: { bg: ORANGE, on: "#0a0a0a" },
-  design: { bg: YELLOW, on: "#0a0a0a" },
-  fullstack: { bg: "#43226b", on: "#fff" },
-  frontend: { bg: "#1f9d55", on: "#fff" },
-  mobile: { bg: "#b79be0", on: "#0a0a0a" },
-  ai: { bg: "#0e7c86", on: "#fff" },
-  quality: { bg: "#c9471a", on: "#fff" },
-};
 
 const ROLE = {
   ceo: { en: "CEO", ar: "CEO" },
@@ -84,18 +73,22 @@ const initials = (name: string) => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-/**
- * A portrait in the hero stickers' style: one backdrop for everyone, a heavy outline, a white die-cut edge.
- * Decorative: always shown beside the person's written name.
- */
-export function Photo({ person, className = "", style }: { person: Person; className?: string; style?: CSSProperties }) {
+/** The cut-out portrait alone (or the person's initials), with no frame: the caller supplies the backdrop. */
+export function Face({ person, className = "" }: { person: Person; className?: string }) {
+  if (person.photo) return <img src={`/media/team/${person.photo}?v=${PHOTOS_VERSION}`} alt="" loading="lazy" decoding="async" draggable={false} className={`block aspect-square object-cover object-top ${className}`} />;
   return (
-    <span aria-hidden="true" className={`nc-keep block aspect-square overflow-hidden rounded-[30%] ${className}`} style={{ background: BACKDROP, border: `3px solid ${LINE}`, boxShadow: "0 0 0 4px #fff, 0 12px 14px -4px rgba(0,0,0,.28)", ...style }}>
-      {person.photo ? (
-        <img src={`/media/team/${person.photo}?v=${PHOTOS_VERSION}`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
-      ) : (
-        <svg viewBox="0 0 100 100" className="h-full w-full"><text x="50" y="52" textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize="38" fontWeight="600" style={{ fontFamily: "inherit", letterSpacing: "-0.02em" }}>{initials(person.name.en)}</text></svg>
-      )}
+    <svg viewBox="0 0 100 100" className={`block aspect-square ${className}`}><text x="50" y="52" textAnchor="middle" dominantBaseline="middle" fill="#fff" fontSize="38" fontWeight="600" style={{ fontFamily: "inherit", letterSpacing: "-0.02em" }}>{initials(person.name.en)}</text></svg>
+  );
+}
+
+/**
+ * A framed portrait on the shared backdrop. `round` makes it a circle; `sticker` adds the heavy outline and
+ * white die-cut edge of the hero stickers. Decorative: always shown beside the person's written name.
+ */
+export function Photo({ person, round = false, sticker = false, className = "", style }: { person: Person; round?: boolean; sticker?: boolean; className?: string; style?: CSSProperties }) {
+  return (
+    <span aria-hidden="true" className={`nc-keep block aspect-square overflow-hidden ${round ? "rounded-full" : "rounded-[28%]"} ${className}`} style={{ background: BACKDROP, ...(sticker ? { border: `3px solid ${LINE}`, boxShadow: "0 0 0 4px #fff, 0 12px 14px -4px rgba(0,0,0,.28)" } : null), ...style }}>
+      <Face person={person} className="h-full w-full" />
     </span>
   );
 }
