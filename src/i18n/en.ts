@@ -14,7 +14,6 @@ export const en = {
   nav: {
     home: "Home",
     about: "About",
-    team: "Team",
     services: "Services",
     caseStudies: "Case Studies",
     contact: "Contact",
