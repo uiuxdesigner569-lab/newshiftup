@@ -26,7 +26,6 @@ export function Header() {
   const [hover, setHover] = useState(-1);
   const links = [
     { label: t.nav.about, href: to("/about") },
-    { label: t.nav.team, href: to("/team") },
     { label: t.nav.services, href: to("/services") },
     { label: t.nav.caseStudies, href: to("/case-studies") },
     { label: t.nav.contact, href: to("/contact") },
