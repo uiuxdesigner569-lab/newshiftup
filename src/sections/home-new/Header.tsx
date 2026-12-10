@@ -68,7 +68,7 @@ export function Header() {
 
   const langButton = (
     <button type="button" lang={other} onClick={() => setLang(other)} aria-label={t.lang.switchTo} className="nc-mono flex h-10 min-w-10 cursor-pointer items-center justify-center !rounded-full border border-white/20 px-2 text-xs font-medium uppercase text-white/85 transition-colors duration-200 hover:border-white/50 hover:text-white">
-      {other === "ar" ? "ع" : "EN"}
+      {other === "ar" ? "AR" : "EN"}
     </button>
   );
 
