@@ -17,6 +17,7 @@ export const ar: Dictionary = {
   nav: {
     home: "الرئيسية",
     about: "من نحن",
+    team: "الفريق",
     services: "خدماتنا",
     caseStudies: "دراسات الحالة",
     contact: "تواصل معنا",
