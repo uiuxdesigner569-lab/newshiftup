@@ -242,7 +242,6 @@ const PROJECT_MEDIA: Record<string, { cover?: string; gallery: string[]; video?:
     video: { src: "/media/projects/sigma/sigma-walkthrough.mp4", poster: "/media/projects/sigma/sigma-walkthrough-poster.jpg" },
   },
   "big-hero": {
-    cover: "/media/projects/big-hero/big-hero-shot-04.jpg",
     gallery: [1, 2, 3, 4].map((n) => `/media/projects/big-hero/big-hero-shot-0${n}.jpg`),
     video: { src: "/media/projects/big-hero/big-hero-walkthrough.mp4", poster: "/media/projects/big-hero/big-hero-walkthrough-poster.jpg" },
   },
