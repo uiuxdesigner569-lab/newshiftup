@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as FooterLooksRouteImport } from './routes/footer-looks'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as ApiContactRouteImport } from './routes/api/contact'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
@@ -32,11 +31,6 @@ const AboutRoute = AboutRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FooterLooksRoute = FooterLooksRouteImport.update({
-  id: '/footer-looks',
-  path: '/footer-looks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -69,7 +63,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/footer-looks': typeof FooterLooksRoute
   '/services': typeof ServicesRoute
   '/api/contact': typeof ApiContactRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
@@ -80,7 +73,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/footer-looks': typeof FooterLooksRoute
   '/services': typeof ServicesRoute
   '/api/contact': typeof ApiContactRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
@@ -92,7 +84,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/footer-looks': typeof FooterLooksRoute
   '/services': typeof ServicesRoute
   '/api/contact': typeof ApiContactRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
@@ -105,7 +96,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/footer-looks'
     | '/services'
     | '/api/contact'
     | '/case-studies/$slug'
@@ -116,7 +106,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/footer-looks'
     | '/services'
     | '/api/contact'
     | '/case-studies/$slug'
@@ -127,7 +116,6 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/footer-looks'
     | '/services'
     | '/api/contact'
     | '/case-studies/$slug'
@@ -139,7 +127,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
-  FooterLooksRoute: typeof FooterLooksRoute
   ServicesRoute: typeof ServicesRoute
   ApiContactRoute: typeof ApiContactRoute
   CaseStudiesSlugRoute: typeof CaseStudiesSlugRoute
@@ -168,13 +155,6 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/footer-looks': {
-      id: '/footer-looks'
-      path: '/footer-looks'
-      fullPath: '/footer-looks'
-      preLoaderRoute: typeof FooterLooksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -219,7 +199,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
-  FooterLooksRoute: FooterLooksRoute,
   ServicesRoute: ServicesRoute,
   ApiContactRoute: ApiContactRoute,
   CaseStudiesSlugRoute: CaseStudiesSlugRoute,
