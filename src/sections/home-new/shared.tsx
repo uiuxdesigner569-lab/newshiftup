@@ -150,8 +150,6 @@ export function useCopy() {
   return COPY[lang === "ar" ? "ar" : "en"];
 }
 
-/** The footer's email field leaves the address here; the contact form fills its email field from it once. */
-export const BRIEF_EMAIL_KEY = "shiftup:brief-email";
 export const WHATSAPP = "https://api.whatsapp.com/send/?phone=201000115851&text&type=phone_number&app_absent=0";
 
 export const NC_CSS = `
