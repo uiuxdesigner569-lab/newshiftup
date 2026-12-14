@@ -3,6 +3,7 @@ import { useI18n } from "@/i18n";
 import { Link } from "@/lib/router-compat";
 import { INK, ORANGE, PURPLE, Rise, YELLOW, gsap, prefersReduced, to, useCopy, useEntrance, useGSAP } from "@/sections/home-new/shared";
 import { Cta } from "@/sections/home-new/Cta";
+import { ServiceFrames } from "./Frames";
 
 /**
  * How the Services page opens: mid-session. Four teammates are at work on the page in front of you. They
@@ -23,8 +24,8 @@ const CHIP = [
 ];
 const TILT = [-4, 3, -2, 5, 2, -5, 4, -3, 3, -2];
 const WORDS = {
-  en: { see: "See who we build for", lgtm: "LGTM, ship it", tests: "tests: passed" },
-  ar: { see: "اعرف لمن نبني", lgtm: "تمام، جاهز للإطلاق", tests: "الاختبارات: ناجحة" },
+  en: { see: "See who we build for", lgtm: "LGTM, ship it", tests: "tests: passed", facts: ["10 services", "4 kinds of client", "One team"] },
+  ar: { see: "اعرف لمن نبني", lgtm: "تمام، جاهز للإطلاق", tests: "الاختبارات: ناجحة", facts: ["10 خدمات", "4 أنواع عملاء", "فريق واحد"] },
 };
 
 export function ServicesHero() {
@@ -121,6 +122,8 @@ export function ServicesHero() {
       .fromTo("h1 .nc-rise > span", { yPercent: 125, y: 0 }, { yPercent: 0, duration: 1.05, ease: "ncOut", stagger: 0.035 }, 0.15)
       .fromTo("[data-dots]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: "power1.out" }, 0.2)
       .fromTo("[data-hv='copy']", { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: "ncOut", stagger: 0.12 }, 0.8)
+      .fromTo("[data-frame]", { autoAlpha: 0, y: 46, scale: 0.82 }, { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: "back.out(1.5)", stagger: 0.13 }, 0.95)
+      .fromTo("[data-bar]", { scaleY: 0 }, { scaleY: 1, duration: 0.7, ease: "back.out(1.6)", stagger: 0.05 }, 1.5)
       .call(() => { const el = stage.current; if (el) TEAM.forEach((m, i) => gsap.set(el.querySelector(`[data-cur='${m.id}']`), { x: el.offsetWidth * (el.offsetWidth < 700 ? Math.min(m.idle[0], 0.7) : m.idle[0]), y: el.offsetHeight * m.idle[1] })); }, undefined, 1)
       .fromTo("[data-cur]", { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "back.out(2.4)", stagger: 0.12 }, 1.1)
       .add(build, 1.9);
@@ -136,13 +139,25 @@ export function ServicesHero() {
     // Without motion the board is simply laid out: no cursors, every service in its place.
     if (prefersReduced()) { gsap.set("[data-cur]", { display: "none" }); gsap.set("[data-chip]", { autoAlpha: 1, rotation: (i: number) => TILT[i % TILT.length] }); return; }
     gsap.utils.toArray<HTMLElement>("[data-cur] > span", root.current).forEach((el, i) => gsap.to(el, { x: i % 2 ? 7 : -7, y: i % 2 ? -6 : 6, duration: 1.7 + i * 0.25, ease: "sine.inOut", repeat: -1, yoyo: true }));
+    // The frames hang in the air: each floats on its own beat, and all of them lean away from the pointer by their depth.
+    gsap.utils.toArray<HTMLElement>("[data-float]", root.current).forEach((el, i) => gsap.to(el, { y: i % 2 ? 12 : -12, rotation: i % 2 ? 1.6 : -1.6, duration: 3.2 + i * 0.5, ease: "sine.inOut", repeat: -1, yoyo: true }));
+    gsap.to("[data-progress]", { scaleX: 0.92, duration: 7, ease: "none", repeat: -1, repeatDelay: 0.6 });
+    gsap.to("[data-bar]", { scaleY: (i: number) => (i % 2 ? 0.72 : 0.86), duration: 2.2, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: { each: 0.18, from: "start" }, delay: 2.6 });
+    gsap.to("[data-pulse]", { scale: 1.12, duration: 0.9, ease: "sine.inOut", repeat: -1, yoyo: true, transformOrigin: "0% 50%" });
+    const el = root.current;
+    if (!el || !window.matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    const drift = gsap.utils.toArray<HTMLElement>("[data-drift]", el).map((node) => ({ depth: Number(node.dataset.drift), x: gsap.quickTo(node, "x", { duration: 0.9, ease: "power3.out" }), y: gsap.quickTo(node, "y", { duration: 0.9, ease: "power3.out" }) }));
+    const onMove = (e: PointerEvent) => { const r = el.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width - 0.5, fy = (e.clientY - r.top) / r.height - 0.5; drift.forEach((d) => { d.x(-fx * d.depth * 2); d.y(-fy * d.depth * 2); }); };
+    el.addEventListener("pointermove", onMove);
+    return () => el.removeEventListener("pointermove", onMove);
   }, { scope: root });
 
   const jump = () => { const el = document.getElementById("audiences"); if (el) gsap.to(window, { scrollTo: el, duration: prefersReduced() ? 0 : 1, ease: "power3.inOut" }); };
   return (
-    <section ref={root} data-calm="" className="relative z-10 overflow-hidden px-5 pb-14 pt-32 md:px-12 md:pb-20 md:pt-40">
+    <section ref={root} data-calm="" className="relative z-10 overflow-hidden px-5 pb-14 pt-32 md:px-12 md:pb-20 md:pt-40 lg:flex lg:min-h-[100svh] lg:flex-col lg:justify-center lg:pb-28">
       <span data-in="" data-dots="" aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(var(--nc-hair) 1.3px, transparent 1.4px)", backgroundSize: "26px 26px", maskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)", WebkitMaskImage: "radial-gradient(ellipse 62% 58% at 50% 46%, #000 25%, transparent 78%)" }} />
-      <div ref={stage} className="relative mx-auto max-w-[1180px] py-4 text-center md:py-10">
+      <ServiceFrames lang={lang} />
+      <div ref={stage} className="relative z-10 mx-auto w-full max-w-[1180px] py-4 text-center md:py-10">
         <h1 className={`nc-tight font-medium ${lang === "ar" ? "text-[clamp(2.9rem,8.2vw,7.8rem)]" : "text-[clamp(3rem,9.4vw,9rem)] leading-[0.98]"}`}>
           {words.map((word, i) => (
             <span key={i}>
@@ -186,6 +201,14 @@ export function ServicesHero() {
             </span>
           </span>
         ))}
+      </div>
+      {/* What the page goes on to show, in one line along the foot of the screen */}
+      <div data-in="" data-hv="copy" className="absolute inset-x-5 bottom-8 z-10 hidden items-center gap-5 md:inset-x-12 [@media(min-width:1024px)_and_(min-height:840px)]:flex">
+        <span aria-hidden="true" className="h-px flex-1" style={{ background: "var(--nc-hair)" }} />
+        <ul className="nc-mono flex items-center gap-5 text-[11px] font-medium uppercase text-black/55">
+          {w.facts.map((fact, i) => <li key={fact} className="flex items-center gap-5">{i > 0 && <span aria-hidden="true" className="h-1 w-1 rounded-full" style={{ background: [ORANGE, PURPLE][i - 1] }} />}{fact}</li>)}
+        </ul>
+        <span aria-hidden="true" className="h-px flex-1" style={{ background: "var(--nc-hair)" }} />
       </div>
     </section>
   );

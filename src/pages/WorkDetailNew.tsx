@@ -255,7 +255,7 @@ function Body({ slug }: { slug?: string }) {
               </div>
               <div className="relative max-lg:order-first max-lg:mt-2">
                 <div data-in="" data-cover="" className="max-lg:-rotate-2">
-                  <figure className="relative aspect-[4/5] w-full overflow-hidden rounded-[28px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] sm:aspect-[16/11] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" style={{ background: study.brandColor }}>
+                  <figure className="relative aspect-[16/10] w-full overflow-hidden rounded-[24px] shadow-[0_40px_80px_-40px_rgba(0,0,0,.45)] md:rounded-[30px] lg:aspect-auto lg:h-[66vh]" style={{ background: study.brandColor }}>
                     <img src={study.image} alt={study.title} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
                   </figure>
                 </div>
