@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useI18n } from "@/i18n";
-import { Link } from "@/lib/router-compat";
+import { Link, useLocation } from "@/lib/router-compat";
+import PushpinTearFooter from "@/components/ui/pushpin-tear-footer";
 import { useCaseStudies } from "@/data/caseStudies";
 import { SOCIALS } from "@/components/SocialLinks";
-import { Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
+import { BRIEF_EMAIL_KEY, Go, GoMark, INK, ORANGE, PAPER, PURPLE, ScrollTrigger, SectionTag, Split, WHATSAPP, gsap, pad2, prefersReduced, to, useCopy, useGSAP, useParallax, useReveal } from "./shared";
 import { Cta } from "./Cta";
 import { ReachTools, ReachToolsRow } from "@/sections/services/Stack";
 
@@ -579,93 +580,88 @@ export function Reach({ n = 8, scene = "home", accent, stat }: { n?: number; sce
   );
 }
 
-/* ───────────────────────── Footer card ───────────────────────── */
+/* ───────────────────────── Footer: the torn poster ───────────────────────── */
+
+/** Words the torn-poster footer needs that the site's copy does not already carry. */
+const TEAR = {
+  en: {
+    news: "Got an idea? Start with your email", sent: "Opening the project brief…", mark: "Shorouk · Cairo", clock: "CAI",
+    work: "work.", talk: "talk.", whatsapp: "WhatsApp", place: "El Shorouk, Cairo",
+    labels: {},
+  },
+  ar: {
+    news: "عندك فكرة؟ ابدأ ببريدك الإلكتروني", sent: "جارٍ فتح نموذج المشروع…", mark: "الشروق · القاهرة", clock: "القاهرة",
+    work: "أعمالنا", talk: "كلّمنا", whatsapp: "واتساب", place: "الشروق، القاهرة",
+    labels: { toTop: "للأعلى", copyEmail: "نسخ البريد", copied: "تم نسخ البريد", badEmail: "راجع البريد الإلكتروني", subscribe: "متابعة", localTime: "الوقت المحلي", repin: "اسحب الدبوس لتمزيق حافة جديدة", repinTitle: "اسحب الدبوس", home: "الرئيسية" },
+  },
+} as const;
+
+const MAPS = "https://www.google.com/maps/search/?api=1&query=El+Shorouk+City+Cairo+Egypt";
+const SOCIAL_ICON = "tpf-ico";
 
 export function FooterNew() {
-  const { t } = useI18n();
-  const c = useCopy();
-  const root = useRef<HTMLElement>(null);
-  const [copied, setCopied] = useState(false);
-  useReveal(root);
-  // The wordmark comes up from under the card's edge over the last stretch of the page.
-  useGSAP(() => {
-    const el = root.current;
-    if (!el || prefersReduced()) return;
-    gsap.fromTo("[data-mark]", { yPercent: 42 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: el, start: "bottom bottom+=320", end: "bottom bottom", scrub: 0.6 } });
-  }, { scope: root });
-  const email = t.footer.email;
-  const copy = () => { void navigator.clipboard?.writeText(email).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1600); }).catch(() => {}); };
-  const explore = [
-    { label: t.nav.about, href: to("/about") },
-    { label: t.nav.services, href: to("/services") },
-    { label: t.nav.caseStudies, href: to("/case-studies") },
-    { label: t.nav.contact, href: to("/contact") },
-  ];
-  const toTop = () => { if (prefersReduced()) window.scrollTo(0, 0); else gsap.to(window, { scrollTo: 0, duration: 1.6, ease: "power3.inOut" }); };
+  const { t, lang } = useI18n();
+  const k = TEAR[lang === "ar" ? "ar" : "en"];
+  const [, navigate] = useLocation();
+  const social = (label: string) => SOCIALS.find((s) => s.label === label);
+  const socials = ["Facebook", "Instagram", "LinkedIn", "WhatsApp"].flatMap((label) => {
+    const s = social(label);
+    return s ? [{ icon: <s.icon className={SOCIAL_ICON} aria-hidden="true" />, label: s.label, href: s.href }] : [];
+  });
+  const instagram = social("Instagram")?.href;
+  const onSubscribe = (email: string) => {
+    try { sessionStorage.setItem(BRIEF_EMAIL_KEY, email); } catch { /* private mode: the form simply starts empty */ }
+    window.setTimeout(() => navigate(to("/contact")), 700);
+  };
 
   return (
-    <footer ref={root} className="bg-black px-2.5 pb-2.5 text-white md:px-3 md:pb-3">
-      <div className="relative overflow-hidden rounded-[26px] bg-[#151515] md:rounded-[32px]" style={{ backgroundImage: "radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.07), transparent 55%)" }}>
-        <button type="button" onClick={toTop} aria-label={c.top} className="absolute end-4 top-4 z-10 flex h-11 w-11 cursor-pointer items-center justify-center !rounded-full bg-white text-black transition-transform duration-300 hover:-translate-y-1 md:end-6 md:top-6">↑</button>
-        <div className="grid gap-10 px-6 pb-8 pt-10 md:grid-cols-[1.3fr_0.7fr_0.8fr_1fr] md:gap-8 md:px-12 md:pb-10 md:pt-16">
-          <div data-reveal="">
-            <h2 className="nc-tight text-[2rem] font-medium leading-[1.05] md:text-[2.6rem]">
-              <span className="block">{c.footTitle[0]}</span>
-              <span className="block" style={{ color: ORANGE }}>{c.footTitle[1]}</span>
-            </h2>
-            <p className="mt-4 max-w-[19rem] text-sm leading-relaxed text-white/60">{t.footer.blurb}</p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <Cta href={to("/contact")} tone="paper">{t.nav.cta}</Cta>
-              <Link href={to("/case-studies")} className="inline-flex h-12 cursor-pointer items-center rounded-full border border-white/25 px-5 text-sm font-medium transition-colors duration-200 hover:border-white/60">{t.hero.ctaSecondary}</Link>
-            </div>
-          </div>
-          <nav data-reveal="" aria-label={t.footer.quickLinks}>
-            <h3 className="text-sm font-medium">{t.footer.quickLinks}</h3>
-            <ul className="mt-4 flex flex-col gap-2.5">
-              {explore.map((l) => <li key={l.href}><Link href={l.href} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{l.label}</Link></li>)}
-            </ul>
-          </nav>
-          <nav data-reveal="" aria-label={t.footer.servicesTitle}>
-            <h3 className="text-sm font-medium">{t.footer.servicesTitle}</h3>
-            <ul className="mt-4 flex flex-col gap-2.5">
-              {t.footer.serviceLinks.map((s) => <li key={s}><Link href={to("/services")} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{s}</Link></li>)}
-            </ul>
-          </nav>
-          <div data-reveal="">
-            <h3 className="text-sm font-medium">{c.touch}</h3>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <a dir="ltr" href={`mailto:${email}`} className="cursor-pointer text-sm text-white/60 transition-colors duration-200 hover:text-white">{email}</a>
-              <button type="button" onClick={copy} className="nc-mono cursor-pointer !rounded-md bg-white/10 px-2 py-1 text-[9px] font-medium uppercase text-white/80 transition-colors duration-200 hover:bg-white/20" aria-live="polite">{copied ? c.copied : c.copy}</button>
-            </div>
-            <p className="mt-2 text-sm text-white/45">{t.footer.address}</p>
-            <Link href={to("/contact")} className="group mt-4 flex max-w-[16rem] cursor-pointer items-center justify-between gap-3 rounded-2xl bg-white/[0.07] p-3 ps-4">
-              <span>
-                <span className="block text-[11px] text-white/50">{c.custom}</span>
-                <span className="block text-sm font-medium">{c.start}</span>
-              </span>
-              <Go className="h-9 w-9 text-white" style={{ background: ORANGE }} />
-            </Link>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {SOCIALS.map(({ icon: Icon, href, label }) => (
-                <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label} className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/15 text-white/80 transition-colors duration-200 hover:border-white/50 hover:text-white">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="nc-mono flex flex-wrap items-center justify-between gap-3 px-6 text-[10px] uppercase text-white/45 md:px-12">
-          <span>© {new Date().getFullYear()} {t.footer.rights}</span>
-          <span className="flex gap-5"><span>{t.footer.privacy}</span><span>{t.footer.terms}</span></span>
-        </div>
-        {/* The wordmark, set on a curve, its feet cut off a little by the card's bottom edge. */}
-        <svg aria-hidden="true" data-mark="" viewBox="0 20 1600 300" className="mt-6 block w-full" direction="ltr">
-          <defs><path id="nc-arc" d="M-60 420Q800 150 1660 420" /></defs>
-          <text fill={PAPER} fontSize="330" fontWeight="700" letterSpacing="-10" textAnchor="middle" style={{ fontFamily: '"Inter Tight","Space Grotesk",sans-serif' }}>
-            <textPath href="#nc-arc" startOffset="50%">SHIFT UP</textPath>
-          </text>
-        </svg>
-      </div>
-    </footer>
+    // The poster is laid out left to right in both languages; Arabic text still reads right to left inside it.
+    <div dir="ltr">
+      <PushpinTearFooter
+        key={lang}
+        brand="shift up."
+        name="Shift Up Solutions"
+        logo={<img src="/logo.png" alt="" width={512} height={262} style={{ height: "1.5em", width: "auto", filter: "brightness(0) invert(1)" }} />}
+        logoHref={to("/")}
+        socials={socials}
+        email={t.footer.email}
+        newsletter={{ label: k.news, placeholder: "you@company.com", sent: k.sent }}
+        onSubscribe={onSubscribe}
+        status={{ label: t.hero.badge, href: to("/contact") }}
+        mark={k.mark}
+        timeZone="Africa/Cairo"
+        timeLabel={k.clock}
+        columns={[
+          {
+            title: t.footer.quickLinks,
+            links: [
+              { label: t.nav.about, href: to("/about") },
+              { label: t.nav.services, href: to("/services") },
+              { label: t.nav.caseStudies, href: to("/case-studies") },
+            ],
+            cta: { label: k.work, href: to("/case-studies") },
+          },
+          {
+            title: t.footer.servicesTitle,
+            links: t.footer.serviceLinks.slice(0, 3).map((label) => ({ label, href: to("/services") })),
+            cta: { label: k.talk, href: to("/contact") },
+          },
+        ]}
+        chat={{ label: k.whatsapp, href: WHATSAPP }}
+        sideLinks={[
+          { icon: "globe", label: k.place, href: MAPS },
+          { icon: "mail", label: t.nav.contact, href: to("/contact") },
+        ]}
+        copyright={`© ${new Date().getFullYear()} Shift Up`}
+        credit={t.hero.tagline}
+        handle={{ label: "@shiftup_solutions", href: instagram }}
+        sheet={PURPLE}
+        paper={PAPER}
+        sheetInk="#ffffff"
+        fontSans="var(--nc-sans)"
+        labels={k.labels}
+        linkComponent={Link}
+      />
+    </div>
   );
 }

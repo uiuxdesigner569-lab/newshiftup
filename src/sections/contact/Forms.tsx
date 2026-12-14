@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useI18n } from "@/i18n";
 import { submitContactForm } from "@/lib/contact";
-import { ORANGE, PURPLE, gsap, pad2, prefersReduced, useGSAP } from "@/sections/home-new/shared";
+import { BRIEF_EMAIL_KEY, ORANGE, PURPLE, gsap, pad2, prefersReduced, useGSAP } from "@/sections/home-new/shared";
 import { Cta } from "@/sections/home-new/Cta";
 
 /**
@@ -56,6 +56,17 @@ function useBrief() {
     details: z.string().max(MAX.details).optional(),
   }), [k.validation]);
   const [values, setValues] = useState<Values>(EMPTY);
+  // An email typed into the footer's field arrives here, once.
+  useEffect(() => {
+    try {
+      const email = sessionStorage.getItem(BRIEF_EMAIL_KEY);
+      if (!email) return;
+      sessionStorage.removeItem(BRIEF_EMAIL_KEY);
+      setValues((v) => (v.email ? v : { ...v, email: email.slice(0, MAX.email) }));
+    } catch {
+      /* storage blocked: nothing to hand over */
+    }
+  }, []);
   const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error" | "network" | "limited">("idle");
   /** Honeypot: a hidden field only bots fill in. */
