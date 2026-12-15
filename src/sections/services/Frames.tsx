@@ -16,12 +16,13 @@ export const TALL = "[@media(min-width:1280px)_and_(min-height:840px)]:block";
 const card = "rounded-[14px] border border-black/10 bg-white shadow-[0_34px_50px_-30px_rgba(0,0,0,.5)]";
 const line = "block h-[5px] rounded-full bg-black/15";
 
-function Frame({ name, tone, at, width, tilt, depth, children }: { name: string; tone: string; at: string; width: string; tilt: number; depth: number; children: React.ReactNode }) {
+/** One piece hung on the canvas. Without a `name` it carries no label of its own. */
+export function Frame({ name, tone, at, width, tilt, depth, children }: { name?: string; tone?: string; at: string; width: string; tilt: number; depth: number; children: React.ReactNode }) {
   return (
     <div data-in="" data-frame="" aria-hidden="true" className={`pointer-events-none absolute z-0 ${at}`} style={{ width }}>
       <div data-drift={depth}>
         <div data-float="" style={{ rotate: `${tilt}deg` }}>
-          <span className="nc-mono mb-1.5 flex items-center gap-1.5 text-[10px] font-medium text-black/50"><span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: tone }} />{name}</span>
+          {name && <span className="nc-mono mb-1.5 flex items-center gap-1.5 text-[10px] font-medium text-black/50"><span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: tone }} />{name}</span>}
           {children}
         </div>
       </div>
