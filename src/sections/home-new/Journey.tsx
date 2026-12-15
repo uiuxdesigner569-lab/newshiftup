@@ -1,18 +1,13 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
-import { GoMark, INK, ORANGE, PURPLE, YELLOW, clamp01, easeIO, gsap, lerp, pad2, prefersReduced, scramble, useCopy, useEntrance, useGSAP, Rise, SectionTag } from "./shared";
+import { INK, ORANGE, PURPLE, YELLOW, clamp01, gsap, prefersReduced, scramble, useCopy, useEntrance, useGSAP, Rise } from "./shared";
 
 /**
- * The opening of the page: the hero, then a pinned walk through the seven stages of
- * "How we build". A large dial sits under the hero; as you scroll it swings to the side,
- * and each stage clicks past the needle while its text swaps in beside it.
- * One ScrollTrigger scrubs the whole thing: its progress is turned into every position on
- * screen in `render`, and GSAP writes the values (quickSetter-style, straight to styles).
+ * The opening of the page: the hero. A large dial sits under it, marked with the stages of "How we build",
+ * which the next section (Process) walks through. As the hero scrolls away its copy fades, the stickers
+ * fly off and the dial turns a little.
  */
 
-const STEP = 18; // degrees between two stages on the dial
-const P0 = 0.15; // scroll position where stage 1 is settled
-const P1 = 0.9; // scroll position where the last stage ends
 const UNIT = 500; // dial radius in SVG units
 
 const SPARK = "M50 0C54 34 66 46 100 50C66 54 54 66 50 100C46 66 34 54 0 50C34 46 46 34 50 0Z";
@@ -149,177 +144,77 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
   const stageRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const flyRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  const morphRef = useRef<HTMLDivElement>(null);
-  const anchorRef = useRef<HTMLSpanElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<SVGGElement>(null);
   const needleRef = useRef<SVGGElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const fillRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const nowRef = useRef<HTMLSpanElement>(null);
-  const nextRef = useRef<HTMLSpanElement>(null);
   const eyebrowRef = useRef<HTMLParagraphElement>(null);
-  const tagRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const chapRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const dialNames = [stages[0], stages[1], stages[4], stages[N - 1]].map((s) => s.name);
 
-  const scrollToStage = (i: number) => {
-    const el = sectionRef.current;
+  const scrollToProcess = () => {
+    const el = document.getElementById("process");
     if (!el) return;
-    const total = el.offsetHeight - window.innerHeight;
-    const p = i < 0 ? 0 : P0 + ((i + 0.35) / N) * (P1 - P0);
-    const top = el.getBoundingClientRect().top + window.scrollY + total * p;
+    const top = el.getBoundingClientRect().top + window.scrollY - 70;
     if (prefersReduced()) window.scrollTo(0, top);
     else gsap.to(window, { scrollTo: { y: top, autoKill: true }, duration: 1.1, ease: "power3.inOut" });
   };
 
   useEffect(() => {
     const section = sectionRef.current, stage = stageRef.current, hero = heroRef.current, dial = dialRef.current;
-    const ring = ringRef.current, needle = needleRef.current, panel = panelRef.current, morph = morphRef.current;
-    if (!section || !stage || !hero || !dial || !ring || !needle || !panel || !morph) return;
-    const reduced = prefersReduced();
+    const ring = ringRef.current, needle = needleRef.current;
+    if (!section || !stage || !hero || !dial || !ring || !needle) return;
     const dir = isRTL ? -1 : 1;
-    let vw = 0, vh = 0, R = 0, D = 0, mobile = false;
-    let c0x = 0, c0y = 0, c1x = 0, c1y = 0, beta1 = 0, tagOff = 0;
-    let pill = { x: 0, y: 0, w: 0, h: 0 };
-    let p = 0, idx = -1, stopScramble = () => {};
+    let vw = 0, vh = 0, R = 0, D = 0, mobile = false, cx = 0, cy = 0, p = 0;
     const flyEls = Array.from(flyRef.current?.querySelectorAll<HTMLElement>("[data-fly]") ?? []);
     const flyVec = flyEls.map((el) => (el.dataset.fly ?? "0,0").split(",").map(Number));
 
     const measure = () => {
       vw = stage.clientWidth; vh = stage.clientHeight; mobile = vw < 768;
       R = mobile ? Math.min(vw * 0.92, vh * 0.52) : Math.min(vh * 0.63, vw * 0.42);
-      D = R * 2.4; tagOff = mobile ? 40 : 62;
+      D = R * 2.4;
       dial.style.width = dial.style.height = `${D}px`;
-      c0x = vw / 2; c0y = (mobile ? 0.8 : 0.68) * vh + R;
-      c1x = mobile ? vw / 2 : isRTL ? vw - (0.36 * vw - R) : 0.36 * vw - R;
-      c1y = mobile ? 0.64 * vh + R : vh / 2;
-      beta1 = mobile ? -90 : isRTL ? -180 : 0;
+      cx = vw / 2; cy = (mobile ? 0.8 : 0.68) * vh + R;
     };
 
+    // `v` is how far the hero has scrolled away, 0…1.
     const render = (v: number) => {
-      const k1 = clamp01((v - 0.012) / 0.06);
-      const m = easeIO(clamp01((v - 0.03) / 0.125));
-      const e = easeIO(clamp01((v - 0.9) / 0.06));
-      const u = clamp01((v - P0) / (P1 - P0)) * N;
-      const i0 = Math.min(N - 1, Math.floor(u));
-      const cur = i0 < N - 1 ? i0 + easeIO(clamp01((u - i0 - 0.7) / 0.3)) : N - 1;
-      const beta = lerp(-90, beta1, m);
-      const cx = lerp(c0x, c1x, m) - (mobile ? 0 : dir * e * vw * 0.14);
-      const cy = lerp(c0y, c1y, m) + (mobile ? e * vh * 0.3 : 0);
-      const sRect = stage.getBoundingClientRect();
-
-      // Hero copy and stickers leave first.
+      const k1 = clamp01(v / 0.75);
+      const beta = -90 + dir * k1 * 16;
       hero.style.opacity = String(1 - k1);
-      hero.style.transform = `translate3d(0,${-60 * k1}px,0)`;
-      hero.style.filter = k1 > 0.01 ? `blur(${10 * k1}px)` : "none";
+      hero.style.transform = `translate3d(0,${-40 * k1}px,0)`;
       hero.style.visibility = k1 >= 1 ? "hidden" : "visible";
       flyEls.forEach((el, i) => {
         el.style.translate = `${flyVec[i][0] * dir * k1 * 150}px ${flyVec[i][1] * k1 * 150}px`;
         el.style.opacity = String(1 - k1);
         el.style.visibility = k1 >= 1 ? "hidden" : "visible";
       });
-      if (k1 === 0 && pillRef.current) {
-        const r = pillRef.current.getBoundingClientRect();
-        pill = { x: r.left - sRect.left, y: r.top - sRect.top, w: r.width, h: r.height };
-      }
-
-      // Dial: swings from under the hero to the side, turning a quarter on the way.
       dial.style.transform = `translate3d(${cx - D / 2}px,${cy - D / 2}px,0)`;
-      dial.style.opacity = mobile ? String(1 - e) : "1"; // on phones the dial would ride up through the next section
-      ring.setAttribute("transform", `rotate(${beta - dir * cur * STEP})`);
-      needle.setAttribute("transform", `rotate(${beta})`);
-      const show = clamp01((m - 0.5) / 0.5);
-      tagRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = i - cur;
-        const a = ((beta + dir * d * STEP) * Math.PI) / 180;
-        const o = show * clamp01(1.3 - Math.abs(d) * 0.3) * (mobile ? 1 - e : 1);
-        const near = clamp01(1 - Math.abs(d));
-        el.style.transform = `translate3d(${cx + (R + tagOff) * Math.cos(a)}px,${cy + (R + tagOff) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${dir * d * STEP * (mobile ? 1 : 0.8)}deg) scale(${0.9 + near * 0.28})`;
-        el.style.opacity = String(o);
-        el.style.visibility = o < 0.01 ? "hidden" : "visible";
-      });
+      ring.setAttribute("transform", `rotate(${beta})`);
+      needle.setAttribute("transform", "rotate(-90)");
       labelRefs.current.forEach((el, j) => {
         if (!el) return;
         const off = [-2, -1, 1, 2][j] * 19 * dir;
         const a = ((beta + off) * Math.PI) / 180;
-        const o = clamp01(1 - m * 3);
         el.style.transform = `translate3d(${cx + (R - 46) * Math.cos(a)}px,${cy + (R - 46) * Math.sin(a)}px,0) translate(-50%,-50%) rotate(${beta + off + 90}deg)`;
-        el.style.opacity = String(o * 0.6);
+        el.style.opacity = "0.6";
       });
-
-      // Stage copy.
-      const pr = clamp01((m - 0.55) / 0.45);
-      const po = pr * (1 - e);
-      panel.style.opacity = String(po);
-      panel.style.visibility = po < 0.01 ? "hidden" : "visible";
-      panel.style.transform = mobile ? `translate3d(0,${(1 - pr) * 30 - e * 40}px,0)` : `translate3d(${dir * ((1 - pr) * 50 + e * vw * 0.3)}px,0,0)`;
-      chapRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = i - cur;
-        const o = clamp01(1 - Math.abs(d) * 1.9);
-        el.style.opacity = String(o);
-        el.style.transform = `translate3d(0,${d * 44}px,0)`;
-        el.style.filter = o < 0.99 ? `blur(${Math.min(8, Math.abs(d) * 7)}px)` : "none";
-        el.style.visibility = o < 0.01 ? "hidden" : "visible";
-      });
-      fillRefs.current.forEach((el, i) => { if (el) el.style.transform = `scaleX(${clamp01(u - i).toFixed(4)})`; });
-      const now = Math.round(cur);
-      if (now !== idx) {
-        idx = now;
-        stepRefs.current.forEach((el, i) => { if (el) el.dataset.state = i < idx ? "done" : i === idx ? "now" : "todo"; });
-        if (nowRef.current) {
-          nowRef.current.textContent = pad2(idx + 1);
-          if (!prefersReduced()) gsap.fromTo(nowRef.current, { yPercent: 80 }, { yPercent: 0, duration: 0.45, ease: "ncOut", overwrite: true });
-        }
-        tagRefs.current.forEach((el, i) => { if (el) el.tabIndex = i === idx ? 0 : -1; });
-        if (nextRef.current) {
-          stopScramble();
-          const last = idx === N - 1;
-          nextRef.current.dataset.last = last ? "1" : "0";
-          stopScramble = scramble(nextRef.current, (last ? t.headings.services.eyebrow : stages[idx + 1].name).toUpperCase(), 0.5);
-        }
-      }
-
-      // The purple pill from the headline shrinks into the bullet beside the stage title.
-      const km = easeIO(clamp01((v - 0.015) / 0.14));
-      if (v < 0.008 || !anchorRef.current) morph.style.opacity = "0";
-      else {
-        const a = anchorRef.current.getBoundingClientRect();
-        const w = lerp(pill.w, a.width, km), h = lerp(pill.h, a.height, km);
-        const x = lerp(pill.x, a.left - sRect.left, km), y = lerp(pill.y - 60 * k1 * (1 - km), a.top - sRect.top, km);
-        morph.style.opacity = String(1 - e);
-        morph.style.width = `${w}px`; morph.style.height = `${h}px`;
-        morph.style.transform = `translate3d(${x}px,${y}px,0)`;
-      }
     };
 
     measure();
     render(0);
-    // The tween only carries the smoothed 0…1 value; `render` turns it into the whole scene.
     const state = { p: 0 };
     const tween = gsap.to(state, {
       p: 1,
       ease: "none",
       onUpdate: () => { p = state.p; render(p); },
-      scrollTrigger: {
-        trigger: section,
-        start: "top top",
-        end: "bottom bottom",
-        scrub: reduced ? true : 0.7,
-        onRefresh: () => { measure(); render(p); },
-      },
+      scrollTrigger: { trigger: section, start: "top top", end: "bottom top", scrub: prefersReduced() ? true : 0.5, onRefresh: () => { measure(); render(p); } },
     });
     const onResize = () => { measure(); render(p); };
     window.addEventListener("resize", onResize);
     document.fonts?.ready.then(onResize).catch(() => {});
-    return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); stopScramble(); };
-  }, [isRTL, N, stages, t.headings.services.eyebrow]);
+    return () => { tween.scrollTrigger?.kill(); tween.kill(); window.removeEventListener("resize", onResize); };
+  }, [isRTL, N]);
 
   // The opening sequence shows the real pill before the hero has arrived; its word rolls in when the frame fills.
   useEffect(() => {
@@ -353,8 +248,8 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
 
   const ticks = Array.from({ length: 100 }, (_, i) => i);
   return (
-    <section ref={sectionRef} data-fly="" className="relative z-10 h-[560vh]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
-      <div ref={stageRef} className="sticky top-0 h-screen overflow-hidden">
+    <section ref={sectionRef} data-fly="" className="relative z-10 h-[100svh] min-h-[620px]" aria-label={t.headings.engine.lead + " " + t.headings.engine.accent}>
+      <div ref={stageRef} className="relative h-full overflow-hidden">
         {/* Dial */}
         <div data-dial="" className="absolute inset-0">
           <div ref={dialRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0" style={{ willChange: "transform" }}>
@@ -389,19 +284,6 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
               <span key={j} ref={(el) => { labelRefs.current[j] = el; }} className="nc-mono absolute left-0 top-0 whitespace-nowrap text-[9px] uppercase text-black md:text-[11px]">{name}</span>
             ))}
           </div>
-          {stages.map((s, i) => (
-            <button
-              key={i}
-              ref={(el) => { tagRefs.current[i] = el; }}
-              type="button"
-              onClick={() => scrollToStage(i)}
-              aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
-              className="nc-keep nc-mono absolute left-0 top-0 flex h-8 w-10 cursor-pointer items-center justify-center !rounded-[9px] text-sm font-semibold text-white shadow-[0_6px_14px_-4px_rgba(255,107,53,.55)] md:h-[38px] md:w-[46px] md:!rounded-[10px] md:text-[17px]"
-              style={{ background: ORANGE, willChange: "transform,opacity", opacity: 0 }}
-            >
-              {pad2(i + 1)}
-            </button>
-          ))}
         </div>
 
         {/* Hero */}
@@ -413,7 +295,7 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
           <h1 className={`nc-tight font-normal leading-[1.02] ${isRTL ? "text-[clamp(2.5rem,5.2vw,5.4rem)]" : "text-[clamp(2.7rem,6.1vw,6.4rem)]"}`}>
             <span className="block">
               <Rise text={c.h1a} />{" "}
-              <span ref={pillRef} data-intro="pill" className="nc-keep inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}><Rise text={c.pill} pill /></span>
+              <span data-intro="pill" className="nc-keep inline-block rounded-full px-[0.34em] pb-[0.05em] text-white" style={{ background: PURPLE }}><Rise text={c.pill} pill /></span>
             </span>
             <span className="block">
               <Rise text={c.h1b} />{" "}
@@ -421,63 +303,10 @@ export function Journey({ stickers }: { stickers?: { start?: StickerArt; end?: S
             </span>
           </h1>
           <p data-in="" data-sub="" className="mt-5 max-w-[31rem] text-[15px] leading-snug text-black/75 md:mt-6 md:text-[17px]">{t.hero.sub}</p>
-          <button type="button" data-intro="cap" onClick={() => scrollToStage(0)} className="nc-mono mt-6 inline-flex min-h-11 cursor-pointer items-center !rounded-full bg-black px-6 text-[11px] uppercase text-white transition-colors duration-200 hover:bg-[#713DAD] md:mt-8">
+          <button type="button" data-intro="cap" onClick={scrollToProcess} className="nc-mono mt-6 inline-flex min-h-11 cursor-pointer items-center !rounded-full bg-black px-6 text-[11px] uppercase text-white transition-colors duration-200 hover:bg-[#713DAD] md:mt-8">
             <span data-in="" data-captext="">{c.scroll}</span>
           </button>
         </div>
-
-        {/* Stage copy */}
-        <div ref={panelRef} className="absolute inset-x-6 top-[15%] z-10 md:inset-y-0 md:end-[5%] md:start-[53%] md:top-0" style={{ opacity: 0, willChange: "transform,opacity" }}>
-          <span ref={anchorRef} aria-hidden="true" className={`absolute start-0 top-2 h-3 w-3 md:-start-8 md:h-3.5 md:w-3.5 ${isRTL ? "md:top-[calc(38%+4.5rem)]" : "md:top-[calc(38%+3.95rem)]"}`} />
-          <div className="max-md:ms-6 md:absolute md:start-0 md:top-[27%]"><SectionTag n={1}>{t.headings.engine.eyebrow}</SectionTag></div>
-          <div className="relative max-md:mt-4 md:absolute md:inset-x-0 md:top-[38%]">
-            {stages.map((s, i) => (
-              <div key={i} ref={(el) => { chapRefs.current[i] = el; }} className={i === 0 ? "relative" : "absolute inset-x-0 top-0"} style={{ opacity: i === 0 ? 1 : 0, willChange: "transform,opacity" }}>
-                <div className="mb-3 flex items-center gap-3 md:mb-4">
-                  <span className="nc-mono rounded-md bg-black px-2 py-1 text-[10px] font-medium uppercase text-white md:text-[11px]">{t.engine.stageLabel} {pad2(i + 1)}</span>
-                  <span className="nc-mono text-[10px] uppercase text-black/50 md:text-[11px]">{s.tag}</span>
-                </div>
-                <h2 className="nc-tight text-[2.1rem] font-medium leading-[1.05] md:text-[clamp(2.2rem,3.4vw,3.4rem)]">{s.title.replace("\n", " ")}.</h2>
-                <p className="mt-4 max-w-[30rem] text-[15px] leading-snug text-black/75 md:mt-5 md:text-base">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-          {/* Progress: the stage count, what comes next, and one bar per stage that fills as that stage is read. */}
-          <div className="absolute inset-x-0 bottom-[8%] hidden md:block">
-            <div className="flex items-end justify-between gap-6">
-              <p dir="ltr" className="flex items-baseline gap-2" aria-hidden="true">
-                <span className="block overflow-hidden"><span ref={nowRef} className="nc-tight block text-[2.75rem] font-medium leading-none">01</span></span>
-                <span className="nc-mono text-[11px] text-black/45">/ {pad2(N)}</span>
-              </p>
-              <a href="#services" className="nc-mono group flex items-center gap-2 pb-1 text-[11px] uppercase text-black/45">
-                <span className="group-has-[[data-last='1']]:hidden">{c.upNext}</span>
-                <span className="hidden group-has-[[data-last='1']]:inline">{c.theEnd}</span>
-                <GoMark />
-                <span ref={nextRef} data-last="0" className="text-black data-[last='1']:text-[#FF6B35]" />
-              </a>
-            </div>
-            <div className="mt-3 flex gap-1.5">
-              {stages.map((s, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  ref={(el) => { stepRefs.current[i] = el; }}
-                  onClick={() => scrollToStage(i)}
-                  aria-label={`${t.engine.stageLabel} ${i + 1}: ${s.name}`}
-                  data-state="todo"
-                  className="group relative h-11 min-w-0 flex-1 cursor-pointer !rounded-none text-start text-black/40 transition-colors duration-300 hover:text-black data-[state=done]:text-black/70 data-[state=now]:text-black"
-                >
-                  <span className="absolute inset-x-0 top-2 h-[3px] overflow-hidden rounded-full bg-black/15 transition-[height,top] duration-300 group-hover:top-[7px] group-hover:h-[5px]">
-                    <span ref={(el) => { fillRefs.current[i] = el; }} className="block h-full rounded-full" style={{ background: ORANGE, transform: "scaleX(0)", transformOrigin: isRTL ? "right" : "left" }} />
-                  </span>
-                  <span className="nc-mono absolute inset-x-0 top-5 truncate text-[10px] uppercase">{s.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div ref={morphRef} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-10 rounded-full" style={{ background: PURPLE, opacity: 0, willChange: "transform,width,height" }} />
       </div>
     </section>
   );
