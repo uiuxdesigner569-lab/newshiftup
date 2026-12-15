@@ -44,12 +44,35 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// Every page renders the same HTML for every visitor (the language and theme are picked in the browser), so
+// Vercel's edge can keep a rendered page instead of running the server for each visit. Each deploy starts with
+// an empty edge cache, so a new version shows up straight away. Browsers still revalidate every visit.
+const EDGE_CACHE = "public, max-age=600, stale-while-revalidate=86400";
+
+function withEdgeCache(request: Request, response: Response): Response {
+  const type = response.headers.get("content-type") ?? "";
+  const cacheable =
+    request.method === "GET" &&
+    response.status === 200 &&
+    type.includes("text/html") &&
+    !response.headers.has("set-cookie") &&
+    !request.headers.has("authorization");
+  if (!cacheable) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Vercel-CDN-Cache-Control", EDGE_CACHE);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withEdgeCache(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

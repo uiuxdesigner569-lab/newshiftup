@@ -16,6 +16,8 @@ import * as React from "react"
 export type FolderSheet = {
   /** Photo; landscape screens fit best (the print is about 4:3). */
   image: string
+  /** Optional video; it plays muted in the print, with `image` as its poster. */
+  video?: string
   alt?: string
   /** Small caps label, e.g. "01". */
   code?: string
@@ -254,7 +256,7 @@ const CSS =
   ".ffl-sheet{position:absolute;left:0;top:0;z-index:2}" +
   ".ffl-in{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border-radius:10px;background:#0b0909;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 14px 30px -12px rgba(0,0,0,.75);transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s}" +
   ".ffl-photo{position:relative;flex:1 1 0;min-height:0;overflow:hidden;border-radius:inherit;background:#0b0909}" +
-  ".ffl-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}" +
+  ".ffl-photo img,.ffl-photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}" +
   ".ffl-open .ffl-sheet{cursor:zoom-in}" +
   ".ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-8px);box-shadow:0 0 0 1px rgba(255,255,255,.16),0 26px 44px -14px rgba(0,0,0,.8)}" +
   ".ffl-cover{position:absolute;z-index:3;top:0;bottom:0;right:0;border-radius:2px 11px 11px 2px;" +
@@ -438,6 +440,24 @@ export function FrostedFolderLookbook({
     [kick, onOpenChange],
   )
 
+  // Videos load and play only while the folder is on screen: a walkthrough is several megabytes, and starting
+  // every one of them with the page (and decoding them off screen) slowed phones down for nothing.
+  React.useEffect(() => {
+    const el = rootRef.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        el.querySelectorAll("video").forEach((v) => {
+          if (entry.isIntersecting) v.play().catch(() => {})
+          else v.pause()
+        })
+      },
+      { rootMargin: "200px 0px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   // Escape closes it wherever the focus is
   React.useEffect(() => {
     if (!open) return
@@ -539,7 +559,11 @@ export function FrostedFolderLookbook({
             >
               <div className="ffl-in">
                 <div className="ffl-photo">
-                  <img src={sh.image} alt={sh.alt || sh.title} decoding="async" loading="lazy" draggable={false} style={{ maxWidth: "none" }} />
+                  {sh.video ? (
+                    <video src={sh.video} poster={sh.image} aria-label={sh.alt || sh.title} muted loop playsInline preload="none" draggable={false} style={{ maxWidth: "none" }} />
+                  ) : (
+                    <img src={sh.image} alt={sh.alt || sh.title} decoding="async" loading="lazy" draggable={false} style={{ maxWidth: "none" }} />
+                  )}
                 </div>
               </div>
             </div>

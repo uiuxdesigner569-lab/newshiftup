@@ -257,10 +257,16 @@ export function Wake({ look, onFail }: { look: WakeLook; onFail: () => void }) {
       draw(light.write); light.swap();
     };
 
+    let odd = false, carry = 0;
     const frame = (_time: number, delta: number) => {
       if (!seen || document.hidden) return;
-      const dt = Math.min(0.033, Math.max(0.001, delta / 1000));
-      clock += dt;
+      const tick = Math.min(0.033, Math.max(0.001, delta / 1000));
+      clock += tick;
+      // Clouds drifting on their own move slowly enough that every other frame looks the same; only a stirred
+      // wake is drawn at the full frame rate. Halves the GPU work while nobody moves the mouse.
+      if (!queue.length && clock - stirred > 1.5 && (odd = !odd)) { carry += tick; return; }
+      const dt = Math.min(0.05, tick + carry);
+      carry = 0;
       step(dt);
       const now = live.current;
       gl.useProgram(paint.p);
