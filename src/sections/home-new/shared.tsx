@@ -587,14 +587,18 @@ export function Flyers() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
-    if (!cv || prefersReduced()) return;
+    // Touch screens skip the darts: there is no pointer for them to chase, and redrawing a full-screen canvas
+    // on every frame was the single biggest cost on phones (it kept the main thread busy for most of each second).
+    if (!cv || prefersReduced() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     let w = 0, h = 0, dpr = 1;
+    const shadows = new Map<string, HTMLCanvasElement>();
     let mx = -1, my = -1, mouseAt = 0;
     const size = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
+      shadows.clear();
       cv.width = w * dpr; cv.height = h * dpr;
     };
     size();
@@ -609,9 +613,29 @@ export function Flyers() {
     };
     // A folded paper dart seen from above: two wings that meet on a centre crease. `roll` (-1…1) banks it,
     // so the wing on the inside of a turn narrows and the other opens, and the two take different light.
-    const wing = (s: number, side: 1 | -1, roll: number) => {
+    const wing = (s: number, side: 1 | -1, roll: number, c: CanvasRenderingContext2D = ctx) => {
       const half = 12.5 * s * Math.max(0.18, 1 + side * roll * 0.85);
-      ctx.beginPath(); ctx.moveTo(19 * s, 0); ctx.lineTo(-14 * s, side * half); ctx.lineTo(-6.5 * s, 0); ctx.closePath();
+      c.beginPath(); c.moveTo(19 * s, 0); c.lineTo(-14 * s, side * half); c.lineTo(-6.5 * s, 0); c.closePath();
+    };
+    // The soft shadow, blurred once per size and bank angle and then reused. Blurring it with a canvas filter on
+    // every frame cost more than everything else on the page put together on slower laptops; the picture is the same.
+    const SHADOW_BOX = 60, ROLL_STEPS = 40;
+    const shadow = (s: number, roll: number) => {
+      const step = Math.round(((roll + 1) / 2) * ROLL_STEPS);
+      const key = `${s}:${step}`;
+      let img = shadows.get(key);
+      if (!img) {
+        img = document.createElement("canvas");
+        img.width = img.height = Math.ceil(SHADOW_BOX * dpr);
+        const c = img.getContext("2d")!;
+        c.setTransform(dpr, 0, 0, dpr, img.width / 2, img.height / 2);
+        c.scale(0.94, 0.78);
+        c.filter = "blur(1.6px)"; c.fillStyle = "rgba(40,40,40,.34)";
+        const r = (step / ROLL_STEPS) * 2 - 1;
+        wing(s, -1, r, c); c.fill(); wing(s, 1, r, c); c.fill();
+        shadows.set(key, img);
+      }
+      return img;
     };
     const tone = (hex: string, amt: number) => {
       const n = parseInt(hex.slice(1), 16);
@@ -686,10 +710,9 @@ export function Flyers() {
         f.heading = a;
         f.roll += (Math.max(-1, Math.min(1, (turn / Math.max(dt, 0.001)) * 0.38)) - f.roll) * Math.min(1, dt * 5);
         // The shadow falls on the page below, soft and a little smaller; the dart floats above it.
-        ctx.save(); ctx.translate(f.x + 11 * s, f.y + 17 * s); ctx.rotate(a); ctx.scale(0.94, 0.78);
-        ctx.filter = "blur(1.6px)"; ctx.fillStyle = "rgba(40,40,40,.34)";
-        wing(s, -1, f.roll); ctx.fill(); wing(s, 1, f.roll); ctx.fill();
-        ctx.filter = "none"; ctx.restore();
+        ctx.save(); ctx.translate(f.x + 11 * s, f.y + 17 * s); ctx.rotate(a);
+        ctx.drawImage(shadow(s, f.roll), -SHADOW_BOX / 2, -SHADOW_BOX / 2, SHADOW_BOX, SHADOW_BOX);
+        ctx.restore();
         ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a);
         // Lit wing, shaded wing, then the crease and a rim of light on the leading edge.
         const lit = ctx.createLinearGradient(19 * s, 0, -14 * s, 0);
@@ -785,9 +808,17 @@ const WAKE: Record<Theme, WakeLook> = {
 /** The page's background: clouds the cursor stirs and lights up (see `Wake`). Plain drifting blobs where that cannot run. */
 export function Backdrop() {
   const { theme } = useTheme();
-  // The blobs stay for reduced motion and for browsers without the WebGL the wake needs.
-  const [flat, setFlat] = useState(false);
-  useEffect(() => { if (prefersReduced()) setFlat(true); }, []);
+  // The blobs stay for reduced motion, for browsers without the WebGL the wake needs, and for touch screens:
+  // there is no cursor to stir the clouds there, and a fluid simulation on every frame costs a phone most of
+  // its frame budget (and its battery) for a picture the blobs give just as well. Nothing is drawn until
+  // that is decided, so a phone never starts the WebGL work only to drop it.
+  const [mode, setMode] = useState<"" | "flat" | "wake">("");
+  const flat = mode === "flat";
+  const setFlat = (on: boolean) => setMode(on ? "flat" : "wake");
+  useEffect(() => {
+    const touch = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    setMode(prefersReduced() || touch ? "flat" : "wake");
+  }, []);
   const blob = (anim: string, pos: string, a: number) => (
     <span className={`absolute aspect-square w-[78vmax] rounded-full ${pos}`} style={{ background: `radial-gradient(closest-side, color-mix(in srgb, var(--nc-blob) ${a * 100}%, transparent), transparent)`, animation: anim, willChange: "transform" }} />
   );
@@ -800,7 +831,7 @@ export function Backdrop() {
             {blob("ncBlobB 24s ease-in-out infinite alternate", "right-[-24%] top-[10%]", 0.17)}
             {blob("ncBlobC 28s ease-in-out infinite alternate", "left-[20%] bottom-[-50%]", 0.15)}
           </>
-        ) : <Wake look={WAKE[theme]} onFail={() => setFlat(true)} />}
+        ) : mode === "wake" ? <Wake look={WAKE[theme]} onFail={() => setFlat(true)} /> : null}
         <div className="nc-grain absolute inset-0" />
       </div>
     </div>

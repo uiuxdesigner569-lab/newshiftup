@@ -117,7 +117,13 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     };
 
     // One ticker frame: where the page scroll puts the strip, tilt from its real speed, the pull of each edge toward the pointer, then the outlines.
+    // The strip only needs its frame loop while it is on (or about to come on) screen. Off screen the loop
+    // would still measure the page and restyle every card on every frame, which is most of a phone's frame budget.
+    let near = false;
+    const io = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; }, { rootMargin: "100% 0px" });
+    io.observe(tr);
     const tick = (_time: number, delta: number) => {
+      if (!near && !dragging && !settling) return;
       const dt = Math.max(1, Math.min(50, delta));
       const top = tr.getBoundingClientRect().top;
       y0 = window.scrollY + top - stickTop;
@@ -229,7 +235,19 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     const onHover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); };
     const onEnter = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; inside = true; trackPointer(e); cy = py - PAD; showPill(true); };
     const onLeave = () => { inside = false; showPill(false); };
-    const onResize = () => { measure(); ScrollTrigger.refresh(); };
+    // On a phone the address bar slides in and out as the page scrolls, and each time the browser fires
+    // `resize` with a new height. The strip's scroll length is worked out from that height, so measuring
+    // again then made the page above the footer grow and shrink under the reader's finger and the view
+    // jumped on its own. Only a real change of width (rotation, a resized window) lays the strip out again.
+    let lastW = window.innerWidth, lastH = window.innerHeight;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const onResize = () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      const barOnly = w === lastW && (touch || Math.abs(h - lastH) < 1);
+      lastW = w; lastH = h;
+      if (barOnly) return;
+      measure(); ScrollTrigger.refresh();
+    };
 
     measure();
     lastPos = st.pos;
@@ -243,7 +261,7 @@ export function Showcase({ n: tag = 3 }: { n?: number }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
-      gsap.ticker.remove(tick); gsap.killTweensOf(window);
+      gsap.ticker.remove(tick); gsap.killTweensOf(window); io.disconnect();
       vp.removeEventListener("pointerdown", onDown);
       vp.removeEventListener("pointermove", onHover);
       vp.removeEventListener("pointerenter", onEnter);

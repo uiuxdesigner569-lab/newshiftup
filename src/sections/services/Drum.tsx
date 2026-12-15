@@ -79,7 +79,15 @@ export function ServicesDrum() {
   }, { scope: root, dependencies: [active, size] });
   // The rows are spaced from the window's height, so a resize lays them out again, without the turn.
   useGSAP(() => {
-    const onResize = () => { first.current = true; setSize((v) => v + 1); };
+    // A phone's address bar showing or hiding only changes the height; laying the rows out again then would move the page under the finger.
+    let lastW = window.innerWidth;
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    const onResize = () => {
+      const w = window.innerWidth;
+      if (touch && w === lastW) return;
+      lastW = w;
+      first.current = true; setSize((v) => v + 1);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, { dependencies: [] });
